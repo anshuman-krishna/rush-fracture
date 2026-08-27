@@ -5,7 +5,7 @@ extends Node3D
 # forwards signals from active weapon to external systems.
 # preserves upgrade multipliers across weapon switches.
 
-signal enemy_killed
+signal enemy_killed(position: Vector3)
 signal enemy_hit(position: Vector3)
 signal weapon_switched(weapon_name: String)
 
@@ -112,22 +112,27 @@ func reset_multipliers() -> void:
 
 
 func _init_weapons() -> void:
+	var cam: Camera3D = get_node_or_null("../Camera3D") as Camera3D
+
 	var pulse: BaseWeapon = PulseRifle.new()
 	pulse.name = "PulseRifle"
 	add_child(pulse)
+	pulse.camera = cam
 
 	var scatter: BaseWeapon = ScatterCannon.new()
 	scatter.name = "ScatterCannon"
 	add_child(scatter)
+	scatter.camera = cam
 
 	var beam: BaseWeapon = BeamEmitter.new()
 	beam.name = "BeamEmitter"
 	add_child(beam)
+	beam.camera = cam
 
 	weapons = [pulse, scatter, beam]
 
 	for w: BaseWeapon in weapons:
-		w.enemy_killed.connect(func() -> void: enemy_killed.emit())
+		w.enemy_killed.connect(func(pos: Vector3) -> void: enemy_killed.emit(pos))
 		w.enemy_hit.connect(func(pos: Vector3) -> void: enemy_hit.emit(pos))
 		w.visible = false
 		w.set_process(false)
