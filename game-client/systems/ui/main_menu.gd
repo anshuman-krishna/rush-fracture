@@ -28,6 +28,7 @@ var _difficulty_blurb: Label
 var _ascension_box: HBoxContainer
 var _ascension_value: Label
 var _mode_button: Button
+var _rush_button: Button
 var _mode_blurb: Label
 var _ascension_button: Button
 var _ascension_blurb: Label
@@ -47,6 +48,8 @@ var _coop_button: Button
 var _armory: ArmoryPanel
 var _progression: ProgressionPanel
 var _settings_panel: SettingsPanel
+var _controls_panel: ControlsPanel
+var _rush_panel: BossRushPanel
 
 
 func _ready() -> void:
@@ -173,6 +176,11 @@ func _build() -> void:
 	_mode_name.add_theme_font_override("font", UiKit.font_title())
 	_mode_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mode_row.add_child(_mode_name)
+	# boss rush only: who to fight and how many times round
+	_rush_button = UiKit.button("lineup", 14, Vector2(86, 30))
+	_rush_button.add_theme_color_override("font_color", UiKit.ACCENT)
+	_rush_button.pressed.connect(_open_rush)
+	mode_row.add_child(_rush_button)
 	# steps to the next mode: for a pad, and for the menu test, which presses it
 	_mode_button = UiKit.button("next", 14, Vector2(70, 30))
 	_mode_button.pressed.connect(func() -> void:
@@ -239,6 +247,7 @@ func _build() -> void:
 	col.add_child(row)
 	_small_button(row, "armory", _open_armory)
 	_small_button(row, "progression", _open_progression)
+	_small_button(row, "controls", _open_controls)
 	_small_button(row, "settings", _open_settings)
 	_small_button(row, "quit", func() -> void:
 		_network.disconnect_game()
@@ -300,6 +309,14 @@ func _build() -> void:
 	_settings_panel = SettingsPanel.new()
 	add_child(_settings_panel)
 	_settings_panel.closed.connect(_on_panel_closed)
+	_controls_panel = ControlsPanel.new()
+	add_child(_controls_panel)
+	_controls_panel.closed.connect(_on_panel_closed)
+	_rush_panel = BossRushPanel.new()
+	add_child(_rush_panel)
+	_rush_panel.closed.connect(_on_panel_closed)
+	_rush_panel.preview_requested.connect(func(path: String) -> void:
+		_backdrop.show_model(path, &"default", 0.4))
 
 	_start_button.grab_focus.call_deferred()
 
@@ -335,7 +352,7 @@ func _spacer(height: float) -> Control:
 
 
 func _small_button(row: HBoxContainer, text: String, callback: Callable) -> void:
-	var b: Button = UiKit.button(text, 17, Vector2(132, 42))
+	var b: Button = UiKit.button(text, 15, Vector2(104, 42))
 	b.pressed.connect(callback)
 	row.add_child(b)
 
@@ -371,6 +388,10 @@ func _refresh() -> void:
 			b.remove_theme_stylebox_override("normal")
 			b.remove_theme_color_override("font_color")
 	_difficulty_blurb.text = Difficulty.text(_difficulty)
+	_rush_button.visible = mode == RunData.MODE_BOSS_RUSH and not locked
+	if mode == RunData.MODE_BOSS_RUSH and not locked:
+		_mode_blurb.text = "%s\n%s" % [GameModeManager.run_mode_description(mode),
+			BossRushPanel.summary_text(RoomGenerator.rush_lineup(_profile.rush_lineup).size(), _profile.rush_level).get_slice("  ·  a short", 0)]
 	if mode == RunData.MODE_DAILY and _profile.daily_last_played == GameModeManager.daily_key():
 		_mode_blurb.text += " (already played today: best %d kills)" % _profile.daily_best_kills
 	_mode_button.disabled = versus or (online and not hosting)
@@ -416,6 +437,9 @@ func _selected_seed() -> int:
 
 func _on_start() -> void:
 	var mode: StringName = RUN_MODES[_run_mode_index]
+	# boss rush plays the lineup set up here. online, the host's is the one used.
+	_modes.rush_lineup = RoomGenerator.rush_lineup(_profile.rush_lineup)
+	_modes.rush_level = RoomGenerator.rush_level(_profile.rush_level)
 	if _network.is_online():
 		if not _network.is_host():
 			return
@@ -450,6 +474,16 @@ func _open_progression() -> void:
 func _open_settings() -> void:
 	_root_panel.visible = false
 	_settings_panel.open()
+
+
+func _open_rush() -> void:
+	_root_panel.visible = false
+	_rush_panel.open(_profile)
+
+
+func _open_controls() -> void:
+	_root_panel.visible = false
+	_controls_panel.open()
 
 
 func _on_panel_closed() -> void:

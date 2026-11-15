@@ -8,7 +8,9 @@ extends SceneTree
 #       -s res://tests/run_shots.gd -- --out=C:/some/dir [--every=4] [--max-shots=40] [--scene=res://...]
 #
 # also: --upgrades=a,b|all (start the run with these), and for the menu scene
-# --menu-tab=NAME to open the progression panel on that tab before the shots.
+# --menu-tab=NAME to open the progression panel on that tab before the shots,
+# --menu-mode=NAME to select a run mode on the title screen, and
+# --menu-open=controls|rush|settings|armory to open that panel.
 #
 # needs a real renderer (do not pass --headless).
 
@@ -28,6 +30,8 @@ var _shown: Dictionary = {}
 var _quit_after: float = -1.0
 var _hide_ui: bool = false
 var _menu_tab: String = ""
+var _menu_mode: String = ""
+var _menu_open: String = ""
 
 
 func _initialize() -> void:
@@ -48,6 +52,8 @@ func _initialize() -> void:
 	_driver.force_layout = String(opts.get("layout", ""))
 	_driver.panel_think = 1.3
 	_menu_tab = String(opts.get("menu-tab", ""))
+	_menu_mode = String(opts.get("menu-mode", ""))
+	_menu_open = String(opts.get("menu-open", ""))
 	_driver.finished.connect(_on_finished)
 	root.add_child(_driver)
 
@@ -95,6 +101,17 @@ func _process(delta: float) -> bool:
 				panel.call("_rebuild")
 				_menu_tab = ""
 				_timer = 1.0
+				return false
+			if not _menu_mode.is_empty() and current_scene and current_scene.get("RUN_MODES") != null:
+				current_scene.set("_run_mode_index", maxi(0, (current_scene.get("RUN_MODES") as Array).find(StringName(_menu_mode))))
+				current_scene.call("_refresh")
+				_menu_mode = ""
+				_timer = 0.6
+				return false
+			if not _menu_open.is_empty() and current_scene and current_scene.has_method("_open_%s" % _menu_open):
+				current_scene.call("_open_%s" % _menu_open)
+				_menu_open = ""
+				_timer = 1.2
 				return false
 			_request("menu")
 			if _max_shots <= _shot_count + 1:

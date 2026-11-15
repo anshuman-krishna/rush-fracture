@@ -18,6 +18,8 @@ extends SceneTree
 #   --upgrades=a,b|all  upgrade ids to start every run with, each at its maximum
 #   --condition=NAME|all  put this room condition on every fight room (all = each in turn)
 #   --layout=NAME     build every open-choice fight room in this layout
+#   --rush=a,b,c      boss rush: fight only these bosses (default all of them)
+#   --rush-level=N    boss rush: how many times round, 1 to 3 (default 1)
 #   --max-sim=SEC     abort after this many simulated seconds (default 3600)
 #   --verbose         log every reward pick
 #   --perf            print frame times per room (run in a window, without
@@ -41,6 +43,9 @@ func _initialize() -> void:
 	mode_node.ascension = int(opts.get("ascension", 0))
 	mode_node.custom_seed = int(opts.get("seed", 0))
 	mode_node.difficulty = Difficulty.valid(opts.get("difficulty", ""))
+	if opts.has("rush"):
+		mode_node.rush_lineup = RoomGenerator.rush_lineup(String(opts.rush).split(",", false))
+	mode_node.rush_level = RoomGenerator.rush_level(String(opts.get("rush-level", "1")))
 	root.add_child(mode_node)
 
 	if opts.has("loadout"):

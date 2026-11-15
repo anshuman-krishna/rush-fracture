@@ -60,6 +60,13 @@ func _ready() -> void:
 			Game.sfx(&"ui_hover", -18.0))
 
 
+## false while the card is still being dealt. a press that lands then is the
+## tail of whatever the player was doing a moment ago (on a pad, "accept" is
+## the jump button), not a choice.
+func settled() -> bool:
+	return _appear >= 1.0
+
+
 func _process(delta: float) -> void:
 	# these panels open while the game may be in slow motion: undo the scale
 	var dt: float = minf(0.1, delta / maxf(Engine.time_scale, 0.05))

@@ -48,6 +48,10 @@ var ascension_unlocked: int = 0
 var ascension_selected: int = 0
 var difficulty_selected: String = "standard"
 
+# boss rush as last set up: who to fight (empty = everyone) and how many rounds
+var rush_lineup: PackedStringArray = PackedStringArray()
+var rush_level: int = 1
+
 # achievements earned (id -> true)
 var achievements: Dictionary = {}
 
@@ -79,6 +83,12 @@ static func load_profile() -> PlayerProfile:
 	profile.ascension_unlocked = clampi(_safe_int(config, "ascension", "unlocked", 0), 0, MetaProgression.MAX_ASCENSION)
 	profile.ascension_selected = clampi(_safe_int(config, "ascension", "selected", 0), 0, profile.ascension_unlocked)
 	profile.difficulty_selected = String(Difficulty.valid(_safe_string(config, "ascension", "difficulty", "standard")))
+
+	profile.rush_level = RoomGenerator.rush_level(_safe_int(config, "boss_rush", "level", 1))
+	var lineup: Array[StringName] = RoomGenerator.rush_lineup(_safe_strings(config, "boss_rush", "lineup"))
+	if lineup.size() < RoomGenerator.RUSH_BOSSES.size():
+		for id: StringName in lineup:
+			profile.rush_lineup.append(String(id))
 
 	for key: String in _safe_strings(config, "meta", "upgrade_keys"):
 		profile.meta_upgrades[key] = maxi(0, _safe_int(config, "meta", "upgrade_%s" % key, 0))
@@ -156,6 +166,8 @@ func save() -> void:
 	config.set_value("ascension", "unlocked", ascension_unlocked)
 	config.set_value("ascension", "selected", ascension_selected)
 	config.set_value("ascension", "difficulty", difficulty_selected)
+	config.set_value("boss_rush", "level", rush_level)
+	config.set_value("boss_rush", "lineup", rush_lineup)
 
 	var upgrade_keys: PackedStringArray = PackedStringArray()
 	for key: String in meta_upgrades:
@@ -201,7 +213,9 @@ func update_from_run(data: RunData, combo_best: int, pvp_won: bool) -> void:
 		RunData.MODE_SPRINT:
 			sprint_wins += 1
 		RunData.MODE_BOSS_RUSH:
-			boss_rush_wins += 1
+			# only the whole roster counts as having won boss rush
+			if data.metadata.get("rush_full", true) == true:
+				boss_rush_wins += 1
 		RunData.MODE_STANDARD, RunData.MODE_DAILY:
 			if best_time <= 0.0 or data.elapsed_time < best_time:
 				best_time = data.elapsed_time

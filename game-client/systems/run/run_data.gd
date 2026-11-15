@@ -128,7 +128,11 @@ class RoomData extends RefCounted:
 	func is_peaceful() -> bool:
 		return RoomDefinitions.is_peaceful(type)
 
+	## 1 for a boss as it normally is; 2 and 3 are boss rush's later rounds
+	func boss_tier() -> int:
+		return clampi(int(metadata.get("boss_tier", 1)), 1, 3)
+
 	func title() -> String:
 		if type == RoomDefinitions.RoomType.BOSS and boss_id != &"":
-			return BossDefs.display_name(boss_id)
+			return BossBase.tier_title(BossDefs.display_name(boss_id), boss_tier())
 		return RoomDefinitions.type_to_string(type)

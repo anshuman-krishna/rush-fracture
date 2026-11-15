@@ -392,13 +392,21 @@ func _build_run_config() -> Dictionary:
 		seed_value = GameModeManager.daily_seed()
 	elif seed_value == 0:
 		seed_value = randi() % 2000000000 + 1
-	return {
+	var cfg: Dictionary = {
 		"mode": mode,
 		"seed": seed_value,
 		"ascension": game_mode.ascension if mode != RunData.MODE_VERSUS else 0,
 		"difficulty": String(game_mode.difficulty) if mode != RunData.MODE_VERSUS else String(Difficulty.DEFAULT),
 		"players": maxi(1, player_manager.get_player_count()),
 	}
+	if mode == RunData.MODE_BOSS_RUSH:
+		# sent as plain strings: this dictionary goes to every peer
+		var names: Array = []
+		for id: StringName in RoomGenerator.rush_lineup(game_mode.rush_lineup):
+			names.append(String(id))
+		cfg["rush_bosses"] = names
+		cfg["rush_level"] = RoomGenerator.rush_level(game_mode.rush_level)
+	return cfg
 
 
 func _do_start_run(cfg: Dictionary) -> void:
@@ -767,7 +775,7 @@ func _after_rewards() -> void:
 	var options: Array = data.next_options()
 	if options.size() <= 1:
 		awaiting_transition = true
-		hud.show_prompt(CONTINUE_PROMPT % InputSetup.key_label("jump").to_lower())
+		hud.show_prompt(CONTINUE_PROMPT % InputSetup.prompt_label("jump").to_lower())
 	elif is_host_or_solo():
 		awaiting_path = true
 		path_ui.show_options(options, data.current_room_index + 2, data.total_rooms())
@@ -1017,6 +1025,7 @@ func _on_player_slammed(at: Vector3, fall_speed: float) -> void:
 	Vfx.ring(at, 4.0, Skins.accent(_profile.skin), 0.3, 0.5, 0.25)
 	Game.sfx(&"thud", -4.0, 0.08)
 	Game.shake(clampf(fall_speed * 0.12, 2.0, 7.0))
+	InputSetup.rumble(0.2, clampf(fall_speed * 0.04, 0.3, 0.8), 0.16)
 	# the slam always shoves nearby enemies back, upgrade or not
 	for e: Node3D in Combat.enemies_in_radius(get_tree(), at, 4.0):
 		if e.has_method("apply_knockback"):
@@ -1035,6 +1044,7 @@ func _on_player_damaged(amount: int, info: DamageInfo) -> void:
 	Game.sfx(&"player_damage", -2.0, 0.1)
 	damage_vignette.flash(clampf(float(amount) / 25.0, 0.5, 2.0))
 	Game.shake(clampf(amount * 0.3, 1.5, 8.0))
+	InputSetup.rumble(0.35, clampf(float(amount) / 30.0, 0.25, 0.9), 0.2)
 	if info and is_instance_valid(info.source) and info.source is Node3D and info.source != player:
 		hud.show_damage_from((info.source as Node3D).global_position)
 	elif info and info.position != Vector3.ZERO:
@@ -1220,7 +1230,7 @@ func _show_summary(data: RunData, combo_best: int, pvp_won: bool) -> void:
 		"damage_dealt": combat.total_damage,
 		"crits": combat.crit_hits,
 		"weak_hits": combat.weak_hits,
-		"mode_name": GameModeManager.run_mode_name(data.mode),
+		"mode_name": GameModeManager.run_mode_name(data.mode) + _rush_suffix(data),
 	}
 	var was_unlocked: int = _profile.ascension_unlocked
 	_profile.update_from_run(data, combo_best, pvp_won)
@@ -1238,6 +1248,14 @@ func _show_summary(data: RunData, combo_best: int, pvp_won: bool) -> void:
 	extras["ascension_unlocked"] = _profile.ascension_unlocked if _profile.ascension_unlocked > was_unlocked else -1
 	data.metadata["shards_earned"] = total_shards
 	summary_ui.show_summary(data, extras)
+
+
+## the round's name after the mode name, for a boss rush played more than once round.
+func _rush_suffix(data: RunData) -> String:
+	var level: int = int(data.metadata.get("rush_level", 1))
+	if data.mode != RunData.MODE_BOSS_RUSH or level <= 1:
+		return ""
+	return "  ·  %s" % RoomGenerator.RUSH_LEVEL_NAMES[clampi(level, 1, RoomGenerator.RUSH_LEVELS) - 1]
 
 
 func _on_restart() -> void:

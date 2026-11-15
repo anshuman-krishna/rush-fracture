@@ -9,6 +9,9 @@ extends Control
 # an unframed one is a stage: a heading, a row of cards standing on their
 # own, and a line of key hints, between two dark bars.
 
+## every modal that is open right now, by instance id
+static var _open_ids: Dictionary = {}
+
 var _active: bool = false
 var _shade: Shade
 var _panel: PanelContainer
@@ -127,6 +130,16 @@ func is_open() -> bool:
 	return _active
 
 
+## true while any panel is up. on a controller the buttons that work a panel
+## are the ones that jump and dash, so the player's input waits meanwhile.
+static func any_open() -> bool:
+	return not _open_ids.is_empty()
+
+
+func _exit_tree() -> void:
+	_open_ids.erase(get_instance_id())
+
+
 func _clear_content() -> void:
 	for child: Node in _content.get_children():
 		_content.remove_child(child)
@@ -136,6 +149,7 @@ func _clear_content() -> void:
 func _open() -> void:
 	_active = true
 	visible = true
+	_open_ids[get_instance_id()] = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _tween and _tween.is_valid():
 		_tween.kill()
@@ -150,8 +164,11 @@ func hide_panel() -> void:
 		return
 	_active = false
 	visible = false
+	_open_ids.erase(get_instance_id())
 	if _tween and _tween.is_valid():
 		_tween.kill()
+	# the press that closed this must not also reach the player as a jump or dash
+	InputProvider.suppress()
 	_recapture_mouse()
 
 
@@ -230,10 +247,26 @@ func _hints(items: Array) -> HBoxContainer:
 	return row
 
 
+## the hint for picking one of `count` cards: the number keys, or on a pad
+## the stick and the accept button.
+func _pick_hint(count: int, what: String) -> Array:
+	if InputSetup.pad_active:
+		return [[InputSetup.code_label(JOY_BUTTON_DPAD_LEFT).trim_suffix(" left"), InputSetup.code_label(JOY_BUTTON_A)], what]
+	var keys: Array = []
+	for i: int in count:
+		keys.append(str(i + 1))
+	return [keys, what]
+
+
+## the number shown on card `index`, or nothing on a pad (it has no numbers).
+func _card_key(index: int) -> String:
+	return "" if InputSetup.pad_active else str(index + 1)
+
+
 ## gives the first button the focus, for someone playing on a pad. with a
 ## mouse nothing starts out selected, so no card looks already chosen.
 func _focus_first(container: Node) -> void:
-	if Input.get_connected_joypads().is_empty():
+	if Input.get_connected_joypads().is_empty() and not InputSetup.pad_active:
 		return
 	for child: Node in container.get_children():
 		if child is BaseButton and not (child as BaseButton).disabled:

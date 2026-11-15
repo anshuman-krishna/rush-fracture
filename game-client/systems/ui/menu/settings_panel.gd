@@ -13,6 +13,8 @@ const ACTION_LABELS: Dictionary = {
 	"weapon_1": "weapon 1", "weapon_2": "weapon 2", "weapon_3": "weapon 3",
 }
 const QUALITY_NAMES: Array[String] = ["low", "medium", "high"]
+const STYLE_IDS: Array[String] = ["", "xbox", "playstation", "nintendo"]
+const STYLE_NAMES: Array[String] = ["auto", "xbox", "playstation", "nintendo"]
 
 var _settings: GameSettings
 var _list: VBoxContainer
@@ -104,6 +106,17 @@ func _rebuild() -> void:
 	_slider("mouse sensitivity", _settings.mouse_sensitivity * 1000.0, 0.5, 10.0, 0.1,
 		func(v: float) -> void: _settings.mouse_sensitivity = v / 1000.0)
 	_toggle("invert vertical look", _settings.invert_mouse_y, func(v: bool) -> void: _settings.invert_mouse_y = v)
+
+	_heading("controller")
+	_slider("stick look speed", _settings.pad_sensitivity, 1.0, 7.0, 0.1, func(v: float) -> void: _settings.pad_sensitivity = v)
+	_slider("stick dead zone", _settings.pad_deadzone, 0.05, 0.5, 0.01, func(v: float) -> void: _settings.pad_deadzone = v, true)
+	_choice("aim assist (controller only)", AimAssist.LEVEL_NAMES, _settings.aim_assist, func(i: int) -> void: _settings.aim_assist = i)
+	_toggle("vibration", _settings.vibration, func(v: bool) -> void: _settings.vibration = v)
+	_choice("button layout", InputSetup.LAYOUT_ORDER, maxi(0, InputSetup.LAYOUT_ORDER.find(_settings.pad_layout)),
+		func(i: int) -> void: _settings.pad_layout = InputSetup.LAYOUT_ORDER[i])
+	_toggle("swap sticks", _settings.pad_swap_sticks, func(v: bool) -> void: _settings.pad_swap_sticks = v)
+	_choice("button names", STYLE_NAMES, maxi(0, STYLE_IDS.find(_settings.pad_style)),
+		func(i: int) -> void: _settings.pad_style = STYLE_IDS[i])
 
 	_heading("display")
 	_slider("field of view", _settings.fov, 70.0, 120.0, 1.0, func(v: float) -> void: _settings.fov = v)

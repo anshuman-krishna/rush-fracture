@@ -62,6 +62,7 @@ func _ready() -> void:
 		"red circles and lanes on the floor are attacks about to land. get out of them.",
 		"rings that travel along the floor can be jumped.",
 		"hits to the head or a boss's glowing core do extra damage.",
+		"on a controller? pause and open controls for the buttons.",
 	]:
 		var t: Label = UiKit.label(tip, 16, UiKit.TEXT)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -22,6 +22,16 @@ const DRAFT_PICKS: int = 6
 const ACT_BOSSES: Array = [[&"warden", &"harrower"], [&"matriarch", &"stalker"], [&"titan", &"choir"]]
 const ENDLESS_BOSSES: Array[StringName] = [&"warden", &"stalker", &"harrower", &"matriarch", &"choir", &"titan", &"core"]
 const RUSH_BOSSES: Array[StringName] = [&"warden", &"harrower", &"stalker", &"matriarch", &"choir", &"titan", &"core"]
+## boss rush can be played one, two or three times round. each time round the
+## bosses come back a tier higher (see BossBase.set_tier).
+const RUSH_LEVELS: int = 3
+const RUSH_LEVEL_NAMES: Array[String] = ["the cull", "the return", "extinction"]
+const RUSH_LEVEL_TEXT: Array[String] = [
+	"every boss you picked, once.",
+	"then all of them again, risen: they turn sooner and attack faster.",
+	"and a third time, apex: they open in their second phase and do not let up.",
+]
+const RUSH_LAP_STEP: float = 0.55
 const ONSLAUGHT_TYPES: Array = [
 	RoomDefinitions.RoomType.SWARM, RoomDefinitions.RoomType.GAUNTLET, RoomDefinitions.RoomType.COMBAT,
 	RoomDefinitions.RoomType.GAUNTLET, RoomDefinitions.RoomType.ELITE, RoomDefinitions.RoomType.GAUNTLET,
@@ -29,7 +39,8 @@ const ONSLAUGHT_TYPES: Array = [
 ]
 
 
-## cfg: mode, seed, ascension, players. returns floors (Array of Array[RoomData]).
+## cfg: mode, seed, ascension, players, and for boss rush rush_bosses and
+## rush_level. returns floors (Array of Array[RoomData]).
 static func generate(cfg: Dictionary) -> Array:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = int(cfg.get("seed", 0))
@@ -43,7 +54,8 @@ static func generate(cfg: Dictionary) -> Array:
 		RunData.MODE_ENDLESS:
 			return _build_acts(rng, ENDLESS_ACTS, ascension, players, false, true)
 		RunData.MODE_BOSS_RUSH:
-			return _build_boss_rush(rng, ascension, players)
+			return _build_boss_rush(rng, ascension, players,
+				rush_lineup(cfg.get("rush_bosses", [])), rush_level(cfg.get("rush_level", 1)))
 		RunData.MODE_ONSLAUGHT:
 			return _build_onslaught(rng, ascension, players)
 		RunData.MODE_TEMPEST:
@@ -120,22 +132,60 @@ static func _build_acts(rng: RandomNumberGenerator, act_count: int, ascension: i
 	return floors
 
 
-static func _build_boss_rush(rng: RandomNumberGenerator, ascension: int, players: int) -> Array:
+## the bosses a boss rush will meet, from whatever the player (or a save, or
+## another peer) asked for: only real bosses, each once, always in the rush's
+## own order, and never nobody. anything unusable means the full roster.
+static func rush_lineup(raw: Variant) -> Array[StringName]:
+	var wanted: Dictionary = {}
+	if raw is Array or raw is PackedStringArray:
+		for item: Variant in raw:
+			if item is String or item is StringName:
+				wanted[StringName(String(item).strip_edges())] = true
+	var out: Array[StringName] = []
+	for id: StringName in RUSH_BOSSES:
+		if wanted.has(id):
+			out.append(id)
+	if out.is_empty():
+		out.assign(RUSH_BOSSES)
+	return out
+
+
+static func rush_level(raw: Variant) -> int:
+	if raw is int or raw is float:
+		return clampi(int(raw), 1, RUSH_LEVELS)
+	if raw is String and (raw as String).is_valid_int():
+		return clampi((raw as String).to_int(), 1, RUSH_LEVELS)
+	return 1
+
+
+## how many boss fights a rush of this shape is.
+static func rush_fights(lineup_size: int, level: int) -> int:
+	return maxi(1, lineup_size) * clampi(level, 1, RUSH_LEVELS)
+
+
+static func _build_boss_rush(rng: RandomNumberGenerator, ascension: int, players: int,
+		lineup: Array[StringName], level: int) -> Array:
 	var floors: Array = []
 	var floor_index: int = 0
-	for i: int in RUSH_BOSSES.size():
-		var biome: StringName = Biome.pick(rng, i)
-		var diff: float = 1.3 + 0.24 * float(i) + ASCENSION_STEP * float(ascension)
-		# an armory stop before each boss: a rare upgrade, no fight
-		var prep: RunData.RoomData = _room(rng, floor_index, i, biome, RoomDefinitions.RoomType.RECOVERY, diff, players)
-		prep.reward = RoomDefinitions.REWARD_RARE
-		prep.metadata["double_reward"] = true
-		floors.append([prep])
-		floor_index += 1
-		var boss_room: RunData.RoomData = _room(rng, floor_index, i, biome, RoomDefinitions.RoomType.BOSS, diff, players)
-		boss_room.boss_id = RUSH_BOSSES[i]
-		floors.append([boss_room])
-		floor_index += 1
+	var fight: int = 0
+	for lap: int in level:
+		for i: int in lineup.size():
+			var biome: StringName = Biome.pick(rng, fight)
+			# climbs along the lineup, and again with every time round
+			var diff: float = 1.3 + 0.24 * float(i) + RUSH_LAP_STEP * float(lap) + ASCENSION_STEP * float(ascension)
+			# an armory stop before each boss: a rare upgrade, no fight
+			var prep: RunData.RoomData = _room(rng, floor_index, i, biome, RoomDefinitions.RoomType.RECOVERY, diff, players)
+			prep.reward = RoomDefinitions.REWARD_RARE
+			prep.metadata["double_reward"] = true
+			floors.append([prep])
+			floor_index += 1
+			var boss_room: RunData.RoomData = _room(rng, floor_index, i, biome, RoomDefinitions.RoomType.BOSS, diff, players)
+			boss_room.boss_id = lineup[i]
+			if lap > 0:
+				boss_room.metadata["boss_tier"] = lap + 1
+			floors.append([boss_room])
+			floor_index += 1
+			fight += 1
 	return floors
 
 

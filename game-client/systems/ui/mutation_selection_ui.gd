@@ -35,17 +35,19 @@ func show_choices(mutation_choices: Array[Dictionary]) -> void:
 		card.frame = &"rare"
 		card.tag = "mutation"
 		card.glyph = &"helix"
-		card.hotkey = str(i + 1)
+		card.hotkey = _card_key(i)
 		card.tilt = (float(i) - float(count - 1) * 0.5) * 0.03
 		card.appear_delay = 0.08 * float(i)
 		var captured: Dictionary = m
-		card.pressed.connect(func() -> void: _on_choice(captured))
+		card.pressed.connect(func() -> void:
+			if card.settled():
+				_on_choice(captured))
 		_cards.add_child(card)
 
-	var keys: Array = []
-	for i: int in count:
-		keys.append(str(i + 1))
-	var hints: HBoxContainer = _hints([[keys, "take it"], [str(count + 1), "or"]])
+	var hint_items: Array = [_pick_hint(count, "take it")]
+	if not InputSetup.pad_active:
+		hint_items.append([str(count + 1), "or"])
+	var hints: HBoxContainer = _hints(hint_items)
 	var skip: Button = UiKit.button("stay as you are", 16, Vector2(190, 36))
 	skip.pressed.connect(_on_skip)
 	var gap: Control = Control.new()

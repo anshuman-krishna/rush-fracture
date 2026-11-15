@@ -52,10 +52,12 @@ func show_shop(items: Array[Dictionary], essence: int) -> void:
 			card.tint = SHOP_COLOR
 			card.glyph = KIND_GLYPHS.get(item.get("kind", ""), &"gem")
 		var index: int = i
-		card.pressed.connect(func() -> void: buy_requested.emit(index))
+		card.pressed.connect(func() -> void:
+			if card.settled():
+				buy_requested.emit(index))
 		_cards.add_child(card)
 
-	var row: HBoxContainer = _hints([["esc", "leave"]])
+	var row: HBoxContainer = _hints([[InputSetup.code_label(JOY_BUTTON_B) if InputSetup.pad_active else "esc", "leave"]])
 	var leave: Button = UiKit.button("leave the altar", 16, Vector2(190, 36))
 	leave.pressed.connect(_close)
 	var gap: Control = Control.new()
@@ -65,7 +67,7 @@ func show_shop(items: Array[Dictionary], essence: int) -> void:
 
 	if not was_open:
 		_open()
-	if not Input.get_connected_joypads().is_empty():
+	if not Input.get_connected_joypads().is_empty() or InputSetup.pad_active:
 		leave.grab_focus.call_deferred()
 
 

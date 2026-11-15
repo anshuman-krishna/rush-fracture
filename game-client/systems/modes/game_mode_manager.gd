@@ -24,6 +24,9 @@ var ascension: int = 0
 var difficulty: StringName = Difficulty.DEFAULT
 ## 0 = pick a random seed
 var custom_seed: int = 0
+## boss rush: which bosses (empty = all of them) and how many times round
+var rush_lineup: Array[StringName] = []
+var rush_level: int = 1
 var pvp_active: bool = false
 
 # race state
@@ -95,7 +98,7 @@ static func run_mode_description(mode: StringName) -> String:
 		RunData.MODE_STANDARD: return "three acts, three bosses. choose your path."
 		RunData.MODE_SPRINT: return "one act, one boss. ten minutes."
 		RunData.MODE_ENDLESS: return "acts never stop. how deep can you get?"
-		RunData.MODE_BOSS_RUSH: return "every boss, back to back, with an armory stop between."
+		RunData.MODE_BOSS_RUSH: return "bosses back to back, with an armory stop between. you choose who, and how many times round."
 		RunData.MODE_DAILY: return "today's seed. the same run for everyone."
 		RunData.MODE_ONSLAUGHT: return "eight fights in a row, no choices and no rest, then whatever is behind them."
 		RunData.MODE_TEMPEST: return "two acts where every room has a condition, the ground is thick with fields, and every reward is paid twice."

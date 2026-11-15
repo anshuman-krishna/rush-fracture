@@ -35,6 +35,9 @@ func start_run_with_floors(floors: Array, cfg: Dictionary = {}) -> void:
 	data.seed_value = int(cfg.get("seed", 0))
 	data.ascension = int(cfg.get("ascension", 0))
 	data.difficulty = Difficulty.valid(cfg.get("difficulty", ""))
+	if data.mode == RunData.MODE_BOSS_RUSH:
+		data.metadata["rush_level"] = RoomGenerator.rush_level(cfg.get("rush_level", 1))
+		data.metadata["rush_full"] = RoomGenerator.rush_lineup(cfg.get("rush_bosses", [])).size() == RoomGenerator.RUSH_BOSSES.size()
 	data.floors = floors
 	data.room_sequence.clear()
 	for options: Array in floors:

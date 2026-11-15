@@ -12,23 +12,29 @@ signal settings_changed
 
 var _buttons: VBoxContainer
 var _settings_panel: SettingsPanel
+var _controls_panel: ControlsPanel
 
 
 func _ready() -> void:
 	panel_width = 680.0
 	super._ready()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	InputSetup.ensure()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	# opening has its own action (escape, or start on a pad). "back" closes
+	# the menu but must not open it: on a pad that button is also dash.
+	var opens: bool = event.is_action_pressed("pause")
+	var closes: bool = opens or event.is_action_pressed("ui_cancel")
+	if not closes:
 		return
-	if _settings_panel and _settings_panel.visible:
+	if (_settings_panel and _settings_panel.visible) or (_controls_panel and _controls_panel.visible):
 		return
 	if _active:
 		_resume()
 		get_viewport().set_input_as_handled()
-	elif _can_open():
+	elif opens and _can_open():
 		_show()
 		get_viewport().set_input_as_handled()
 
@@ -68,6 +74,7 @@ func _show() -> void:
 	_buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_content.add_child(_buttons)
 	_add("resume", _resume)
+	_add("controls", _open_controls)
 	_add("settings", _open_settings)
 	if Game.is_host_or_solo():
 		_add("restart run", func() -> void:
@@ -107,6 +114,21 @@ func _on_settings_closed() -> void:
 		_focus_first(_buttons)
 
 
+## the controls card: what every key and button does, with the bindings as
+## they are right now.
+func _open_controls() -> void:
+	if not _controls_panel:
+		_controls_panel = ControlsPanel.new()
+		_controls_panel.dim = 0.0
+		add_child(_controls_panel)
+		_controls_panel.closed.connect(func() -> void:
+			_panel.visible = true
+			if _active:
+				_focus_first(_buttons))
+	_panel.visible = false
+	_controls_panel.open()
+
+
 func _resume() -> void:
 	_close_quietly()
 	resume_requested.emit()
@@ -115,6 +137,8 @@ func _resume() -> void:
 func _close_quietly() -> void:
 	if _settings_panel:
 		_settings_panel.visible = false
+	if _controls_panel:
+		_controls_panel.visible = false
 	_panel.visible = true
 	get_tree().paused = false
 	hide_panel()

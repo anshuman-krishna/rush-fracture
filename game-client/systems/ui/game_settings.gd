@@ -24,6 +24,19 @@ var vsync: bool = true
 var quality: int = 2
 var fov: float = 90.0
 
+# controller
+## right-stick turn speed at full tilt, radians a second
+var pad_sensitivity: float = 3.0
+var pad_deadzone: float = 0.2
+## one of InputSetup.PAD_LAYOUTS
+var pad_layout: String = InputSetup.DEFAULT_LAYOUT
+var pad_swap_sticks: bool = false
+## whose button names to show: "" follows the connected pad
+var pad_style: String = ""
+## AimAssist.OFF / LIGHT / STRONG. only ever acts for a controller.
+var aim_assist: int = AimAssist.LIGHT
+var vibration: bool = true
+
 # feel and accessibility
 ## 0 turns camera shake off, 1 is full
 var screen_shake: float = 1.0
@@ -64,6 +77,15 @@ static func load_settings() -> GameSettings:
 	s.damage_numbers = config.get_value("feel", "damage_numbers", true) != false
 	s.hud_scale = _num(config, "feel", "hud_scale", 1.0, 0.75, 1.5)
 	s.has_seen_onboarding = config.get_value("flags", "has_seen_onboarding", false) == true
+	s.pad_sensitivity = _num(config, "pad", "sensitivity", 3.0, 1.0, 7.0)
+	s.pad_deadzone = _num(config, "pad", "deadzone", 0.2, 0.05, 0.5)
+	var layout: Variant = config.get_value("pad", "layout", InputSetup.DEFAULT_LAYOUT)
+	s.pad_layout = InputSetup.valid_layout(String(layout) if layout is String else "")
+	s.pad_swap_sticks = config.get_value("pad", "swap_sticks", false) == true
+	var style: Variant = config.get_value("pad", "style", "")
+	s.pad_style = String(style) if style is String and InputSetup.PAD_STYLES.has(style) else ""
+	s.aim_assist = AimAssist.valid(int(_num(config, "pad", "aim_assist", float(AimAssist.LIGHT), 0.0, 2.0)))
+	s.vibration = config.get_value("pad", "vibration", true) != false
 
 	var kb_keys: Variant = config.get_value("keybinds", "keys", PackedStringArray())
 	if kb_keys is PackedStringArray:
@@ -97,6 +119,13 @@ func save() -> void:
 	config.set_value("feel", "damage_numbers", damage_numbers)
 	config.set_value("feel", "hud_scale", hud_scale)
 	config.set_value("flags", "has_seen_onboarding", has_seen_onboarding)
+	config.set_value("pad", "sensitivity", pad_sensitivity)
+	config.set_value("pad", "deadzone", pad_deadzone)
+	config.set_value("pad", "layout", pad_layout)
+	config.set_value("pad", "swap_sticks", pad_swap_sticks)
+	config.set_value("pad", "style", pad_style)
+	config.set_value("pad", "aim_assist", aim_assist)
+	config.set_value("pad", "vibration", vibration)
 
 	var kb_keys: PackedStringArray = PackedStringArray()
 	for action: String in key_bindings:
@@ -114,6 +143,13 @@ func apply() -> void:
 	_apply_volume()
 	_apply_display()
 	_apply_key_bindings()
+	_apply_pad()
+
+
+func _apply_pad() -> void:
+	InputSetup.apply_pad(pad_layout, pad_swap_sticks, pad_deadzone)
+	InputSetup.style_override = pad_style
+	InputSetup.vibration = vibration
 
 
 func _apply_key_bindings() -> void:

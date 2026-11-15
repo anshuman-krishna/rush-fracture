@@ -33,7 +33,7 @@ func show_options(room_options: Array, floor_number: int, total_floors: int) -> 
 		card.frame = &"rare" if danger >= 2 else &"common"
 		card.tag = DANGER_WORDS[danger]
 		card.glyph = UiGlyphs.for_room(room.type)
-		card.hotkey = str(i + 1)
+		card.hotkey = _card_key(i)
 		card.pips = danger
 		card.pips_max = 3
 		card.pips_label = "threat"
@@ -44,13 +44,12 @@ func show_options(room_options: Array, floor_number: int, total_floors: int) -> 
 		card.tilt = (float(i) - float(count - 1) * 0.5) * 0.028
 		card.appear_delay = 0.07 * float(i)
 		var index: int = i
-		card.pressed.connect(func() -> void: _choose(index))
+		card.pressed.connect(func() -> void:
+			if card.settled():
+				_choose(index))
 		_cards.add_child(card)
 
-	var keys: Array = []
-	for i: int in count:
-		keys.append(str(i + 1))
-	_hints([[keys, "go"]])
+	_hints([_pick_hint(count, "go")])
 
 	_open()
 	_focus_first(_cards)

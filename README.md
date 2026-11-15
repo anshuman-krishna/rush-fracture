@@ -15,6 +15,7 @@ playable end to end, solo and multiplayer:
 - 6 biomes with their own look, enemy strain and music key; 19 arena layouts with decks, ramps, jump pads, cover and hazards
 - 9 room conditions and 7 kinds of field that change the fight for you and the enemy alike
 - persistent progression: shards, 12 meta upgrades, weapon and perk unlocks, 7 skins, 12 achievements
+- keyboard and mouse or a controller (xbox, playstation and nintendo button names, two layouts, optional aim assist)
 - every sound and the soundtrack are generated at runtime; the game ships no audio files
 
 it has been played heavily by an automated bot (see "testing"), not yet by a group of real players. treat the balance as a first pass. see "known limitations" before calling it launch-ready.
@@ -47,7 +48,7 @@ between rooms you usually choose where to go next: a harder room with a better r
 | standard | three acts, three bosses, branching paths |
 | sprint | one act, one boss, about ten minutes |
 | endless | acts keep coming and keep getting harder |
-| boss rush | every boss back to back, with an armory stop between |
+| boss rush | bosses back to back, with an armory stop between. you pick the lineup and how many times round |
 | daily | one seed per day, the same run for everyone |
 | onslaught | eight fights in a row with no choices and no rest, then a boss |
 | tempest | two acts where every room has a condition, the ground is thick with fields, and every reward is paid twice |
@@ -129,6 +130,16 @@ elites carry one of five traits: volatile, regenerating, swift, shielded or vamp
 
 each act draws its boss from a pool of two. each has phases, a set of telegraphed attack patterns, and its own arena. boss rush and endless meet all seven.
 
+**boss rush** is set up from the lineup button on the title screen. switch any of the seven on or off (at least one stays), then choose how many times round:
+
+| level | what it adds |
+|-------|--------------|
+| 1, the cull | every boss you picked, once |
+| 2, the return | all of them again as risen bosses: their harder phases start sooner and they attack more often |
+| 3, extinction | a third time as apex bosses: they open in their second phase |
+
+the full roster three times round is 21 fights. the completion bonus is paid by the fight, and only a run against the whole roster counts as a boss rush win.
+
 ### rooms and events
 
 room types: combat, swarm, elite, elite chamber, gauntlet, hazard, sanctuary, tithe altar and boss.
@@ -192,22 +203,32 @@ there is no game icon, custom font or marketing art yet.
 
 ## controls
 
-| action | key |
-|--------|-----|
-| move | WASD |
-| look | mouse |
-| fire | left click |
-| jump | space |
-| dash | shift |
-| slide, or slam in the air | ctrl or C |
-| weapons | 1 / 2 / 3 or mouse wheel |
-| interact | E |
-| pick a card | 1 / 2 / 3 or click |
-| deal the upgrade cards again (three per run) | R |
-| hide hud | F2 |
-| pause | escape |
+| action | keyboard and mouse | controller (xbox / playstation) |
+|--------|--------------------|---------------------------------|
+| move | WASD | left stick |
+| look | mouse | right stick |
+| fire | left click | RT / R2 |
+| jump | space | A / cross |
+| dash | shift | B / circle |
+| slide, or slam in the air | ctrl or C | click the right stick, or LT / L2 |
+| weapons | 1 / 2 / 3 | d-pad left / up / right |
+| next, previous weapon | mouse wheel | RB, LB / R1, L1 |
+| pick a card | 1 / 2 / 3 or click | d-pad or left stick, then A / cross |
+| deal the upgrade cards again (three per run) | R | Y / triangle |
+| continue to the next room | space | A / cross |
+| back, leave the altar | escape | B / circle |
+| hide hud | F2 | |
+| pause | escape | menu / options |
 
-gamepad works too. settings open from the main menu or the pause menu: keys can be rebound, along with sensitivity, field of view, screen shake, hit-stop, damage numbers and hud scale.
+the same table is in the game: **controls** on the title screen and in the pause menu shows every action with the key and the button bound to it right now, so a rebound key shows as it is.
+
+**controllers.** any pad the system recognises works, and the game names buttons the way the pad in your hands does (xbox, playstation or nintendo; it follows the connected pad, or can be set by hand). prompts on screen switch between key names and button names depending on which you touched last. under settings:
+
+- two layouts: standard, and bumper jumper (jump on LB / L1, dash on RB / R1)
+- stick look speed, dead zone, swap sticks, vibration
+- aim assist, for controllers only: off, light (the view slows over an enemy and drifts toward it while you are steering or firing) or strong (it holds the nearest enemy on its own). it never acts for a mouse.
+
+settings open from the main menu or the pause menu: keys can be rebound, along with sensitivity, field of view, screen shake, hit-stop, damage numbers and hud scale.
 
 ---
 
@@ -241,10 +262,13 @@ everything runs headless from the command line. `--path game-client` is assumed 
 | bot playtest | `godot --headless --fixed-fps 60 -s res://tests/run_smoke.gd -- --mode=sprint --runs=3` |
 | two-player session | one copy with `-s res://tests/run_net.gd -- --role=host`, one with `--role=join` |
 | two-player session through the menu | `-s res://tests/run_lobby.gd -- --role=host`, then `--role=join --code=<the code it prints>` |
+| controller session | `godot --headless --fixed-fps 60 -s res://tests/run_pad.gd -- --style=playstation` |
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
 | screenshots | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
+
+the controller session needs no controller: it feeds the game the events a pad would send and checks that the player moved, turned, jumped, dashed, paused, picked a card and went on to the next room, and that aim assist turns the view toward an enemy.
 
 point `APPDATA` (or the platform equivalent) at a scratch directory when running these so they never touch a real save.
 
@@ -290,7 +314,7 @@ rush-fracture/
     scripts/           game_manager.gd: wires the run together
     systems/
       core/            stats, damage, layers, shared registry, effects
-      player/          movement, camera, input
+      player/          movement, camera, input, aim assist
       combat/          weapons, projectiles, damage, combo, game feel
       enemy/           base classes, 14 enemy types, 7 bosses
       rooms/           arena builder, layouts, biomes, conditions, fields, waves, hazards, pickups
@@ -323,6 +347,7 @@ a few rules the code follows:
 - sound is synthesised at runtime and has not been through real sound design
 - no game icon, custom font or store assets
 - multiplayer across the internet needs manual port forwarding; no relay, matchmaking or host migration
+- controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - no localisation, no colour-blind modes
 - no linux export preset; windows and macos builds are unsigned
 - the backend is not connected to the game

@@ -365,18 +365,19 @@ func _spawn_boss(room: RunData.RoomData) -> void:
 	var health_scale: float = (1.0 + maxf(0.0, room.difficulty - 1.0) * 0.5) * (1.0 + 0.7 * float(maxi(0, player_count - 1))) * enemy_health_scale
 	var damage_scale: float = 1.0 + maxf(0.0, room.difficulty - 1.0) * 0.2
 	var at: Vector3 = builder.boss_spawn
-	_create_boss(boss_id, at, health_scale, damage_scale)
+	var tier: int = room.boss_tier()
+	_create_boss(boss_id, at, health_scale, damage_scale, tier)
 	enemies_alive += 1
 	if Game.is_online():
-		_rpc_spawn_boss.rpc(String(boss_id), at, health_scale, damage_scale)
+		_rpc_spawn_boss.rpc(String(boss_id), at, health_scale, damage_scale, tier)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_spawn_boss(boss_id: String, at: Vector3, health_scale: float, damage_scale: float) -> void:
-	_create_boss(StringName(boss_id), at, health_scale, damage_scale)
+func _rpc_spawn_boss(boss_id: String, at: Vector3, health_scale: float, damage_scale: float, tier: int = 1) -> void:
+	_create_boss(StringName(boss_id), at, health_scale, damage_scale, tier)
 
 
-func _create_boss(boss_id: StringName, at: Vector3, health_scale: float, damage_scale: float) -> void:
+func _create_boss(boss_id: StringName, at: Vector3, health_scale: float, damage_scale: float, tier: int = 1) -> void:
 	if not active_room:
 		return
 	var boss: BossBase = BossDefs.create(boss_id, health_scale, damage_scale, Biome.strain(active_room.biome))
@@ -385,6 +386,7 @@ func _create_boss(boss_id: StringName, at: Vector3, health_scale: float, damage_
 	boss.name = "Boss"
 	boss.position = at
 	enemy_root.add_child(boss)
+	boss.set_tier(tier)
 	boss.begin_spawn(1.0)
 	boss.health.died.connect(_on_enemy_died.bind(boss))
 	boss.boss_defeated.connect(func() -> void: boss_defeated.emit())

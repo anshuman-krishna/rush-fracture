@@ -59,6 +59,10 @@ var dash_charges_ready: int = 1
 var mouse_sensitivity: float = 0.002
 var invert_mouse_y: bool = false
 var gamepad_look_sensitivity: float = 3.0
+## AimAssist level; only acts while the player is on a controller
+var aim_assist: int = AimAssist.OFF
+## the enemy aim assist helped with on the last frame, or null
+var aim_assist_target: EnemyBase = null
 var controls_locked: bool = false
 
 # network sync targets — the synchronizer writes these, puppets lerp to them
@@ -211,6 +215,8 @@ func grant_invulnerability(seconds: float) -> void:
 func apply_settings(settings: GameSettings) -> void:
 	mouse_sensitivity = settings.mouse_sensitivity
 	invert_mouse_y = settings.invert_mouse_y
+	gamepad_look_sensitivity = settings.pad_sensitivity
+	aim_assist = settings.aim_assist
 	var cam: Node = get_node_or_null("Head/Camera3D")
 	if cam and cam.has_method("apply_settings"):
 		cam.apply_settings(settings)
@@ -259,6 +265,48 @@ func _look(yaw: float, pitch: float) -> void:
 	head.rotation.x = clampf(head.rotation.x + pitch, -PI / 2.0 + 0.02, PI / 2.0 - 0.02)
 
 
+## aim assist for this frame: how much to slow the stick and how far to nudge
+## the view toward an enemy. nothing at all unless the player is on a pad.
+func _aim_help(delta: float, look: Vector2) -> Dictionary:
+	var none: Dictionary = {"yaw": 0.0, "pitch": 0.0, "slow": 1.0}
+	aim_assist_target = null
+	if aim_assist == AimAssist.OFF or not InputSetup.pad_active or controls_locked:
+		return none
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+		# a panel is open
+		return none
+	var origin: Vector3 = head.global_position
+	var reach: float = float(AimAssist.LEVELS[AimAssist.valid(aim_assist)].reach)
+	var targets: Array = []
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
+		var enemy: EnemyBase = node as EnemyBase
+		if not enemy or enemy.is_dying or not enemy.health or not enemy.health.is_alive():
+			continue
+		var point: Vector3 = enemy.aim_point()
+		if origin.distance_squared_to(point) > reach * reach:
+			continue
+		targets.append({"point": point, "radius": maxf(0.35, enemy.body_radius), "node": enemy, "velocity": enemy.velocity})
+	if targets.is_empty():
+		return none
+
+	var yaw: float = global_rotation.y
+	var pitch: float = head.rotation.x
+	var skip: Array = []
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	# the nearest to the crosshair that can actually be seen; three tries
+	for attempt: int in 3:
+		var index: int = AimAssist.pick(origin, yaw, pitch, targets, aim_assist, skip)
+		if index < 0:
+			return none
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, targets[index].point, Layers.WORLD)
+		if space.intersect_ray(query).is_empty():
+			var engaged: bool = look != Vector2.ZERO or input.is_shoot_held() or input.get_move_vector() != Vector2.ZERO
+			aim_assist_target = targets[index].node
+			return AimAssist.steer(origin, yaw, pitch, targets[index], aim_assist, delta, engaged)
+		skip.append(index)
+	return none
+
+
 # --- simulation -------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -283,8 +331,14 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var look: Vector2 = input.get_look_vector() if not controls_locked else Vector2.ZERO
+	var help: Dictionary = _aim_help(delta, look)
 	if look != Vector2.ZERO:
-		_look(-look.x * gamepad_look_sensitivity * delta, -look.y * gamepad_look_sensitivity * delta)
+		# the stick turns slower up and down than side to side, as pads usually do
+		var turn: float = gamepad_look_sensitivity * float(help.slow) * delta
+		_look(-look.x * turn, -look.y * turn * 0.7)
+	if help.yaw != 0.0 or help.pitch != 0.0:
+		rotate_y(help.yaw)
+		head.rotation.x = clampf(head.rotation.x + float(help.pitch), -PI / 2.0 + 0.02, PI / 2.0 - 0.02)
 
 	var on_floor: bool = is_on_floor()
 	if on_floor:

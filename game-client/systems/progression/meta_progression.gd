@@ -47,6 +47,14 @@ static func calculate_shards(data: RunData, combo_best: int, pvp_won: bool) -> D
 		total += breakdown.elites
 	if data.status == RunData.RunStatus.COMPLETED:
 		var bonus: int = COMPLETION_BONUS.get(data.mode, 25)
+		if data.mode == RunData.MODE_BOSS_RUSH:
+			# paid by the fight: a short lineup pays less, a second round more
+			var fights: int = 0
+			for room: RunData.RoomData in data.room_sequence:
+				if room.is_boss():
+					fights += 1
+			if fights > 0:
+				bonus = int(round(float(bonus) * float(fights) / float(RoomGenerator.RUSH_BOSSES.size())))
 		if bonus > 0:
 			breakdown["completed"] = bonus
 			total += bonus
@@ -354,7 +362,7 @@ static func check_achievements(profile: PlayerProfile, data: RunData, combo_best
 			"chain_25": ok = combo_best >= 25
 			"speed_demon": ok = won and data.mode == RunData.MODE_STANDARD and data.elapsed_time < 720.0
 			"deep_diver": ok = data.mode == RunData.MODE_ENDLESS and data.rooms_cleared >= 30
-			"rush_hour": ok = won and data.mode == RunData.MODE_BOSS_RUSH
+			"rush_hour": ok = won and data.mode == RunData.MODE_BOSS_RUSH and data.metadata.get("rush_full", true) == true
 			"mutant": ok = won and data.chosen_mutations.size() >= 3
 			"ascendant": ok = won and data.ascension >= 5
 		if ok:

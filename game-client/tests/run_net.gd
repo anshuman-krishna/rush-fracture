@@ -16,6 +16,8 @@ extends SceneTree
 #   --god=0|1         keep this side's bot at full health (default 1)
 #   --rooms=N         host only: end the run after N cleared rooms
 #   --upgrades=a,b|all  upgrade ids both bots start the run with
+#   --rush=a,b,c      host only, boss rush: fight only these bosses
+#   --rush-level=N    host only, boss rush: how many times round (1 to 3)
 #   --max-sim=SEC     give up after this long (default 600)
 #   --leave-after=SEC drop out this long after the run starts (join side),
 #                     to test what the others do about it
@@ -61,6 +63,11 @@ func _initialize() -> void:
 
 	var modes: GameModeManager = GameModeManager.new()
 	modes.name = "GameModeManager"
+	# only the host's lineup matters: it travels to the client with the run
+	if _role == "host":
+		if _opts.has("rush"):
+			modes.rush_lineup = RoomGenerator.rush_lineup(String(_opts.rush).split(",", false))
+		modes.rush_level = RoomGenerator.rush_level(String(_opts.get("rush-level", "1")))
 	root.add_child(modes)
 
 	_net = NetworkManager.new()
