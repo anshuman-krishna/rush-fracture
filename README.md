@@ -1,7 +1,7 @@
 ## rush-fracture
 **break speed. survive chaos.**
 
-a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend keeps an optional online leaderboard; the game only talks to it if you give it a server address.
+a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend carries online play by room code (no ip addresses shared, no ports opened) and an optional leaderboard; the game only talks to it when a server address is set.
 
 ---
 
@@ -169,13 +169,18 @@ graph LR
     Host -->|health, deaths, effects| ClientA
 ```
 
-ENet, listen server, join by room code (with an address field for another machine on the network). a host and up to four others. sessions of two, three and four players have been played through by bots on one machine.
+a host and up to four others, two ways:
+
+- **online** (needs the game's server, see "backend"): the host presses host and gets a six-character room code from the server; friends type or paste the code and join from anywhere. everyone makes an ordinary outgoing connection to the server's relay, so **nobody shares an ip address and nobody opens a port**. the relay stamps every packet with its real sender, caps room size and traffic, and drops a room when its host leaves.
+- **local network**: a direct ENet connection, for when there is no server. the joiner types the room code and the host's address on the network.
+
+sessions of two, three and four players, both ways, have been played through by bots on one machine.
 
 - **co-op**: one shared run. enemies scale with the number of players, each player picks their own upgrades, and the run only ends when everyone is down in the same room.
 - **race**: a short four-room gauntlet scored on kills, damage and rooms, ending in a duel in the last arena.
 - **pvp encounter**: the same gauntlet, played for the duel.
 
-the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. there is no relay or NAT traversal yet: across the open internet the host has to forward a port.
+the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. other players carry a name tag with their health (settings, name). online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
 
 ---
 
@@ -221,6 +226,8 @@ there is no game icon, custom font or marketing art yet.
 | continue to the next room | space | A / cross |
 | back, leave the altar | escape | B / circle |
 | hide hud | F2 | |
+| screenshot | F12 | |
+| restart the run (solo, hold one second) | hold R | hold Y / triangle |
 | pause | escape | menu / options |
 
 the same table is in the game: **controls** on the title screen and in the pause menu shows every action with the key and the button bound to it right now, so a rebound key shows as it is.
@@ -235,11 +242,22 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 
 ---
 
+### settings worth knowing
+
+- **display**: window (windowed, borderless, fullscreen), frame rate cap, render scale for slower machines, a frame rate counter
+- **crosshair**: five styles, size and colour
+- **accessibility**: floor warnings in one colour that does not rely on telling red from green (yellow, magenta or white), reduce flashing, name tags over other players
+- **convenience**: slide as a toggle instead of a hold, go on to the next room by itself, pause a solo run and mute when the window loses focus
+- the title screen remembers the mode you played last; progression, **history** lists your last 25 runs (click one to copy its seed); the codex can be searched
+- saves are written to a temporary file and swapped in, and the last good save is kept as a backup that is used if the save is ever unreadable
+
+---
+
 ## running the project
 
 1. open `game-client/` in godot 4.6 or newer
 2. run the project (the main scene is `scenes/main_menu.tscn`)
-3. multiplayer: one player hosts and shares the room code, the others join with it
+3. multiplayer: one player hosts and shares the room code, the others join with it (online through the server, or directly on one network)
 
 export presets are included for windows, linux and macos. the `tests/` folder is excluded from exports. with godot's export templates installed, a build is one command, for example `godot --headless --path game-client --export-release "Windows" ../build/rush-fracture.exe`.
 
@@ -280,9 +298,11 @@ point `APPDATA` (or the platform equivalent) at a scratch directory when running
 
 ## backend (optional)
 
-a stateless go service with a SQLite file. it keeps run results and serves the leaderboard.
+a go service with a SQLite file. it relays online games by room code, keeps run results and serves the leaderboard.
 
-**the game and the board.** nothing is sent anywhere by default. under settings, online leaderboard, a player can enter a server address, the server's key and a name; from then on each finished run is sent (two requests: start, end) and the **leaderboard** tab under progression shows the best run of each player, per mode. a boss rush with a hand-picked lineup has its own board, apart from the full roster. the score is worked out by the game from rooms, kills, bosses, best combo, a bonus for a finished run that grows the faster it was, ascension and the difficulty dial. the server checks that every number is within sane bounds, but it cannot tell a real score from a forged one: treat it as a board among friends, not a ranked ladder.
+**shipping with a server.** whoever builds the game can bake in their server under project settings, `rush_fracture/online/default_server` (and `default_key`); players can still type their own under settings, online. with neither, the game is fully offline and online play falls back to the local network.
+
+**the game and the board.** nothing is sent anywhere by default. under settings, online, a player can enter a server address, the server's key and a name; from then on each finished run is sent (two requests: start, end) and the **leaderboard** tab under progression shows the best run of each player, per mode. a boss rush with a hand-picked lineup has its own board, apart from the full roster. the score is worked out by the game from rooms, kills, bosses, best combo, a bonus for a finished run that grows the faster it was, ascension and the difficulty dial. the server checks that every number is within sane bounds, but it cannot tell a real score from a forged one: treat it as a board among friends, not a ranked ladder.
 
 ```bash
 cd backend
@@ -307,6 +327,7 @@ this builds the two-stage `Dockerfile` (CGO enabled for the sqlite driver), serv
 | GET | /api/stats/{userId} | aggregate stats for a user |
 | GET | /api/leaderboard?mode=sprint&limit=20 | best finished run of each player in a mode (every mode when none is given), best first |
 | GET | /ws | websocket hub (not used by anything yet) |
+| GET | /relay | websocket relay for online play by room code (see `internal/relay`) |
 
 every route except `/health` requires an `X-API-Key` header when `API_KEY` is set, is rate limited per address and has a body size cap. that is a gate, not per-user authentication.
 
@@ -352,8 +373,8 @@ a few rules the code follows:
 
 - balance has only been tuned against a bot; no structured playtest with people yet
 - sound is synthesised at runtime and has not been through real sound design
-- no game icon, custom font or store assets
-- multiplayer across the internet needs manual port forwarding; no relay, matchmaking or host migration
+- no store assets (screenshots, trailer, capsule art); the interface uses the system's fonts rather than a bundled one
+- online play needs someone to run the backend (it carries the relay); there is no public matchmaking and no host migration: when the host leaves, the room ends
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - no localisation, no colour-blind modes
 - windows and macos builds are unsigned; the windows and linux exports have been built and the windows one started, the macos one has not been tried

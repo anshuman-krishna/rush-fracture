@@ -18,6 +18,7 @@ extends SceneTree
 #   --upgrades=a,b|all  upgrade ids to start every run with, each at its maximum
 #   --condition=NAME|all  put this room condition on every fight room (all = each in turn)
 #   --layout=NAME     build every open-choice fight room in this layout
+#   --no-continue     never press "continue" between rooms (checks the auto-continue setting)
 #   --rush=a,b,c      boss rush: fight only these bosses (default all of them)
 #   --rush-level=N    boss rush: how many times round, 1 to 3 (default 1)
 #   --max-sim=SEC     abort after this many simulated seconds (default 3600)
@@ -69,6 +70,7 @@ func _initialize() -> void:
 	_driver.grant_upgrades = String(opts.get("upgrades", "")).split(",", false)
 	_driver.force_condition = String(opts.get("condition", ""))
 	_driver.force_layout = String(opts.get("layout", ""))
+	_driver.no_continue = opts.has("no-continue")
 	_driver.finished.connect(_on_finished)
 	root.add_child(_driver)
 

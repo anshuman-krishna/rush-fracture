@@ -18,6 +18,11 @@ extends SceneTree
 #   --upgrades=a,b|all  upgrade ids both bots start the run with
 #   --rush=a,b,c      host only, boss rush: fight only these bosses
 #   --rush-level=N    host only, boss rush: how many times round (1 to 3)
+#   --relay=ADDRESS   play through the online relay on this server instead of
+#                     a direct connection (the host prints "room code XXXXXX")
+#   --relay-key=KEY   the server's api key, if it has one
+#   --code=XXXXXX     join side with --relay: the room code to join
+#   --name=TEXT       this side's name over its head (the settings name)
 #   --players=N       host only: wait for this many players in all before
 #                     starting (default 2; see testing/netn.sh for 3 or 4)
 #   --max-sim=SEC     give up after this long (default 600)
@@ -63,6 +68,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	if _opts.has("name"):
+		var settings: GameSettings = GameSettings.load_settings()
+		settings.leaderboard_name = String(_opts.name)
+		settings.save()
 	var modes: GameModeManager = GameModeManager.new()
 	modes.name = "GameModeManager"
 	# only the host's lineup matters: it travels to the client with the run
@@ -77,7 +86,10 @@ func _initialize() -> void:
 	root.add_child(_net)
 	_net.player_connected.connect(_on_player_connected)
 	_net.player_disconnected.connect(func(id: int) -> void: print("[net] %s: peer %d left" % [_role, id]))
-	_net.connection_succeeded.connect(func() -> void: print("[net] %s: online as peer %d" % [_role, _net.local_peer_id]))
+	_net.connection_succeeded.connect(func() -> void:
+		print("[net] %s: online as peer %d%s" % [_role, _net.local_peer_id, " through the relay" if _net.via_relay else ""])
+		if _role == "host" and _net.via_relay:
+			print("[net] host: room code %s" % _net.room_code))
 	_net.connection_failed.connect(_on_connection_failed)
 	_net.server_disconnected.connect(_on_host_gone)
 	_net.match_starting.connect(func(versus: int, mode: String, asc: int, seed_value: int) -> void:
@@ -102,6 +114,12 @@ func _initialize() -> void:
 ## so the session opens on the first frame instead.
 func _connect() -> void:
 	if _role == "host":
+		if _opts.has("relay"):
+			var rerr: Error = _net.host_online(String(_opts.relay), String(_opts.get("relay-key", "")))
+			if rerr != OK:
+				print("[net] FAIL: could not reach the relay: %s" % _net.last_error)
+				quit(1)
+			return
 		var err: Error = _net.host_game(_port)
 		if err != OK:
 			print("[net] FAIL: could not host on port %d: %s" % [_port, error_string(err)])
@@ -113,6 +131,12 @@ func _connect() -> void:
 
 
 func _join() -> void:
+	if _opts.has("relay"):
+		var rerr: Error = _net.join_online(String(_opts.relay), String(_opts.get("code", "")), String(_opts.get("relay-key", "")))
+		print("[net] join: joining room %s through the relay (%s)" % [String(_opts.get("code", "")), error_string(rerr)])
+		if rerr != OK:
+			_rejoin_in = 1.0
+		return
 	var err: Error = _net.join_game("127.0.0.1", _port)
 	print("[net] join: connecting to port %d (%s)" % [_port, error_string(err)])
 	if err != OK:
@@ -128,7 +152,11 @@ func _on_host_gone() -> void:
 
 
 func _on_connection_failed() -> void:
-	print("[net] join: connection failed, trying again")
+	print("[net] %s: connection failed (%s), trying again" % [_role, _net.last_error])
+	if _role == "host":
+		print("[net] FAIL: the host could not open a room")
+		_quit_in = 0.5
+		return
 	_rejoin_in = 1.0
 
 
@@ -158,8 +186,9 @@ func _report() -> void:
 	if players:
 		for p: CharacterBody3D in players.get_all_players():
 			if is_instance_valid(p):
-				print("[net] %s: sees %s (owner %d) at %s hp %d familiars %d drawn %d" % [_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health,
-					(int(p.get("sync_flags")) >> 2) & 7, (p.get("_puppet_familiars") as Array).size()])
+				print("[net] %s: sees %s (owner %d) at %s hp %d familiars %d drawn %d tag \"%s\"" % [_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health,
+					(int(p.get("sync_flags")) >> 2) & 7, (p.get("_puppet_familiars") as Array).size(),
+					(p.get("_tag") as Label3D).text if p.get("_tag") else "-"])
 	var modes: GameModeManager = root.get_node_or_null("GameModeManager") as GameModeManager
 	if modes:
 		var summary: Dictionary = modes.get_score_summary()

@@ -47,6 +47,12 @@ var skin: StringName = &"default"
 var ascension_unlocked: int = 0
 var ascension_selected: int = 0
 var difficulty_selected: String = "standard"
+## the run mode last started from the title screen, picked again next launch
+var mode_selected: String = ""
+## the last runs, newest first: mode, won, rooms, total, kills, time, seed,
+## difficulty, ascension, date. shown under progression, history.
+var run_history: Array[Dictionary] = []
+const HISTORY_SIZE: int = 25
 
 # boss rush as last set up: who to fight (empty = everyone) and how many rounds
 var rush_lineup: PackedStringArray = PackedStringArray()
@@ -59,7 +65,7 @@ var achievements: Dictionary = {}
 static func load_profile() -> PlayerProfile:
 	var profile: PlayerProfile = PlayerProfile.new()
 	var config: ConfigFile = ConfigFile.new()
-	if config.load(save_path) != OK:
+	if SaveUtil.load_with_backup(config, save_path) != OK:
 		profile.loadout = WeaponDefs.sanitize_loadout([])
 		return profile
 
@@ -83,6 +89,12 @@ static func load_profile() -> PlayerProfile:
 	profile.ascension_unlocked = clampi(_safe_int(config, "ascension", "unlocked", 0), 0, MetaProgression.MAX_ASCENSION)
 	profile.ascension_selected = clampi(_safe_int(config, "ascension", "selected", 0), 0, profile.ascension_unlocked)
 	profile.difficulty_selected = String(Difficulty.valid(_safe_string(config, "ascension", "difficulty", "standard")))
+	profile.mode_selected = _safe_string(config, "menu", "mode", "").left(32)
+	var saved: Variant = config.get_value("history", "runs", [])
+	if saved is Array:
+		for entry: Variant in saved:
+			if entry is Dictionary and profile.run_history.size() < HISTORY_SIZE:
+				profile.run_history.append(_clean_history_entry(entry))
 
 	profile.rush_level = RoomGenerator.rush_level(_safe_int(config, "boss_rush", "level", 1))
 	var lineup: Array[StringName] = RoomGenerator.rush_lineup(_safe_strings(config, "boss_rush", "lineup"))
@@ -166,6 +178,8 @@ func save() -> void:
 	config.set_value("ascension", "unlocked", ascension_unlocked)
 	config.set_value("ascension", "selected", ascension_selected)
 	config.set_value("ascension", "difficulty", difficulty_selected)
+	config.set_value("menu", "mode", mode_selected)
+	config.set_value("history", "runs", run_history)
 	config.set_value("boss_rush", "level", rush_level)
 	config.set_value("boss_rush", "lineup", rush_lineup)
 
@@ -189,7 +203,54 @@ func save() -> void:
 
 
 ## folds a finished run into the lifetime totals.
+## a number from a saved value, or 0 when it is not one.
+static func _num_of(v: Variant) -> int:
+	if v is int:
+		return v
+	if v is float:
+		return int(v)
+	return 0
+
+
+## one history line from a saved dictionary, with every field forced to the
+## right type so a hand-edited file cannot break the history screen.
+static func _clean_history_entry(raw: Dictionary) -> Dictionary:
+	return {
+		"mode": str(raw.get("mode", "")).left(32),
+		"won": raw.get("won", false) is bool and raw.get("won", false),
+		"rooms": clampi(_num_of(raw.get("rooms", 0)), 0, 100000),
+		"total": clampi(_num_of(raw.get("total", 0)), 0, 100000),
+		"kills": clampi(_num_of(raw.get("kills", 0)), 0, 10000000),
+		"time": clampf(float(_num_of(raw.get("time", 0.0))), 0.0, 1e7),
+		"seed": _num_of(raw.get("seed", 0)),
+		"difficulty": str(raw.get("difficulty", "standard")).left(16),
+		"ascension": clampi(_num_of(raw.get("ascension", 0)), 0, 99),
+		"combo": clampi(_num_of(raw.get("combo", 0)), 0, 100000),
+		"date": str(raw.get("date", "")).left(20),
+	}
+
+
+func record_history(data: RunData, combo_best: int) -> void:
+	var entry: Dictionary = _clean_history_entry({
+		"mode": String(data.mode),
+		"won": data.status == RunData.RunStatus.COMPLETED,
+		"rooms": data.rooms_cleared,
+		"total": data.total_rooms(),
+		"kills": data.total_enemies_killed,
+		"time": data.elapsed_time,
+		"seed": data.seed_value,
+		"difficulty": String(data.difficulty),
+		"ascension": data.ascension,
+		"combo": combo_best,
+		"date": Time.get_datetime_string_from_system().replace("T", " ").left(16),
+	})
+	run_history.push_front(entry)
+	while run_history.size() > HISTORY_SIZE:
+		run_history.pop_back()
+
+
 func update_from_run(data: RunData, combo_best: int, pvp_won: bool) -> void:
+	record_history(data, combo_best)
 	total_runs += 1
 	total_kills += data.total_enemies_killed
 	total_time_played += data.elapsed_time

@@ -63,6 +63,9 @@ var pvp_manager: PvPManager
 var awaiting_upgrade: bool = false
 var awaiting_mutation: bool = false
 var awaiting_transition: bool = false
+## counts down to going on by itself (settings: auto continue); -1 when off
+var _auto_continue_in: float = -1.0
+const AUTO_CONTINUE_DELAY: float = 1.5
 var awaiting_path: bool = false
 var awaiting_shop: bool = false
 ## the shop panel is showing the bargain room's pacts, not the altar
@@ -235,6 +238,11 @@ func _apply_settings() -> void:
 	if player and player.has_method("apply_settings"):
 		player.apply_settings(_settings)
 	hud.ui_scale = _settings.hud_scale
+	hud.crosshair_style = _settings.crosshair_style
+	hud.crosshair_size = _settings.crosshair_size
+	hud.crosshair_color = _settings.crosshair_color
+	hud.show_fps = _settings.show_fps
+	_settings.apply()
 
 
 func _detect_network() -> void:
@@ -296,6 +304,14 @@ func _local_peer_id() -> int:
 # --- per-frame ------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_tick_quick_restart(delta)
+	if _auto_continue_in >= 0.0:
+		if not awaiting_transition or get_tree().paused:
+			_auto_continue_in = -1.0 if not awaiting_transition else _auto_continue_in
+		else:
+			_auto_continue_in -= delta
+			if _auto_continue_in < 0.0:
+				_continue_to_next_room()
 	_hit_sound_cooldown = maxf(0.0, _hit_sound_cooldown - delta)
 
 	if _waiting_for_peers >= 0.0:
@@ -367,12 +383,41 @@ func deadline_left() -> float:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if awaiting_transition and event.is_action_pressed("jump"):
-		awaiting_transition = false
-		hud.hide_prompt()
-		if is_host_or_solo():
-			_request_advance(0)
-		else:
-			_rpc_request_advance_room.rpc_id(1)
+		_continue_to_next_room()
+
+
+## solo: holding R (Y on a pad) for a second starts the run over, without
+## going through the pause menu. never online, never with a panel open.
+var _restart_hold: float = 0.0
+const QUICK_RESTART_HOLD: float = 1.0
+
+
+func _tick_quick_restart(delta: float) -> void:
+	var held: bool = Input.is_action_pressed("reroll") and not _is_online() 		and run_manager.is_active and not get_tree().paused and not UiModal.any_open()
+	if not held:
+		_restart_hold = 0.0
+		return
+	if _restart_hold == 0.0:
+		var watch: Node = get_node_or_null("/root/AppWatch")
+		if watch:
+			watch.toast("keep holding to restart the run", 1.2)
+	_restart_hold += delta
+	if _restart_hold >= QUICK_RESTART_HOLD:
+		_restart_hold = 0.0
+		_on_restart()
+
+
+## the "press jump to continue" step, by a press or by itself (settings).
+func _continue_to_next_room() -> void:
+	if not awaiting_transition:
+		return
+	awaiting_transition = false
+	_auto_continue_in = -1.0
+	hud.hide_prompt()
+	if is_host_or_solo():
+		_request_advance(0)
+	else:
+		_rpc_request_advance_room.rpc_id(1)
 
 
 # --- run lifecycle ---------------------------------------------------------------
@@ -782,6 +827,8 @@ func _after_rewards() -> void:
 	if options.size() <= 1:
 		awaiting_transition = true
 		hud.show_prompt(CONTINUE_PROMPT % InputSetup.prompt_label("jump").to_lower())
+		if _settings and _settings.auto_continue:
+			_auto_continue_in = AUTO_CONTINUE_DELAY
 	elif is_host_or_solo():
 		awaiting_path = true
 		path_ui.show_options(options, data.current_room_index + 2, data.total_rooms())

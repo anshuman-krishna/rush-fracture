@@ -369,3 +369,43 @@ func test_aim_strong_settles_on_the_target() -> void:
 		pitch += out.pitch
 	var miss: float = AimAssist.forward(yaw, pitch).angle_to(point - EYE)
 	check(miss < 0.01, "after a second the view is on the target (off by %.4f rad)" % miss)
+
+
+func test_display_and_convenience_settings_round_trip() -> void:
+	var s: GameSettings = GameSettings.new()
+	s.window_mode = 1
+	s.fps_cap = 144
+	s.render_scale = 0.75
+	s.show_fps = true
+	s.crosshair_style = 2
+	s.crosshair_size = 1.5
+	s.crosshair_color = 3
+	s.toggle_slide = true
+	s.auto_continue = true
+	s.pause_unfocused = false
+	s.mute_unfocused = true
+	s.save()
+	var b: GameSettings = GameSettings.load_settings()
+	eq(b.window_mode, 1, "borderless")
+	check(b.fullscreen, "borderless counts as fullscreen for older code")
+	eq(b.fps_cap, 144, "frame cap")
+	near(b.render_scale, 0.75, "render scale")
+	check(b.show_fps and b.toggle_slide and b.auto_continue and b.mute_unfocused, "the switches")
+	check(not b.pause_unfocused, "pause on focus loss off")
+	eq(b.crosshair_style, 2, "crosshair style")
+	near(b.crosshair_size, 1.5, "crosshair size")
+	eq(b.crosshair_color, 3, "crosshair colour")
+	# a hand-edited file with nonsense in it
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(GameSettings.save_path)
+	cfg.set_value("display", "fps_cap", 77)
+	cfg.set_value("display", "render_scale", 9.0)
+	cfg.set_value("feel", "crosshair_style", 99)
+	cfg.set_value("display", "window_mode", -4)
+	cfg.save(GameSettings.save_path)
+	var odd: GameSettings = GameSettings.load_settings()
+	eq(odd.fps_cap, 0, "a cap that is not on the list means no cap")
+	near(odd.render_scale, 1.0, "render scale is clamped")
+	eq(odd.crosshair_style, GameSettings.CROSSHAIR_STYLES.size() - 1, "style is clamped")
+	eq(odd.window_mode, 0, "window mode is clamped")
+	GameSettings.new().save()

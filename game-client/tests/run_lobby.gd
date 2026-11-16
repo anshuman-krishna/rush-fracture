@@ -13,6 +13,9 @@ extends SceneTree
 #   --versus=NAME     host only: coop | race | pvp (default coop)
 #   --mode=NAME       host only: run shape for co-op (default sprint)
 #   --max-sim=SEC     give up after this long (default 600)
+#   --relay=ADDRESS   set this as the online server first, so the menu hosts
+#                     and joins through the relay (the "online" choice)
+#   --relay-key=KEY   that server's key
 #
 # like run_net.gd this has to run in real time (no --fixed-fps), with a
 # separate APPDATA for each copy. exits 0 when this side reached the summary.
@@ -30,6 +33,7 @@ var _step: int = 0
 var _quit_in: float = -1.0
 var _exit_code: int = 1
 var _join_presses: int = 0
+var _hosting_for: float = 0.0
 
 
 func _initialize() -> void:
@@ -46,6 +50,11 @@ func _initialize() -> void:
 	_driver.finished.connect(_on_finished)
 	root.add_child(_driver)
 	_clock_usec = Time.get_ticks_usec()
+	# the online server, set the way the settings screen would
+	var settings: GameSettings = GameSettings.load_settings()
+	settings.leaderboard_url = String(_opts.get("relay", ""))
+	settings.leaderboard_key = String(_opts.get("relay-key", ""))
+	settings.save()
 	var err: Error = change_scene_to_file("res://scenes/main_menu.tscn")
 	if err != OK:
 		print("[net] FAIL: could not load the menu: %s" % error_string(err))
@@ -102,13 +111,21 @@ func _drive_host(menu: Node) -> void:
 				if menu.get("_coop_mode") == want_versus:
 					break
 				(menu.get("_coop_button") as Button).pressed.emit()
+			print("[net] host: playing via \"%s\"" % (menu.get("_via_button") as Button).text)
 			(menu.get("_host_button") as Button).pressed.emit()
-			if not network.is_host():
-				print("[net] FAIL: pressing host did not start a session")
+			_hosting_for = 0.0
+			_step = 4
+		4:
+			# online, the code comes back from the server a moment later
+			_hosting_for += 0.1
+			_wait = 0.1
+			if network.is_host():
+				print("[net] host: room code %s (%s)" % [network.room_code, "online" if network.via_relay else "direct"])
+				print("[net] host: status reads \"%s\"" % (menu.get("_status") as Label).text)
+				_step = 1
+			elif _hosting_for > 15.0 or network.state == NetworkManager.State.OFFLINE and _hosting_for > 0.5:
+				print("[net] FAIL: pressing host did not start a session (%s)" % network.last_error)
 				quit(1)
-				return
-			print("[net] host: room code %s" % network.room_code)
-			_step = 1
 		1:
 			if network.connected_peers.size() >= 2:
 				print("[net] host: %d in the lobby, button reads \"%s\"" % [

@@ -32,6 +32,8 @@ func _ready() -> void:
 
 
 func flash(intensity: float = 1.0) -> void:
+	if Vfx.reduce_flashing:
+		intensity *= 0.4
 	_flash = clampf(maxf(_flash, 0.45 * intensity), 0.0, 1.0)
 
 

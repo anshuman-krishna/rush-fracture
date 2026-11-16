@@ -106,6 +106,7 @@ func _rebuild() -> void:
 	_slider("mouse sensitivity", _settings.mouse_sensitivity * 1000.0, 0.5, 10.0, 0.1,
 		func(v: float) -> void: _settings.mouse_sensitivity = v / 1000.0)
 	_toggle("invert vertical look", _settings.invert_mouse_y, func(v: bool) -> void: _settings.invert_mouse_y = v)
+	_toggle("slide: press to toggle (off = hold)", _settings.toggle_slide, func(v: bool) -> void: _settings.toggle_slide = v)
 
 	_heading("controller")
 	_slider("stick look speed", _settings.pad_sensitivity, 1.0, 7.0, 0.1, func(v: float) -> void: _settings.pad_sensitivity = v)
@@ -120,19 +121,41 @@ func _rebuild() -> void:
 
 	_heading("display")
 	_slider("field of view", _settings.fov, 70.0, 120.0, 1.0, func(v: float) -> void: _settings.fov = v)
-	_toggle("fullscreen", _settings.fullscreen, func(v: bool) -> void: _settings.fullscreen = v)
+	_choice("window", GameSettings.WINDOW_MODES, _settings.window_mode, func(i: int) -> void:
+		_settings.window_mode = i
+		_settings.fullscreen = i != 0)
 	_toggle("vertical sync", _settings.vsync, func(v: bool) -> void: _settings.vsync = v)
+	var caps: Array[String] = []
+	for c: int in GameSettings.FPS_CAPS:
+		caps.append("no cap" if c == 0 else "%d" % c)
+	_choice("frame rate cap", caps, maxi(0, GameSettings.FPS_CAPS.find(_settings.fps_cap)), func(i: int) -> void: _settings.fps_cap = GameSettings.FPS_CAPS[i])
 	_choice("graphics quality", QUALITY_NAMES, _settings.quality, func(i: int) -> void: _settings.quality = i)
+	_slider("render scale (lower is faster)", _settings.render_scale, 0.5, 1.0, 0.05, func(v: float) -> void: _settings.render_scale = v, true)
+	_toggle("show frame rate", _settings.show_fps, func(v: bool) -> void: _settings.show_fps = v)
 
 	_heading("feel")
 	_slider("screen shake", _settings.screen_shake, 0.0, 1.0, 0.05, func(v: float) -> void: _settings.screen_shake = v, true)
 	_slider("hit stop", _settings.hit_stop, 0.0, 1.0, 0.05, func(v: float) -> void: _settings.hit_stop = v, true)
 	_slider("hud size", _settings.hud_scale, 0.75, 1.5, 0.05, func(v: float) -> void: _settings.hud_scale = v, true)
 	_toggle("damage numbers", _settings.damage_numbers, func(v: bool) -> void: _settings.damage_numbers = v)
+	_choice("crosshair", GameSettings.CROSSHAIR_STYLES, _settings.crosshair_style, func(i: int) -> void: _settings.crosshair_style = i)
+	_slider("crosshair size", _settings.crosshair_size, 0.5, 2.0, 0.05, func(v: float) -> void: _settings.crosshair_size = v, true)
+	_choice("crosshair colour", GameSettings.CROSSHAIR_COLOR_NAMES, _settings.crosshair_color, func(i: int) -> void: _settings.crosshair_color = i)
 
-	_heading("online leaderboard (optional)")
-	_list.add_child(UiKit.label("leave the address empty and nothing is ever sent. the server is the one in backend/; whoever runs it gives you the address and key.", 14, UiKit.TEXT_DIM))
-	_text_field("server address", _settings.leaderboard_url, "e.g. 192.168.1.20:8080", 256, false,
+	_heading("accessibility")
+	_choice("floor warning colour", Vfx.WARNING_PALETTE_NAMES, _settings.warning_palette, func(i: int) -> void: _settings.warning_palette = i)
+	_toggle("reduce flashing", _settings.reduce_flashing, func(v: bool) -> void: _settings.reduce_flashing = v)
+	_toggle("name tags over other players", _settings.name_tags, func(v: bool) -> void: _settings.name_tags = v)
+
+	_heading("convenience")
+	_toggle("go on to the next room by itself", _settings.auto_continue, func(v: bool) -> void: _settings.auto_continue = v)
+	_toggle("pause a solo run when the window loses focus", _settings.pause_unfocused, func(v: bool) -> void: _settings.pause_unfocused = v)
+	_toggle("mute when the window loses focus", _settings.mute_unfocused, func(v: bool) -> void: _settings.mute_unfocused = v)
+	_list.add_child(UiKit.label("screenshots: F12, saved in the game's user folder under screenshots.", 14, UiKit.TEXT_DIM))
+
+	_heading("online (optional)")
+	_list.add_child(UiKit.label("one server does both: online play by room code (nobody shares an ip address) and the leaderboard. whoever runs it gives you the address and key. leave it empty to use the one this build comes with, if any; with none, nothing online happens.", 14, UiKit.TEXT_DIM))
+	_text_field("server address", _settings.leaderboard_url, "e.g. rush.example.com:8080", 256, false,
 		func(v: String) -> void: _settings.leaderboard_url = v.strip_edges())
 	_text_field("server key", _settings.leaderboard_key, "if the server has one", 256, true,
 		func(v: String) -> void: _settings.leaderboard_key = v.strip_edges())
@@ -147,6 +170,33 @@ func _rebuild() -> void:
 		_settings.reset_all_key_bindings()
 		_refresh_keys())
 	_list.add_child(reset)
+
+	# everything back to how it came, keys included; asks once first
+	var everything: Button = UiKit.button("reset every setting", 16, Vector2(260, 40))
+	var armed: Array = [false]
+	everything.pressed.connect(func() -> void:
+		if not armed[0]:
+			armed[0] = true
+			everything.text = "sure? press again"
+			return
+		var keep_url: String = _settings.leaderboard_url
+		var keep_key: String = _settings.leaderboard_key
+		var keep_name: String = _settings.leaderboard_name
+		var keep_id: String = _settings.leaderboard_user_id
+		var keep_for: String = _settings.leaderboard_user_for
+		_settings.reset_all_key_bindings()
+		_settings = GameSettings.new()
+		# the online account is not a preference: losing it would orphan the
+		# player's place on the board
+		_settings.leaderboard_url = keep_url
+		_settings.leaderboard_key = keep_key
+		_settings.leaderboard_name = keep_name
+		_settings.leaderboard_user_id = keep_id
+		_settings.leaderboard_user_for = keep_for
+		_settings.has_seen_onboarding = true
+		_commit()
+		_rebuild.call_deferred())
+	_list.add_child(everything)
 
 
 func _commit() -> void:

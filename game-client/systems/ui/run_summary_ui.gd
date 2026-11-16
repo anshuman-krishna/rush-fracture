@@ -104,6 +104,13 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 		hide_panel()
 		restart_requested.emit())
 	row.add_child(restart_button)
+	if data.seed_value != 0:
+		var copy_seed: Button = UiKit.button("copy seed", 19, Vector2(180, 50))
+		var seed_text: String = str(data.seed_value)
+		copy_seed.pressed.connect(func() -> void:
+			DisplayServer.clipboard_set(seed_text)
+			copy_seed.text = "copied")
+		row.add_child(copy_seed)
 	menu_button = UiKit.button("main menu", 19, Vector2(220, 50))
 	menu_button.pressed.connect(func() -> void:
 		hide_panel()

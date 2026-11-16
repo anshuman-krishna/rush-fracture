@@ -248,3 +248,53 @@ func test_settings_roundtrip_and_clamping() -> void:
 	near(bad.fov, 120.0, "fov clamped to its maximum")
 	near(bad.mouse_sensitivity, 0.002, "a non-number sensitivity falls back")
 	near(bad.master_volume, 0.0, "volume clamped to zero")
+
+
+func test_a_broken_save_falls_back_to_its_backup() -> void:
+	var p: PlayerProfile = PlayerProfile.new()
+	p.fracture_shards = 321
+	p.save()
+	p.fracture_shards = 654
+	p.save()  # the 321 save is now the backup
+	var f: FileAccess = FileAccess.open(PlayerProfile.save_path, FileAccess.WRITE)
+	f.store_string("[stats\nthis is not a config file = = =")
+	f.close()
+	eq(PlayerProfile.load_profile().fracture_shards, 321, "an unreadable save loads its backup")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayerProfile.save_path))
+	eq(PlayerProfile.load_profile().fracture_shards, 0, "a deleted save stays deleted, backup or not")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PlayerProfile.save_path + ".bak"))
+
+
+func test_the_last_mode_is_remembered() -> void:
+	var p: PlayerProfile = PlayerProfile.new()
+	p.mode_selected = "boss_rush"
+	p.save()
+	eq(PlayerProfile.load_profile().mode_selected, "boss_rush", "the mode played last")
+
+
+func test_run_history() -> void:
+	var p: PlayerProfile = PlayerProfile.new()
+	for i: int in 30:
+		var d: RunData = RunData.new()
+		d.mode = RunData.MODE_SPRINT
+		d.rooms_cleared = i
+		d.total_enemies_killed = i * 10
+		d.seed_value = 1000 + i
+		d.status = RunData.RunStatus.COMPLETED if i % 2 == 0 else RunData.RunStatus.FAILED
+		p.update_from_run(d, 5, false)
+	eq(p.run_history.size(), PlayerProfile.HISTORY_SIZE, "the history keeps the last few runs only")
+	eq(int(p.run_history[0].seed), 1029, "newest first")
+	check(not p.run_history[0].won, "a lost run is marked so")
+	p.save()
+	var back: PlayerProfile = PlayerProfile.load_profile()
+	eq(back.run_history.size(), PlayerProfile.HISTORY_SIZE, "the history survives a save")
+	eq(int(back.run_history[1].kills), 280, "with its numbers")
+	# a hand-edited history with junk in it
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(PlayerProfile.save_path)
+	cfg.set_value("history", "runs", [{"mode": 5, "kills": "lots", "won": "yes", "time": -9, "rooms": [1, 2], "seed": {"x": 1}}, "not a run", 7])
+	cfg.save(PlayerProfile.save_path)
+	var odd: PlayerProfile = PlayerProfile.load_profile()
+	eq(odd.run_history.size(), 1, "only the dictionaries are kept")
+	eq(odd.run_history[0].won, false, "won must really be true")
+	near(float(odd.run_history[0].time), 0.0, "times are clamped")

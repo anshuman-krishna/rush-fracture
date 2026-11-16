@@ -93,6 +93,9 @@ func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
 	var config: SceneReplicationConfig = SceneReplicationConfig.new()
 	for prop: String in ["sync_position", "sync_rotation_y", "sync_velocity", "sync_head_rotation_x", "sync_flags", "health", "is_dead"]:
 		config.add_property(NodePath(".:%s" % prop))
+	# the name only goes out when it changes, not every tick
+	config.add_property(NodePath(".:display_name"))
+	config.property_set_replication_mode(NodePath(".:display_name"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = config
 	player.add_child(sync)
 

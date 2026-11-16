@@ -87,3 +87,8 @@ weapon_3={
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[rush_fracture]
+
+online/default_server=""
+online/default_key=""

@@ -16,6 +16,7 @@ const EXTRA_ACTIONS: Dictionary = {
 	"scoreboard": [KEY_TAB],
 	"pause": [KEY_ESCAPE],
 	"reroll": [KEY_R],
+	"screenshot": [KEY_F12],
 	"look_left": [],
 	"look_right": [],
 	"look_up": [],

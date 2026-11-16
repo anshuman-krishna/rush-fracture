@@ -11,6 +11,7 @@ import (
 	"rush-fracture/backend/internal/config"
 	"rush-fracture/backend/internal/controllers"
 	"rush-fracture/backend/internal/middleware"
+	"rush-fracture/backend/internal/relay"
 	"rush-fracture/backend/internal/repositories"
 	"rush-fracture/backend/internal/services"
 	"rush-fracture/backend/internal/websocket"
@@ -35,6 +36,7 @@ func New(cfg config.Config, db *sql.DB) http.Handler {
 
 	wsHub := websocket.NewHub(cfg.AllowedOrigins)
 	go wsHub.Run()
+	gameRelay := relay.New(cfg.AllowedOrigins)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthController.Health)
@@ -50,6 +52,8 @@ func New(cfg config.Config, db *sql.DB) http.Handler {
 	mux.HandleFunc("GET /api/stats/{userId}", statController.GetByUser)
 	mux.HandleFunc("GET /api/leaderboard", runController.Leaderboard)
 	mux.HandleFunc("GET /ws", wsHub.HandleConnection)
+	// online play by room code: see internal/relay
+	mux.HandleFunc("GET /relay", gameRelay.Handle)
 
 	rateLimiter := middleware.NewRateLimiter(cfg.RateLimitPerMin, time.Minute)
 

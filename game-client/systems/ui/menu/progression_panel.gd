@@ -8,7 +8,7 @@ extends Control
 signal closed
 signal profile_changed
 
-const TABS: Array[String] = ["upgrades", "unlocks", "achievements", "stats", "codex", "leaderboard"]
+const TABS: Array[String] = ["upgrades", "unlocks", "achievements", "stats", "history", "codex", "leaderboard"]
 ## the modes the leaderboard tab can show, "" being every mode
 const BOARD_MODES: Array[String] = ["", "standard", "sprint", "boss_rush", "boss_rush_custom", "endless", "daily", "onslaught", "tempest", "hunt", "draft", "deadline"]
 const CODEX_ORDER: Array[StringName] = [
@@ -99,7 +99,7 @@ func _rebuild() -> void:
 		child.queue_free()
 
 	for name: String in TABS:
-		var b: Button = UiKit.button(name, 17, Vector2(150, 42))
+		var b: Button = UiKit.button(name, 16, Vector2(126, 42))
 		if name == _tab:
 			b.add_theme_stylebox_override("normal", UiKit.box(Color(0.14, 0.2, 0.15), UiKit.ACCENT, 2, 6))
 		var tab_name: String = name
@@ -114,6 +114,7 @@ func _rebuild() -> void:
 		"achievements": _build_achievements()
 		"stats": _build_stats()
 		"codex": _build_codex()
+		"history": _build_history()
 		"leaderboard": _build_leaderboard()
 
 
@@ -190,6 +191,35 @@ func _build_stats() -> void:
 		_list.add_child(UiKit.label(line, 19, UiKit.TEXT))
 
 
+## the last runs, newest first. a seed can be copied to play the same run again.
+func _build_history() -> void:
+	if _profile.run_history.is_empty():
+		_list.add_child(UiKit.label("no runs yet. every run you finish or lose is listed here.", 17, UiKit.TEXT_DIM))
+		return
+	_list.add_child(UiKit.label("your last %d runs. click one to copy its seed." % _profile.run_history.size(), 16, UiKit.TEXT_DIM))
+	for entry: Dictionary in _profile.run_history:
+		var mode: String = GameModeManager.run_mode_name(StringName(entry.mode))
+		var rooms: String = "%d / %d rooms" % [entry.rooms, entry.total] if int(entry.total) > 0 else "%d rooms" % entry.rooms
+		var extra: PackedStringArray = PackedStringArray()
+		if entry.difficulty != "standard":
+			extra.append(String(entry.difficulty))
+		if int(entry.ascension) > 0:
+			extra.append("ascension %d" % entry.ascension)
+		var title: String = "%s  ·  %s" % ["won" if entry.won else "fell", mode]
+		var body: String = "%s   ·   %d kills   ·   best combo %d   ·   %s%s" % [
+			rooms, entry.kills, entry.combo, UiKit.format_time(float(entry.time)),
+			("   ·   " + ", ".join(extra)) if not extra.is_empty() else ""]
+		var card: Button = UiKit.card(title, body, UiKit.GOOD if entry.won else UiKit.TEXT_DIM, "%s   ·   seed %d" % [entry.date, entry.seed])
+		card.custom_minimum_size = Vector2(0, 78)
+		var seed_text: String = str(entry.seed)
+		card.pressed.connect(func() -> void:
+			DisplayServer.clipboard_set(seed_text)
+			var watch: Node = get_node_or_null("/root/AppWatch")
+			if watch:
+				watch.toast("seed %s copied" % seed_text))
+		_list.add_child(card)
+
+
 ## the online board, when a server is set under settings.
 func _build_leaderboard() -> void:
 	var settings: GameSettings = GameSettings.load_settings()
@@ -202,10 +232,10 @@ func _build_leaderboard() -> void:
 		_board_mode = (_board_mode + 1) % BOARD_MODES.size()
 		_rebuild())
 	top.add_child(pick)
-	if LeaderboardClient.base_url(settings.leaderboard_url).is_empty():
+	if LeaderboardClient.base_url(settings.online_server()).is_empty():
 		_list.add_child(UiKit.label("no server set. the board is optional: under settings, online, add the address of a server running the backend in this project, and a name.", 17, UiKit.TEXT_DIM))
 		return
-	var status: Label = UiKit.label("asking %s ..." % LeaderboardClient.base_url(settings.leaderboard_url), 16, UiKit.TEXT_DIM)
+	var status: Label = UiKit.label("asking the server ...", 16, UiKit.TEXT_DIM)
 	_list.add_child(status)
 	if not is_instance_valid(_board):
 		_board = LeaderboardClient.new()
@@ -228,16 +258,23 @@ func _build_leaderboard() -> void:
 			continue
 		var r: Dictionary = row
 		var line: String = "%2d   %s   %d   ·   %d rooms   ·   %d kills   ·   %s%s" % [
-			int(r.get("rank", 0)), String(r.get("username", "?")), int(r.get("score", 0)), int(r.get("level", 0)),
+			int(r.get("rank", 0)), str(r.get("username", "?")), int(r.get("score", 0)), int(r.get("level", 0)),
 			int(r.get("enemies_killed", 0)), UiKit.format_time(float(r.get("duration", 0))),
-			("   ·   " + String(r.get("mode", "")).replace("_", " ")) if mode.is_empty() else ""]
-		var mine: bool = String(r.get("username", "")) == LeaderboardClient.clean_name(settings.leaderboard_name)
+			("   ·   " + str(r.get("mode", "")).replace("_", " ")) if mode.is_empty() else ""]
+		var mine: bool = str(r.get("username", "")) == LeaderboardClient.clean_name(settings.leaderboard_name)
 		_list.add_child(UiKit.label(line, 18, UiKit.ACCENT if mine else UiKit.TEXT))
 
 
 ## every upgrade and mutation a run can offer, to read before meeting them.
 func _build_codex() -> void:
 	_list.add_child(UiKit.label("%d upgrades can turn up in a run. a weapon's own upgrades only appear while you carry it." % UpgradeDefinitions.CATALOG.size(), 16, UiKit.TEXT_DIM))
+	# narrows the list as you type: name, description or weapon
+	var search: LineEdit = LineEdit.new()
+	search.placeholder_text = "search: a name, a word, a weapon..."
+	search.custom_minimum_size = Vector2(0, 38)
+	search.add_theme_font_size_override("font_size", 16)
+	search.text_changed.connect(_filter_codex)
+	_list.add_child(search)
 	for rarity: StringName in CODEX_ORDER:
 		var color: Color = UpgradeDefinitions.RARITY_COLOR[rarity]
 		var entries: Array[Dictionary] = []
@@ -263,6 +300,22 @@ func _build_codex() -> void:
 ## a card that is only there to be read.
 func _codex_card(title: String, body: String, edge: Color, footer: String) -> Button:
 	var card: Button = UiKit.card(title, body, edge, footer)
+	card.set_meta("search", ("%s %s %s" % [title, body, footer]).to_lower())
 	card.custom_minimum_size = Vector2(0, 74 if footer.is_empty() else 92)
 	card.focus_mode = Control.FOCUS_NONE
 	return card
+
+
+## shows only the codex cards that hold every word typed; headings stay.
+func _filter_codex(text: String) -> void:
+	var words: PackedStringArray = text.to_lower().split(" ", false)
+	for child: Node in _list.get_children():
+		if not child.has_meta("search"):
+			continue
+		var hay: String = String(child.get_meta("search"))
+		var show: bool = true
+		for w: String in words:
+			if not hay.contains(w):
+				show = false
+				break
+		(child as Control).visible = show

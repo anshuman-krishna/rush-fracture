@@ -109,7 +109,7 @@ static func clean_name(raw: String) -> String:
 
 
 static func is_configured(settings: GameSettings) -> bool:
-	return settings != null and not base_url(settings.leaderboard_url).is_empty() and not clean_name(settings.leaderboard_name).is_empty()
+	return settings != null and not base_url(settings.online_server()).is_empty() and not clean_name(settings.leaderboard_name).is_empty()
 
 
 ## sends one finished run. emits `submitted` when it is done either way.
@@ -122,8 +122,8 @@ func submit(settings: GameSettings, data: RunData, best_combo: int, weapon: Stri
 
 
 func _send(settings: GameSettings, data: RunData, best_combo: int, weapon: String) -> void:
-	var base: String = base_url(settings.leaderboard_url)
-	var key: String = settings.leaderboard_key.strip_edges()
+	var base: String = base_url(settings.online_server())
+	var key: String = settings.online_key()
 	var name: String = clean_name(settings.leaderboard_name)
 	# the server knows a player by id. one is kept per server and name
 	var owner: String = "%s|%s" % [base, name]
@@ -161,14 +161,14 @@ func _send(settings: GameSettings, data: RunData, best_combo: int, weapon: Strin
 
 ## reads the board for a mode ("" for every mode). emits `board_loaded`.
 func fetch(settings: GameSettings, mode: String = "", limit: int = 10) -> void:
-	var base: String = base_url(settings.leaderboard_url if settings else "")
+	var base: String = base_url(settings.online_server() if settings else "")
 	if base.is_empty():
 		board_loaded.emit([], "no server set: add one under settings, online")
 		return
 	var url: String = "%s/api/leaderboard?limit=%d" % [base, clampi(limit, 1, 100)]
 	if not mode.is_empty():
 		url += "&mode=" + mode.uri_encode()
-	var got: Dictionary = await _request(url, HTTPClient.METHOD_GET, null, settings.leaderboard_key.strip_edges())
+	var got: Dictionary = await _request(url, HTTPClient.METHOD_GET, null, settings.online_key())
 	if got.code != 200 or not got.json is Array:
 		board_loaded.emit([], _why(got))
 		return

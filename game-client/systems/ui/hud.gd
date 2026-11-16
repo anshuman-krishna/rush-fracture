@@ -12,6 +12,11 @@ const DAMAGE_ARC_TIME: float = 1.1
 
 var accent: Color = Color(0.62, 1.0, 0.36)
 var ui_scale: float = 1.0
+## crosshair look and the corner readout, from settings
+var crosshair_style: int = 0
+var crosshair_size: float = 1.0
+var crosshair_color: int = 0
+var show_fps: bool = false
 
 var _player: CharacterBody3D
 var _weapons: WeaponManager
@@ -164,6 +169,19 @@ func _draw() -> void:
 	_draw_radar(Vector2(s.x - 56 - RADAR_RADIUS * k, 56 + RADAR_RADIUS * k), k)
 	_draw_boss(Vector2(s.x * 0.5, 150), k)
 	_draw_prompt(Vector2(s.x * 0.5, s.y - 150), k)
+	_draw_corner_info(k)
+
+
+## frame rate (when asked for) and, online, the ping to the host.
+func _draw_corner_info(k: float) -> void:
+	var parts: PackedStringArray = PackedStringArray()
+	if show_fps:
+		parts.append("%d fps" % Engine.get_frames_per_second())
+	var net: Node = get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("is_online") and net.is_online() and not net.is_host():
+		parts.append("ping %d ms" % int(net.get("estimated_ping_ms")))
+	if not parts.is_empty():
+		_text(Vector2(12, 18), "   ".join(parts), int(13 * k), Color(1, 1, 1, 0.6))
 
 
 func _text(pos: Vector2, text: String, px: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, bold: bool = false) -> float:
@@ -190,15 +208,31 @@ func _bar(rect: Rect2, ratio: float, fill: Color, back: Color = Color(0, 0, 0, 0
 
 
 func _draw_crosshair(c: Vector2, k: float) -> void:
-	var col: Color = Color(1, 1, 1, 0.9)
+	var base: Color = GameSettings.CROSSHAIR_COLORS[clampi(crosshair_color, 0, GameSettings.CROSSHAIR_COLORS.size() - 1)]
+	var col: Color = Color(base.r, base.g, base.b, 0.9)
 	if _player.is_invulnerable():
 		col = Color(0.4, 0.9, 1.0, 0.95)
-	var gap: float = 5.0 * k
-	var length: float = 7.0 * k
-	draw_circle(c, 1.8 * k, col)
-	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		draw_line(c + d * gap, c + d * (gap + length), Color(0, 0, 0, 0.5), 4.0 * k)
-		draw_line(c + d * gap, c + d * (gap + length), col, 2.0 * k)
+	var ks: float = k * crosshair_size
+	var gap: float = 5.0 * ks
+	var length: float = 7.0 * ks
+	var shadow: Color = Color(0, 0, 0, 0.5)
+	match crosshair_style:
+		1:  # dot
+			draw_circle(c, 3.6 * ks, shadow)
+			draw_circle(c, 2.4 * ks, col)
+		2:  # circle
+			draw_arc(c, 9.0 * ks, 0.0, TAU, 32, shadow, 4.0 * ks)
+			draw_arc(c, 9.0 * ks, 0.0, TAU, 32, col, 2.0 * ks)
+			draw_circle(c, 1.4 * ks, col)
+		4:  # small cross, no dot
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				draw_line(c + d * 2.5 * ks, c + d * 7.0 * ks, shadow, 3.5 * ks)
+				draw_line(c + d * 2.5 * ks, c + d * 7.0 * ks, col, 1.6 * ks)
+		_:  # cross (with its dot), and cross and dot (a bigger dot)
+			draw_circle(c, (2.8 if crosshair_style == 3 else 1.8) * ks, col)
+			for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				draw_line(c + d * gap, c + d * (gap + length), shadow, 4.0 * ks)
+				draw_line(c + d * gap, c + d * (gap + length), col, 2.0 * ks)
 
 	if _hit_timer > 0.0:
 		var a: float = _hit_timer / 0.16

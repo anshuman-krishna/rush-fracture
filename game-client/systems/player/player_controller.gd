@@ -63,6 +63,9 @@ var invert_mouse_y: bool = false
 var gamepad_look_sensitivity: float = 3.0
 ## AimAssist level; only acts while the player is on a controller
 var aim_assist: int = AimAssist.OFF
+## slide on a press and stand on the next, instead of holding (settings)
+var toggle_slide: bool = false
+var _slide_latched: bool = false
 ## the enemy aim assist helped with on the last frame, or null
 var aim_assist_target: EnemyBase = null
 var controls_locked: bool = false
@@ -76,6 +79,11 @@ var sync_velocity: Vector3 = Vector3.ZERO
 var sync_flags: int = 0
 ## brood familiars this player has, set by their own upgrades
 var familiar_count: int = 0
+## what other players see over this one's head (settings: the board name)
+var display_name: String = "":
+	set(value):
+		display_name = LeaderboardClient.clean_name(value).left(20)
+var _tag: Label3D
 var _puppet_familiars: Array[MeshInstance3D] = []
 var _puppet_phase: float = 0.0
 
@@ -226,6 +234,11 @@ func apply_settings(settings: GameSettings) -> void:
 	invert_mouse_y = settings.invert_mouse_y
 	gamepad_look_sensitivity = settings.pad_sensitivity
 	aim_assist = settings.aim_assist
+	toggle_slide = settings.toggle_slide
+	_slide_latched = false
+	show_tags = settings.name_tags
+	if _is_local_authority():
+		display_name = settings.leaderboard_name
 	var cam: Node = get_node_or_null("Head/Camera3D")
 	if cam and cam.has_method("apply_settings"):
 		cam.apply_settings(settings)
@@ -410,9 +423,41 @@ func _puppet_process(delta: float) -> void:
 	if head:
 		head.rotation.x = lerp_angle(head.rotation.x, sync_head_rotation_x, clampf(INTERP_SPEED * delta, 0.0, 1.0))
 	_draw_familiars((sync_flags >> 2) & 7, delta)
+	_update_tag()
 	if _body:
 		var sliding: bool = (sync_flags & 1) != 0
 		_body.scale.y = lerpf(_body.scale.y, 0.6 if sliding else 1.0, clampf(12.0 * delta, 0.0, 1.0))
+
+
+## another player's name and health over their head, so you can find them
+## and see who needs help. only on the other players' copies.
+static var show_tags: bool = true
+
+
+func _update_tag() -> void:
+	if not show_tags:
+		if _tag:
+			_tag.visible = false
+		return
+	if not _tag:
+		_tag = Label3D.new()
+		_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_tag.no_depth_test = true
+		_tag.fixed_size = true
+		_tag.pixel_size = 0.0011
+		_tag.font_size = 22
+		_tag.outline_size = 8
+		_tag.position = Vector3(0, 2.35, 0)
+		add_child(_tag)
+	var who: String = display_name if not display_name.is_empty() else "player"
+	var ratio: float = float(health) / float(maxi(1, max_health))
+	if is_dead:
+		_tag.text = "%s  ·  down" % who
+		_tag.modulate = Color(1.0, 0.35, 0.3)
+	else:
+		_tag.text = "%s  ·  %d" % [who, health]
+		_tag.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.4, 0.3), clampf(1.0 - ratio * 1.6, 0.0, 1.0))
+	_tag.visible = true
 
 
 ## another player's brood familiars, drawn here the way their owner sees them.
@@ -525,6 +570,10 @@ func _move_slide(delta: float, wish: Vector3, on_floor: bool) -> void:
 func _handle_slide_input(on_floor: bool) -> void:
 	var held: bool = input.is_slide_held()
 	var pressed: bool = input.is_slide_pressed()
+	if toggle_slide:
+		if pressed:
+			_slide_latched = not _slide_latched
+		held = _slide_latched
 
 	if is_sliding:
 		if not held:
@@ -533,6 +582,8 @@ func _handle_slide_input(on_floor: bool) -> void:
 
 	if pressed and not on_floor and not is_slamming and not is_dashing:
 		if _height_above_ground() >= SLAM_MIN_HEIGHT:
+			# a slam is its own thing: it should not leave a slide waiting
+			_slide_latched = false
 			is_slamming = true
 			_slam_start_y = global_position.y
 			velocity.x *= 0.35
@@ -560,6 +611,7 @@ func _end_slide(force: bool = false) -> void:
 	if is_sliding:
 		_slide_cooldown = SLIDE_COOLDOWN
 	is_sliding = false
+	_slide_latched = false
 	_set_crouched(false)
 
 

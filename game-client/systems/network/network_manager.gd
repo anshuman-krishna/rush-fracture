@@ -2,8 +2,13 @@ class_name NetworkManager
 extends Node
 
 # manages multiplayer connections using godot high-level api.
-# uses a room code system (like among us) instead of raw ip.
-# host creates a code, clients enter the code to join.
+#
+# two ways to play together:
+# - online: everyone connects out to the relay on the game's server
+#   (RelayPeer). the host gets a room code from the server and the others
+#   join with the code alone. nobody shares an ip address or opens a port.
+# - local network: a direct ENet connection. the code picks the port and the
+#   joiner types the host's address (the fallback when no server is set).
 
 signal connection_succeeded
 signal connection_failed
@@ -21,6 +26,11 @@ var state: State = State.OFFLINE
 var local_peer_id: int = 0
 var connected_peers: Array[int] = []
 var room_code: String = ""
+## true while the session runs through the relay
+var via_relay: bool = false
+## why the last connection attempt failed or the session ended, for the screen
+var last_error: String = ""
+var _relay: RelayPeer
 
 
 func _debug_log(msg: String) -> void:
@@ -123,6 +133,105 @@ func join_game(address: String, port: int = DEFAULT_PORT) -> Error:
 	return OK
 
 
+## hosts a room on the online server. the code arrives a moment later:
+## connection_succeeded fires once it has (or connection_failed).
+func host_online(server: String, key: String = "") -> Error:
+	var mp: MultiplayerAPI = _get_mp()
+	if mp == null:
+		return ERR_UNAVAILABLE
+	disconnect_game()
+	var peer: RelayPeer = RelayPeer.new()
+	var err: Error = peer.host(server, key)
+	if err != OK:
+		last_error = peer.last_reason
+		return err
+	_relay = peer
+	via_relay = true
+	last_error = ""
+	peer.hosted.connect(_on_relay_hosted)
+	peer.failed.connect(_on_relay_failed)
+	peer.closed.connect(_on_relay_closed)
+	mp.multiplayer_peer = peer
+	state = State.JOINING
+	mp.peer_connected.connect(_on_peer_connected)
+	mp.peer_disconnected.connect(_on_peer_disconnected)
+	_debug_log("hosting online through %s" % RelayPeer.relay_url(server))
+	return OK
+
+
+## joins a room on the online server with its code alone.
+func join_online(server: String, code: String, key: String = "") -> Error:
+	var mp: MultiplayerAPI = _get_mp()
+	if mp == null:
+		return ERR_UNAVAILABLE
+	var clean: String = code.strip_edges().to_upper()
+	if clean.length() != CODE_LENGTH:
+		last_error = "enter the %d-character room code" % CODE_LENGTH
+		return ERR_INVALID_PARAMETER
+	disconnect_game()
+	var peer: RelayPeer = RelayPeer.new()
+	var err: Error = peer.join(server, key, clean)
+	if err != OK:
+		last_error = peer.last_reason
+		return err
+	_relay = peer
+	via_relay = true
+	last_error = ""
+	room_code = clean
+	peer.failed.connect(func(reason: String) -> void: last_error = reason)
+	peer.closed.connect(func(reason: String) -> void: last_error = reason)
+	mp.multiplayer_peer = peer
+	state = State.JOINING
+	mp.connected_to_server.connect(_on_connected_to_server)
+	mp.connection_failed.connect(_on_connection_failed)
+	mp.server_disconnected.connect(_on_server_disconnected)
+	mp.peer_connected.connect(_on_peer_connected)
+	mp.peer_disconnected.connect(_on_peer_disconnected)
+	_debug_log("joining room %s online" % clean)
+	return OK
+
+
+func _on_relay_hosted(code: String) -> void:
+	var mp: MultiplayerAPI = _get_mp()
+	room_code = code
+	state = State.HOSTING
+	local_peer_id = mp.get_unique_id() if mp else 1
+	connected_peers = [local_peer_id]
+	_debug_log("hosting online with code %s" % code)
+	connection_succeeded.emit()
+
+
+func _on_relay_failed(reason: String) -> void:
+	last_error = reason
+	var mp: MultiplayerAPI = _get_mp()
+	if mp:
+		mp.multiplayer_peer = null
+	state = State.OFFLINE
+	room_code = ""
+	via_relay = false
+	_relay = null
+	_disconnect_signals()
+	connection_failed.emit()
+
+
+## the host lost the server: everyone in the room is gone with it.
+func _on_relay_closed(reason: String) -> void:
+	if state != State.HOSTING:
+		return
+	last_error = reason
+	var mp: MultiplayerAPI = _get_mp()
+	if mp:
+		mp.multiplayer_peer = null
+	state = State.OFFLINE
+	local_peer_id = 0
+	connected_peers.clear()
+	room_code = ""
+	via_relay = false
+	_relay = null
+	_disconnect_signals()
+	server_disconnected.emit()
+
+
 func join_by_code(code: String, address: String = "127.0.0.1") -> Error:
 	room_code = code.strip_edges().to_upper()
 	if room_code.length() != CODE_LENGTH:
@@ -139,11 +248,15 @@ func disconnect_game() -> void:
 
 	var mp: MultiplayerAPI = _get_mp()
 	if mp:
+		if mp.multiplayer_peer:
+			mp.multiplayer_peer.close()
 		mp.multiplayer_peer = null
 	state = State.OFFLINE
 	local_peer_id = 0
 	connected_peers.clear()
 	room_code = ""
+	via_relay = false
+	_relay = null
 
 	_disconnect_signals()
 	_debug_log("disconnected")
@@ -217,6 +330,10 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
+	if _relay and last_error.is_empty():
+		last_error = _relay.last_reason
+	via_relay = false
+	_relay = null
 	state = State.OFFLINE
 	local_peer_id = 0
 	room_code = ""
@@ -226,6 +343,10 @@ func _on_connection_failed() -> void:
 
 
 func _on_server_disconnected() -> void:
+	if _relay and last_error.is_empty():
+		last_error = _relay.last_reason
+	via_relay = false
+	_relay = null
 	state = State.OFFLINE
 	local_peer_id = 0
 	connected_peers.clear()

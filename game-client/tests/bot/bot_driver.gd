@@ -77,6 +77,8 @@ var force_condition: String = ""
 var panel_think: float = 0.0
 ## a layout to build every open-choice fight room in (see ArenaBuilder).
 var force_layout: String = ""
+## never press "continue" between rooms (to test the auto-continue setting)
+var no_continue: bool = false
 var _panel_seen: float = 0.0
 var _panel_which: String = ""
 var _granted: bool = false
@@ -375,7 +377,7 @@ func _handle_panels(main: Node, gm: Node) -> void:
 
 
 func _handle_transition(gm: Node) -> void:
-	if not gm.get("awaiting_transition") or _continue_cooldown > 0.0:
+	if no_continue or not gm.get("awaiting_transition") or _continue_cooldown > 0.0:
 		return
 	_continue_cooldown = 0.5
 	for pressed: bool in [true, false]:

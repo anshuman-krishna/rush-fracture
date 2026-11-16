@@ -77,13 +77,13 @@ func _show() -> void:
 	_add("controls", _open_controls)
 	_add("settings", _open_settings)
 	if Game.is_host_or_solo():
-		_add("restart run", func() -> void:
+		_add_confirmed("restart run", func() -> void:
 			_close_quietly()
 			restart_requested.emit())
-	_add("main menu", func() -> void:
+	_add_confirmed("main menu", func() -> void:
 		_close_quietly()
 		main_menu_requested.emit())
-	_add("quit game", func() -> void: get_tree().quit())
+	_add_confirmed("quit game", func() -> void: get_tree().quit())
 
 	if not Game.is_online():
 		get_tree().paused = true
@@ -91,10 +91,35 @@ func _show() -> void:
 	_focus_first(_buttons)
 
 
-func _add(text: String, callback: Callable) -> void:
+func _add(text: String, callback: Callable) -> Button:
 	var b: Button = UiKit.button(text, 19, Vector2(0, 48))
 	b.pressed.connect(callback)
 	_buttons.add_child(b)
+	return b
+
+
+## a button that ends the run asks once: the first press turns it into
+## "sure? press again", the second does it. it goes back after a few seconds.
+func _add_confirmed(text: String, callback: Callable) -> void:
+	var state: Array = [0]
+	var b: Button = UiKit.button(text, 19, Vector2(0, 48))
+	b.pressed.connect(func() -> void:
+		if state[0] == 0:
+			state[0] = 1
+			b.text = "%s: sure? press again" % text
+			get_tree().create_timer(3.0, true, false, true).timeout.connect(func() -> void:
+				if is_instance_valid(b):
+					state[0] = 0
+					b.text = text)
+			return
+		callback.call())
+	_buttons.add_child(b)
+
+
+## for the focus watch: opens the menu if it may be opened now.
+func open_if_allowed() -> void:
+	if not _active and _can_open():
+		_show()
 
 
 ## shows the same settings screen as the main menu, over the paused game.

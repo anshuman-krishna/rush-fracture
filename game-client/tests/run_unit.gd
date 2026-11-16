@@ -7,6 +7,30 @@ extends SceneTree
 # exits 0 when every check passes, 1 otherwise.
 
 const UNIT_DIR: String = "res://tests/unit"
+## engine errors a test causes on purpose (a deliberately broken save file)
+const EXPECTED_ERRORS: Array[String] = ["parse error at user://unit_test_"]
+
+
+## catches engine and script errors while the tests run. a runtime error in
+## a test stops that test where it stands without failing a check, so
+## without this a broken test could still be counted as passed.
+class ErrorCatcher extends Logger:
+	var errors: PackedStringArray = PackedStringArray()
+	var _lock: Mutex = Mutex.new()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		var text: String = "%s (%s:%d %s)" % [rationale if not rationale.is_empty() else code, file.get_file(), line, function]
+		for expected: String in EXPECTED_ERRORS:
+			if text.contains(expected) or code.contains(expected):
+				return
+		_lock.lock()
+		errors.append(text)
+		_lock.unlock()
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
 
 
 func _initialize() -> void:
@@ -32,6 +56,9 @@ func _run() -> void:
 					files.append(f)
 	files.sort()
 
+	var catcher: ErrorCatcher = ErrorCatcher.new()
+	OS.add_logger(catcher)
+
 	var total_tests: int = 0
 	var total_checks: int = 0
 	var failed: int = 0
@@ -48,11 +75,15 @@ func _run() -> void:
 		names.sort()
 		for method: String in names:
 			var case: RefCounted = script.new()
+			var errors_before: int = catcher.errors.size()
 			case.before_each()
 			case.call(method)
 			case.after_each()
 			total_tests += 1
 			total_checks += case.checks
+			# a script error in the test or the code it calls fails the test
+			for i: int in range(errors_before, catcher.errors.size()):
+				case.failures.append("error while running: %s" % catcher.errors[i])
 			if case.failures.is_empty():
 				continue
 			failed += 1
@@ -64,6 +95,7 @@ func _run() -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
+	OS.remove_logger(catcher)
 	print("[unit] %d files, %d tests, %d checks, %d failed" % [files.size(), total_tests, total_checks, failed])
 	print("[unit] %s" % ("PASS" if failed == 0 and total_tests > 0 else "FAIL"))
 	quit(0 if failed == 0 and total_tests > 0 else 1)

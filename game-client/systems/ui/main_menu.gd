@@ -38,6 +38,11 @@ var _stats_label: Label
 var _seed_input: LineEdit
 var _net_box: VBoxContainer
 var _host_button: Button
+var _via_button: Button
+var _copy_button: Button
+## host and join through the online server (true) or straight over the local network
+var _via_online: bool = true
+var _settings: GameSettings
 var _join_button: Button
 var _leave_button: Button
 var _code_input: LineEdit
@@ -103,6 +108,8 @@ func _setup_persistent_nodes() -> void:
 		_modes = GameModeManager.new()
 		_modes.name = "GameModeManager"
 		root.add_child.call_deferred(_modes)
+		# a fresh launch: the mode played last time
+		_run_mode_index = maxi(0, RUN_MODES.find(StringName(_profile.mode_selected)))
 	else:
 		_run_mode_index = maxi(0, RUN_MODES.find(_modes.run_mode))
 	_network.connection_succeeded.connect(_on_connection_changed)
@@ -113,6 +120,14 @@ func _setup_persistent_nodes() -> void:
 
 
 func _build() -> void:
+	# the build's version, bottom right, for bug reports
+	var version: Label = UiKit.label("v%s" % String(ProjectSettings.get_setting("application/config/version", "")), 13, UiKit.TEXT_DIM)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	version.position -= Vector2(16, 12)
+	version.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(version)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 90)
@@ -268,14 +283,36 @@ func _build() -> void:
 	var net_row: HBoxContainer = HBoxContainer.new()
 	net_row.add_theme_constant_override("separation", 10)
 	_net_box.add_child(net_row)
-	_host_button = UiKit.button("host", 17, Vector2(120, 40))
+	_via_button = UiKit.button("", 15, Vector2(150, 40))
+	_via_button.pressed.connect(func() -> void:
+		if not _has_server():
+			_status.text = "online play needs a server: add one under settings, online. on one network, play direct."
+			return
+		_via_online = not _via_online
+		_refresh())
+	net_row.add_child(_via_button)
+	_host_button = UiKit.button("host", 17, Vector2(100, 40))
 	_host_button.pressed.connect(_on_host)
 	net_row.add_child(_host_button)
 	_code_input = LineEdit.new()
 	_code_input.placeholder_text = "room code"
-	_code_input.max_length = NetworkManager.CODE_LENGTH
 	_code_input.custom_minimum_size = Vector2(130, 40)
+	# a code pasted with spaces, dashes or in lower case still works
+	_code_input.text_changed.connect(func(t: String) -> void:
+		var clean: String = ""
+		for ch: String in t.to_upper():
+			if "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains(ch):
+				clean += ch
+		clean = clean.left(NetworkManager.CODE_LENGTH)
+		if clean != t:
+			_code_input.text = clean
+			_code_input.caret_column = clean.length())
 	net_row.add_child(_code_input)
+	var paste: Button = UiKit.button("paste", 14, Vector2(70, 40))
+	paste.pressed.connect(func() -> void:
+		_code_input.text = DisplayServer.clipboard_get()
+		_code_input.text_changed.emit(_code_input.text))
+	net_row.add_child(paste)
 	_ip_input = LineEdit.new()
 	_ip_input.placeholder_text = "host ip (blank = this pc)"
 	_ip_input.custom_minimum_size = Vector2(150, 40)
@@ -285,11 +322,23 @@ func _build() -> void:
 	_join_button.pressed.connect(_on_join)
 	net_row.add_child(_join_button)
 
+	var room_row: HBoxContainer = HBoxContainer.new()
+	room_row.add_theme_constant_override("separation", 10)
+	_net_box.add_child(room_row)
 	_leave_button = UiKit.button("leave room", 16, Vector2(160, 36))
 	_leave_button.pressed.connect(func() -> void:
 		_network.disconnect_game()
+		_status.text = ""
 		_refresh())
-	_net_box.add_child(_leave_button)
+	room_row.add_child(_leave_button)
+	_copy_button = UiKit.button("copy code", 16, Vector2(150, 36))
+	_copy_button.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(_network.room_code)
+		_copy_button.text = "copied"
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			if is_instance_valid(_copy_button):
+				_copy_button.text = "copy code"))
+	room_row.add_child(_copy_button)
 	_status = UiKit.label("", 15, UiKit.TEXT_DIM)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_net_box.add_child(_status)
@@ -407,21 +456,36 @@ func _refresh() -> void:
 
 	_coop_button.text = "together as:  %s" % COOP_MODE_NAMES[_coop_mode]
 	_coop_button.disabled = online and not hosting
-	_host_button.disabled = online
-	_join_button.disabled = online
-	_code_input.editable = not online
-	_ip_input.editable = not online
-	_leave_button.visible = online
+	var pending: bool = _network.state == NetworkManager.State.JOINING
+	if not _has_server():
+		_via_online = false
+	var via_online: bool = _network.via_relay if (online or pending) else _via_online
+	_via_button.text = "online" if via_online else "local network"
+	_via_button.disabled = online or pending
+	_host_button.disabled = online or pending
+	_join_button.disabled = online or pending
+	_code_input.editable = not online and not pending
+	_ip_input.editable = not online and not pending
+	_ip_input.visible = not via_online
+	_leave_button.visible = online or pending
+	_leave_button.text = "cancel" if pending else "leave room"
+	_copy_button.visible = hosting
 
-	if not online:
+	if pending:
+		_start_button.text = "connecting..."
+		_start_button.disabled = true
+	elif not online:
 		_start_button.text = "start run"
 		_start_button.disabled = false
 	elif hosting:
 		var others: int = _network.connected_peers.size() - 1
 		_start_button.text = "start for everyone (%d joined)" % others
 		_start_button.disabled = false
-		var ip: String = _local_lan_ip()
-		_status.text = "room code %s%s. share it, then start." % [_network.room_code, ("   ·   ip %s" % ip) if not ip.is_empty() else ""]
+		if _network.via_relay:
+			_status.text = "room code %s. friends join with the code alone, from anywhere." % _network.room_code
+		else:
+			var ip: String = _local_lan_ip()
+			_status.text = "room code %s%s. on this network: share both, then start." % [_network.room_code, ("   ·   ip %s" % ip) if not ip.is_empty() else ""]
 	else:
 		_start_button.text = "waiting for the host"
 		_start_button.disabled = true
@@ -440,6 +504,9 @@ func _on_start() -> void:
 	# boss rush plays the lineup set up here. online, the host's is the one used.
 	_modes.rush_lineup = RoomGenerator.rush_lineup(_profile.rush_lineup)
 	_modes.rush_level = RoomGenerator.rush_level(_profile.rush_level)
+	if _profile.mode_selected != String(mode):
+		_profile.mode_selected = String(mode)
+		_profile.save()
 	if _network.is_online():
 		if not _network.is_host():
 			return
@@ -487,6 +554,10 @@ func _open_controls() -> void:
 
 
 func _on_panel_closed() -> void:
+	# the online server may have just been set or cleared in settings
+	_settings = null
+	if _has_server() and _network.state == NetworkManager.State.OFFLINE:
+		_via_online = true
 	_root_panel.visible = true
 	_backdrop.set_tint(Skins.accent(_profile.skin))
 	_backdrop.show_random_boss()
@@ -496,7 +567,22 @@ func _on_panel_closed() -> void:
 
 # --- multiplayer ----------------------------------------------------------------
 
+func _has_server() -> bool:
+	if not _settings:
+		_settings = GameSettings.load_settings()
+	return not LeaderboardClient.base_url(_settings.online_server()).is_empty()
+
+
 func _on_host() -> void:
+	_settings = GameSettings.load_settings()
+	if _via_online and _has_server():
+		var oerr: Error = _network.host_online(_settings.online_server(), _settings.online_key())
+		if oerr != OK:
+			_status.text = "could not open a room: %s" % _network.last_error
+			return
+		_status.text = "opening a room on the server..."
+		_refresh()
+		return
 	var err: Error = _network.host_game()
 	if err != OK:
 		_status.text = "could not host: %s" % error_string(err)
@@ -508,6 +594,15 @@ func _on_join() -> void:
 	var code: String = _code_input.text.strip_edges().to_upper()
 	if code.length() != NetworkManager.CODE_LENGTH:
 		_status.text = "enter the %d-character room code." % NetworkManager.CODE_LENGTH
+		return
+	_settings = GameSettings.load_settings()
+	if _via_online and _has_server():
+		var oerr: Error = _network.join_online(_settings.online_server(), code, _settings.online_key())
+		if oerr != OK:
+			_status.text = "could not connect: %s" % _network.last_error
+			return
+		_status.text = "joining room %s..." % code
+		_refresh()
 		return
 	var address: String = _ip_input.text.strip_edges()
 	if address.is_empty():
@@ -523,11 +618,16 @@ func _on_join() -> void:
 
 func _on_connection_changed() -> void:
 	_refresh()
+	if not _network.is_online() and not _network.last_error.is_empty():
+		_status.text = "the room closed: %s." % _network.last_error
 
 
 func _on_connection_failed() -> void:
 	_refresh()
-	_status.text = "connection failed. check the code and the host's ip."
+	if _network.via_relay or not _network.last_error.is_empty():
+		_status.text = "could not join: %s." % (_network.last_error if not _network.last_error.is_empty() else "no answer")
+	else:
+		_status.text = "connection failed. check the code and the host's ip."
 
 
 ## best-effort private ipv4 address to show the host, so they can share it.
