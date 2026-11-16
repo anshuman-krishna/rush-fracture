@@ -101,6 +101,99 @@ func startRun(t *testing.T, api http.Handler, userID string) string {
 	return run.ID
 }
 
+func finishRun(t *testing.T, api http.Handler, userID string, mode string, score, duration int) {
+	t.Helper()
+	id := startRun(t, api, userID)
+	end := map[string]any{"score": score, "level": 3, "enemies_killed": 10, "duration": duration, "mode": mode}
+	want(t, call(t, api, "POST", "/api/runs/"+id+"/end", testKey, end), http.StatusOK, "end run for the board")
+}
+
+func TestLeaderboard(t *testing.T) {
+	api := newAPI(t, nil)
+	rook := createUser(t, api, "rook")
+	wren := createUser(t, api, "wren")
+	moth := createUser(t, api, "moth")
+
+	finishRun(t, api, rook, "sprint", 900, 200)
+	finishRun(t, api, rook, "sprint", 1500, 250) // rook's best
+	finishRun(t, api, wren, "sprint", 1500, 180) // same score, faster: ahead of rook
+	finishRun(t, api, moth, "sprint", 400, 100)
+	finishRun(t, api, moth, "boss_rush", 5000, 600)
+	startRun(t, api, wren) // never finished: not on the board
+
+	var board []struct {
+		Rank     int    `json:"rank"`
+		Username string `json:"username"`
+		Score    int    `json:"score"`
+		Mode     string `json:"mode"`
+	}
+	r := call(t, api, "GET", "/api/leaderboard?mode=sprint", testKey, nil)
+	want(t, r, http.StatusOK, "sprint board")
+	r.decode(t, &board)
+	if len(board) != 3 {
+		t.Fatalf("expected one row per player, got %+v", board)
+	}
+	if board[0].Username != "wren" || board[1].Username != "rook" || board[2].Username != "moth" {
+		t.Errorf("wrong order: %+v", board)
+	}
+	if board[0].Rank != 1 || board[2].Rank != 3 || board[1].Score != 1500 {
+		t.Errorf("wrong ranks or scores: %+v", board)
+	}
+
+	r = call(t, api, "GET", "/api/leaderboard", testKey, nil)
+	want(t, r, http.StatusOK, "every mode")
+	r.decode(t, &board)
+	if len(board) != 3 || board[0].Username != "moth" || board[0].Mode != "boss_rush" {
+		t.Errorf("every mode should show each player's best anywhere: %+v", board)
+	}
+
+	r = call(t, api, "GET", "/api/leaderboard?mode=sprint&limit=1", testKey, nil)
+	r.decode(t, &board)
+	if len(board) != 1 || board[0].Username != "wren" {
+		t.Errorf("limit 1: %+v", board)
+	}
+
+	empty := call(t, api, "GET", "/api/leaderboard?mode=endless", testKey, nil)
+	want(t, empty, http.StatusOK, "empty board")
+	if strings.TrimSpace(empty.body) != "[]" {
+		t.Errorf("an empty board should be an empty list, got %q", empty.body)
+	}
+
+	for _, bad := range []string{"?limit=0", "?limit=101", "?limit=ten", "?mode=Sprint", "?mode=a%27b", "?mode=" + strings.Repeat("a", 65)} {
+		want(t, call(t, api, "GET", "/api/leaderboard"+bad, testKey, nil), http.StatusBadRequest, "bad query "+bad)
+	}
+	want(t, call(t, api, "GET", "/api/leaderboard", "", nil), http.StatusUnauthorized, "board without the key")
+
+	id := startRun(t, api, rook)
+	want(t, call(t, api, "POST", "/api/runs/"+id+"/end", testKey, map[string]any{"score": 1, "mode": "DROP TABLE"}), http.StatusBadRequest, "a mode that is not a slug")
+}
+
+func TestMigrateAddsTheModeColumnToAnOldFile(t *testing.T) {
+	db, err := repositories.OpenDatabase(":memory:")
+	if err != nil {
+		t.Skipf("no sqlite driver in this build: %v", err)
+	}
+	defer db.Close()
+	// the runs table as the first release made it, without mode
+	if _, err := db.Exec(`CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+		CREATE TABLE runs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, player_id TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'active',
+			score INTEGER NOT NULL DEFAULT 0, level INTEGER NOT NULL DEFAULT 0, enemies_killed INTEGER NOT NULL DEFAULT 0, duration INTEGER NOT NULL DEFAULT 0,
+			best_combo INTEGER NOT NULL DEFAULT 0, weapon_used TEXT NOT NULL DEFAULT '', mutations TEXT NOT NULL DEFAULT '', run_tags TEXT NOT NULL DEFAULT '',
+			boss_encountered INTEGER NOT NULL DEFAULT 0, boss_defeated INTEGER NOT NULL DEFAULT 0, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);`); err != nil {
+		t.Fatalf("old schema: %v", err)
+	}
+	if err := repositories.Migrate(db); err != nil {
+		t.Fatalf("migrate an old file: %v", err)
+	}
+	if err := repositories.Migrate(db); err != nil {
+		t.Fatalf("migrate twice: %v", err)
+	}
+	var n int
+	if err := db.QueryRow("SELECT COUNT(*) FROM pragma_table_info('runs') WHERE name = 'mode'").Scan(&n); err != nil || n != 1 {
+		t.Fatalf("expected the mode column once, got %d (%v)", n, err)
+	}
+}
+
 func TestHealthNeedsNoKey(t *testing.T) {
 	api := newAPI(t, nil)
 	want(t, call(t, api, "GET", "/health", "", nil), http.StatusOK, "health without a key")

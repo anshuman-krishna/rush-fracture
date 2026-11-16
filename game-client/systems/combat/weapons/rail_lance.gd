@@ -31,6 +31,8 @@ func _configure() -> void:
 	tracer_color = Color(0.55, 0.9, 1.0)
 	fire_sound = &"rail_fire"
 	fire_volume = -1.0
+	special_name = "snap shot"
+	special_cooldown = 8.0
 
 
 func reset_state() -> void:
@@ -99,6 +101,16 @@ func _fire() -> void:
 	Vfx.light(_muzzle_pos(), tracer_color, 5.0, 0.2, 10.0)
 	_start_cooldown()
 	_after_shot(0.4 + power * 0.6)
+
+
+## a nearly full lance with no charge-up, for when there is no time.
+func _special() -> bool:
+	if not _can_fire():
+		return false
+	charge = 0.85
+	_fire()
+	_cancel_charge()
+	return true
 
 
 func _cancel_charge() -> void:

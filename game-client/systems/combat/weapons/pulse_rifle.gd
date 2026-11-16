@@ -9,6 +9,9 @@ const MAX_BLOOM: float = 0.022
 var _bloom: float = 0.0
 var _burst_left: int = 0
 var _burst_timer: float = 0.0
+## damage of each round in the running burst, and whether it ignores bloom
+var _burst_mult: float = 0.78
+var _burst_steady: bool = false
 
 
 func _configure() -> void:
@@ -25,12 +28,15 @@ func _configure() -> void:
 	shake_on_fire = 0.8
 	tracer_color = Color(1.0, 0.72, 0.25)
 	fire_sound = &"pulse_fire"
+	special_name = "focus burst"
+	special_cooldown = 5.0
 
 
 func reset_state() -> void:
 	super.reset_state()
 	_bloom = 0.0
 	_burst_left = 0
+	_burst_steady = false
 
 
 func _tick(delta: float, held: bool, _pressed: bool, _released: bool) -> void:
@@ -41,7 +47,9 @@ func _tick(delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 		if _burst_timer <= 0.0:
 			_burst_left -= 1
 			_burst_timer = 0.045
-			_shoot(_damage() * 0.78)
+			_shoot(_damage() * _burst_mult)
+			if _burst_left <= 0:
+				_burst_steady = false
 		return
 
 	if not held or not _can_fire():
@@ -51,7 +59,8 @@ func _tick(delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 		_start_cooldown(1.55)
 		_burst_left = 2
 		_burst_timer = 0.045
-		_shoot(_damage() * 0.78)
+		_burst_mult = 0.78
+		_shoot(_damage() * _burst_mult)
 	else:
 		_start_cooldown(1.3 if has_flag(&"marksman") else 1.0)
 		_shoot(_damage())
@@ -66,8 +75,21 @@ func _damage() -> float:
 	return d
 
 
+## four dead-straight rounds at once, each harder than a normal one.
+func _special() -> bool:
+	if _burst_left > 0:
+		return false
+	_burst_left = 3
+	_burst_timer = 0.05
+	_burst_mult = 1.35
+	_burst_steady = true
+	_shoot(_damage() * _burst_mult)
+	_start_cooldown(1.2)
+	return true
+
+
 func _shoot(damage: float) -> void:
-	var dir: Vector3 = _spread_dir(_bloom)
+	var dir: Vector3 = _spread_dir(0.0 if _burst_steady else _bloom)
 	var result: Dictionary = _hitscan(dir, damage)
 	_bloom = minf(_bloom + 0.0035, MAX_BLOOM)
 	_after_shot()

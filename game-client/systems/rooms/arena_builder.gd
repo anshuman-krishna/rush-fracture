@@ -106,7 +106,7 @@ func _choose_template() -> StringName:
 				&"harrower": return &"boss_harrower"
 				&"choir": return &"boss_choir"
 			return &"boss_titan"
-		RoomDefinitions.RoomType.RECOVERY, RoomDefinitions.RoomType.SHOP, RoomDefinitions.RoomType.TRANSITION:
+		RoomDefinitions.RoomType.RECOVERY, RoomDefinitions.RoomType.SHOP, RoomDefinitions.RoomType.TRANSITION, RoomDefinitions.RoomType.EVENT:
 			return &"sanctum"
 		RoomDefinitions.RoomType.GAUNTLET:
 			return &"lanes" if rng.randf() < 0.6 else &"warren"
@@ -156,6 +156,10 @@ func _layout_open() -> void:
 	for i: int in pads:
 		var a: float = TAU * float(i) / float(pads) + rng.randf() * 0.6
 		_jump_pad(Vector3(cos(a), 0, sin(a)) * 26.0, Vector3(-cos(a), 0, -sin(a)) * 9.0 + Vector3(0, 19, 0))
+	# two strips running round the middle
+	for i: int in 2:
+		var a: float = PI * float(i) + rng.randf_range(0.6, 1.2)
+		_speed_strip(Vector3(cos(a), 0, sin(a)) * 15.0, Vector3(-sin(a), 0, cos(a)), 9.0)
 	_scatter_cover(_cover_count(8, 14))
 	if room.difficulty >= 1.5:
 		for i: int in 2:
@@ -185,6 +189,8 @@ func _layout_hall() -> void:
 	for s: float in [-1.0, 1.0]:
 		_deck(Vector3(0, 0, s * 15.0), Vector3(40.0, DECK_HEIGHT, 6.0), [0, 1])
 		_jump_pad(Vector3(0, 0, s * 9.5), Vector3(0, 17, s * 6.0))
+		# one strip each way down the hall
+		_speed_strip(Vector3(0, 0, s * 5.0), Vector3(-s, 0, 0), 11.0)
 	for i: int in 5:
 		_trunk(Vector3(-20.0 + float(i) * 10.0, 0, rng.randf_range(-2.0, 2.0)))
 	_scatter_cover(_cover_count(5, 9))
@@ -216,6 +222,10 @@ func _layout_orbit() -> void:
 	for i: int in 3:
 		var a: float = TAU * float(i) / 3.0 + rng.randf()
 		_deck(Vector3(cos(a), 0, sin(a)) * 20.0, Vector3(6.0, DECK_HEIGHT * 0.75, 6.0), [0, 2])
+	# strips that run you round the ring, all the same way
+	for i: int in 4:
+		var a: float = TAU * float(i) / 4.0
+		_speed_strip(Vector3(cos(a), 0, sin(a)) * 14.5, Vector3(-sin(a), 0, cos(a)), 8.0)
 	_scatter_cover(_cover_count(6, 11))
 
 
@@ -233,6 +243,9 @@ func _layout_lanes() -> void:
 			_half_cover(Vector3(x, 0, z), PI * 0.5)
 	for i: int in 3:
 		_tall_pillar(Vector3(-12.0 + float(i) * 12.0, 0, 0))
+	# down the middle between the pillars, toward the far end
+	for x: float in [-6.0, 6.0]:
+		_speed_strip(Vector3(x, 0, 0), Vector3(1, 0, 0), 5.0)
 	_jump_pad(Vector3(0, 0, -10.5), Vector3(0, 17, 7.0))
 	_jump_pad(Vector3(0, 0, 10.5), Vector3(0, 17, -7.0))
 
@@ -743,6 +756,23 @@ func _jump_pad(at: Vector3, launch: Vector3) -> void:
 		Skins.apply(model, _skin)
 		pad.add_child(model)
 	_arena_root.add_child(pad)
+
+
+func _speed_strip(at: Vector3, dir: Vector3, length: float) -> void:
+	var d: Vector3 = Vector3(dir.x, 0, dir.z).normalized()
+	var p: Vector3 = shape.clamp_point(Vector3(at.x, 0, at.z), 3.0 + length * 0.5)
+	var half_x: float = absf(d.x) * length * 0.5 + absf(d.z) * SpeedStrip.WIDTH * 0.5
+	var half_z: float = absf(d.z) * length * 0.5 + absf(d.x) * SpeedStrip.WIDTH * 0.5
+	if not _claim(p, half_x, half_z, 0.3):
+		return
+	var strip: SpeedStrip = SpeedStrip.new()
+	strip.direction = d
+	strip.length = length
+	strip.color = _biome.glow
+	strip.position = Vector3(p.x, 0.1, p.z)
+	strip.rotation.y = atan2(d.x, d.z)
+	strip.add_to_group(&"speed_strip")
+	_arena_root.add_child(strip)
 
 
 # --- cover -----------------------------------------------------------------------

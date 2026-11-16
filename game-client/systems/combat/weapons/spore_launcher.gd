@@ -11,6 +11,8 @@ const SELF_DAMAGE_CAP: int = 18
 const SELF_KNOCK: float = 15.0
 
 var blast_radius: float = 4.6
+## spores still in the air, for the special
+var _airborne: Array = []
 
 
 func _configure() -> void:
@@ -27,6 +29,24 @@ func _configure() -> void:
 	tracer_color = Color(0.65, 1.0, 0.25)
 	fire_sound = &"launcher_fire"
 	fire_volume = -3.0
+	special_name = "detonate"
+	special_cooldown = 1.5
+
+
+func reset_state() -> void:
+	super.reset_state()
+	_airborne.clear()
+
+
+## bursts every spore still in the air where it is.
+func _special() -> bool:
+	var any: bool = false
+	for shot: ProjectileManager.Shot in _airborne:
+		if shot.alive:
+			shot.life = 0.0
+			any = true
+	_airborne = _airborne.filter(func(s: ProjectileManager.Shot) -> bool: return s.alive)
+	return any
 
 
 func _tick(_delta: float, held: bool, _pressed: bool, _released: bool) -> void:
@@ -40,7 +60,7 @@ func _tick(_delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 	# start a little ahead of the eye so it never clips the shooter's own collider
 	var origin: Vector3 = _aim_origin() + dir * 0.6
 	var inherit: Vector3 = owner_player.velocity * 0.35 if is_instance_valid(owner_player) else Vector3.ZERO
-	pm.fire_player({
+	var spore: ProjectileManager.Shot = pm.fire_player({
 		"position": origin,
 		"velocity": dir * SPEED + Vector3(0, 2.5, 0) + inherit,
 		"gravity": GRAVITY,
@@ -52,6 +72,9 @@ func _tick(_delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 		"on_hit": _on_direct_hit,
 		"on_expire": _on_explode,
 	})
+	if spore:
+		_airborne = _airborne.filter(func(s: ProjectileManager.Shot) -> bool: return s.alive)
+		_airborne.append(spore)
 	_after_shot()
 
 
@@ -60,6 +83,7 @@ func _on_direct_hit(_shot: ProjectileManager.Shot, _collider: Object, _pos: Vect
 
 
 func _on_explode(shot: ProjectileManager.Shot, at: Vector3) -> void:
+	_airborne.erase(shot)
 	_explode(at, base_damage, blast_radius, not shot.data.get("bomblet", false))
 
 

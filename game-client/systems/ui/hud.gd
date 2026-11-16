@@ -310,6 +310,16 @@ func _draw_weapons(anchor: Vector2, k: float) -> void:
 					_text(Vector2(anchor.x - bw - 10.0 * k, y + 7.0 * k), label, int(14 * k),
 						Color(1.0, 0.3, 0.2, blink) if warn else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
 				y -= 22.0 * k
+			if weapon.has_special():
+				# the special: its name and button, bright when ready, a thin fill while it comes back
+				var ready: bool = weapon.special_ready()
+				var sw: float = 120.0 * k
+				var srect: Rect2 = Rect2(anchor.x - sw, y + 2.0 * k, sw, 4.0 * k)
+				_bar(srect, weapon.special_ratio(), accent if ready else Color(1, 1, 1, 0.35))
+				var key: String = InputSetup.prompt_label("ability")
+				_text(Vector2(anchor.x - sw - 10.0 * k, y + 8.0 * k), "%s  [%s]" % [weapon.special_name, key], int(14 * k),
+					Color(1, 1, 1, 0.85) if ready else Color(1, 1, 1, 0.4), HORIZONTAL_ALIGNMENT_RIGHT)
+				y -= 20.0 * k
 
 
 func _draw_top(c: Vector2, k: float) -> void:

@@ -48,6 +48,14 @@ var hud_scale: float = 1.0
 # onboarding
 var has_seen_onboarding: bool = false
 
+# online leaderboard (optional; empty address = nothing is ever sent)
+var leaderboard_url: String = ""
+var leaderboard_key: String = ""
+var leaderboard_name: String = ""
+## the id the server gave this player, and the "address|name" it belongs to
+var leaderboard_user_id: String = ""
+var leaderboard_user_for: String = ""
+
 # key rebinding — action name -> physical keycode override. actions not
 # present here use whatever the input map has by default.
 const REBINDABLE_ACTIONS: PackedStringArray = [
@@ -86,6 +94,11 @@ static func load_settings() -> GameSettings:
 	s.pad_style = String(style) if style is String and InputSetup.PAD_STYLES.has(style) else ""
 	s.aim_assist = AimAssist.valid(int(_num(config, "pad", "aim_assist", float(AimAssist.LIGHT), 0.0, 2.0)))
 	s.vibration = config.get_value("pad", "vibration", true) != false
+	s.leaderboard_url = _text(config, "online", "url", 256)
+	s.leaderboard_key = _text(config, "online", "key", 256)
+	s.leaderboard_name = _text(config, "online", "name", 32)
+	s.leaderboard_user_id = _text(config, "online", "user_id", 64)
+	s.leaderboard_user_for = _text(config, "online", "user_for", 320)
 
 	var kb_keys: Variant = config.get_value("keybinds", "keys", PackedStringArray())
 	if kb_keys is PackedStringArray:
@@ -94,6 +107,11 @@ static func load_settings() -> GameSettings:
 			if code is int and code != 0:
 				s.key_bindings[action] = code
 	return s
+
+
+static func _text(config: ConfigFile, section: String, key: String, max_len: int) -> String:
+	var v: Variant = config.get_value(section, key, "")
+	return String(v).left(max_len) if v is String else ""
 
 
 static func _num(config: ConfigFile, section: String, key: String, fallback: float, lo: float, hi: float) -> float:
@@ -126,6 +144,11 @@ func save() -> void:
 	config.set_value("pad", "style", pad_style)
 	config.set_value("pad", "aim_assist", aim_assist)
 	config.set_value("pad", "vibration", vibration)
+	config.set_value("online", "url", leaderboard_url)
+	config.set_value("online", "key", leaderboard_key)
+	config.set_value("online", "name", leaderboard_name)
+	config.set_value("online", "user_id", leaderboard_user_id)
+	config.set_value("online", "user_for", leaderboard_user_for)
 
 	var kb_keys: PackedStringArray = PackedStringArray()
 	for action: String in key_bindings:

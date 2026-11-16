@@ -8,7 +8,11 @@ signal buy_requested(index: int)
 signal closed
 
 const SHOP_COLOR: Color = Color(1.0, 0.82, 0.42)
-const KIND_GLYPHS: Dictionary = {"heal": &"drop", "graft": &"heart", "reroll": &"dice"}
+const BARGAIN_COLOR: Color = Color(0.85, 0.45, 1.0)
+const KIND_GLYPHS: Dictionary = {
+	"heal": &"drop", "graft": &"heart", "reroll": &"dice",
+	"blood": &"heart", "hollow": &"helix", "tithe": &"shards",
+}
 
 var _items: Array[Dictionary] = []
 var _cards: GridContainer
@@ -18,11 +22,18 @@ func _init() -> void:
 	framed = false
 
 
-func show_shop(items: Array[Dictionary], essence: int) -> void:
+## items may carry "price_text" (shown instead of the essence cost) and
+## "can_afford" (instead of comparing the cost with the essence held).
+## `bargain` draws the event room's version: one pact, then it closes.
+func show_shop(items: Array[Dictionary], essence: int, bargain: bool = false) -> void:
 	_items = items
 	var was_open: bool = _active
 	_clear_content()
-	_heading("tithe altar", SHOP_COLOR, "%d essence to spend" % essence)
+	var color: Color = BARGAIN_COLOR if bargain else SHOP_COLOR
+	if bargain:
+		_heading("the bargain", color, "take one pact, or walk away. you hold %d essence" % essence)
+	else:
+		_heading("tithe altar", color, "%d essence to spend" % essence)
 
 	_cards = GridContainer.new()
 	_cards.columns = 2
@@ -39,9 +50,9 @@ func show_shop(items: Array[Dictionary], essence: int) -> void:
 		card.wide = true
 		card.title = item.get("name", "")
 		card.body = item.get("description", "")
-		card.price = str(cost)
+		card.price = String(item.get("price_text", str(cost)))
 		card.spent = sold
-		card.disabled = sold or essence < cost
+		card.disabled = sold or not bool(item.get("can_afford", essence >= cost))
 		card.appear_delay = 0.04 * float(i)
 		card.instant = was_open
 		if item.has("upgrade"):
@@ -49,7 +60,7 @@ func show_shop(items: Array[Dictionary], essence: int) -> void:
 			card.frame = item.upgrade.get("rarity", UpgradeDefinitions.RARITY_COMMON)
 			card.glyph = UiGlyphs.for_upgrade(item.upgrade)
 		else:
-			card.tint = SHOP_COLOR
+			card.tint = color
 			card.glyph = KIND_GLYPHS.get(item.get("kind", ""), &"gem")
 		var index: int = i
 		card.pressed.connect(func() -> void:
@@ -58,7 +69,7 @@ func show_shop(items: Array[Dictionary], essence: int) -> void:
 		_cards.add_child(card)
 
 	var row: HBoxContainer = _hints([[InputSetup.code_label(JOY_BUTTON_B) if InputSetup.pad_active else "esc", "leave"]])
-	var leave: Button = UiKit.button("leave the altar", 16, Vector2(190, 36))
+	var leave: Button = UiKit.button("walk away" if bargain else "leave the altar", 16, Vector2(190, 36))
 	leave.pressed.connect(_close)
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(18, 0)

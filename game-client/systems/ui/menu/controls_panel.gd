@@ -18,6 +18,7 @@ const ROWS: Array = [
 	["jump", "jump", "", ""],
 	["dash: a burst of speed that passes through enemies and cannot be hit", "dash", "", ""],
 	["slide while running, slam while in the air", "slide", "", ""],
+	["weapon special: each weapon has its own move, on a cooldown", "ability", "", ""],
 	["weapon 1, 2, 3", "", "", ""],
 	["next / previous weapon", "", "", ""],
 	["pick a card", "", "1  2  3  or click", "pick"],
@@ -191,7 +192,7 @@ static func keyboard_text(row: Array) -> PackedStringArray:
 			var k: InputEventKey = ev as InputEventKey
 			out.append(OS.get_keycode_string(k.physical_keycode if k.physical_keycode != 0 else k.keycode))
 		elif ev is InputEventMouseButton:
-			out.append(InputSetup.key_label(action))
+			out.append(InputSetup.mouse_label((ev as InputEventMouseButton).button_index))
 	if out.is_empty():
 		out.append("unbound")
 	return out

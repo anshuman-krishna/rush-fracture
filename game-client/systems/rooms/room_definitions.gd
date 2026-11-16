@@ -15,6 +15,7 @@ enum RoomType {
 	GAUNTLET,
 	ELITE_CHAMBER,
 	SHOP,
+	EVENT,
 }
 
 enum RoomStatus {
@@ -30,6 +31,7 @@ const REWARD_MUTATION: StringName = &"mutation"
 const REWARD_HEAL: StringName = &"heal"
 const REWARD_ESSENCE: StringName = &"essence"
 const REWARD_SHOP: StringName = &"shop"
+const REWARD_EVENT: StringName = &"event"
 const REWARD_BOSS: StringName = &"boss"
 
 const INFO: Dictionary = {
@@ -43,6 +45,7 @@ const INFO: Dictionary = {
 	RoomType.GAUNTLET: {"name": "gauntlet", "blurb": "three waves, no breaks.", "budget": 10.0, "reward": REWARD_RARE, "danger": 2},
 	RoomType.ELITE_CHAMBER: {"name": "elite chamber", "blurb": "a brood mother and her guard.", "budget": 4.0, "reward": REWARD_MUTATION, "danger": 3},
 	RoomType.SHOP: {"name": "tithe altar", "blurb": "spend essence. no fighting.", "budget": 0.0, "reward": REWARD_SHOP, "danger": 0},
+	RoomType.EVENT: {"name": "the bargain", "blurb": "something offers a deal. it always costs.", "budget": 0.0, "reward": REWARD_EVENT, "danger": 0},
 }
 
 const REWARD_NAMES: Dictionary = {
@@ -53,6 +56,7 @@ const REWARD_NAMES: Dictionary = {
 	REWARD_HEAL: "heal",
 	REWARD_ESSENCE: "essence cache",
 	REWARD_SHOP: "shop",
+	REWARD_EVENT: "a bargain",
 	REWARD_BOSS: "upgrade + mutation",
 }
 
@@ -86,4 +90,4 @@ static func enemy_budget_for(type: RoomType, difficulty: float, player_count: in
 
 ## true for rooms with nothing to fight.
 static func is_peaceful(type: RoomType) -> bool:
-	return type == RoomType.RECOVERY or type == RoomType.SHOP or type == RoomType.TRANSITION
+	return type == RoomType.RECOVERY or type == RoomType.SHOP or type == RoomType.TRANSITION or type == RoomType.EVENT

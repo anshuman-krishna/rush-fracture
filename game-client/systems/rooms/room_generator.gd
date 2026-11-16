@@ -101,11 +101,12 @@ static func _build_acts(rng: RandomNumberGenerator, act_count: int, ascension: i
 			floors.append(options)
 			floor_index += 1
 
-		# rest stop: choose between healing and spending
+		# rest stop: choose between healing, spending and a bargain
 		var rest_diff: float = _difficulty(floor_index, act, ascension, sprint)
 		floors.append([
 			_room(rng, floor_index, act, biome, RoomDefinitions.RoomType.RECOVERY, rest_diff, players),
 			_room(rng, floor_index, act, biome, RoomDefinitions.RoomType.SHOP, rest_diff, players),
+			_room(rng, floor_index, act, biome, RoomDefinitions.RoomType.EVENT, rest_diff, players),
 		])
 		floor_index += 1
 

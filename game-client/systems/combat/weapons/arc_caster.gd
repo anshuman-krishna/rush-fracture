@@ -37,6 +37,8 @@ func _configure() -> void:
 	tracer_color = Color(0.55, 0.75, 1.0)
 	fire_sound = &"arc_fire"
 	fire_volume = -9.0
+	special_name = "overload"
+	special_cooldown = 7.0
 
 
 ## the coil's full charge, with its upgrade.
@@ -126,6 +128,45 @@ func _discharge() -> void:
 		camera.add_shake(shake_on_fire)
 	_kick = minf(_kick + view_kick, 0.02)
 	fired.emit()
+
+
+## empties the battery into every enemy in sight within 14 m at once. the
+## fuller the battery, the harder it hits. needs a quarter charge.
+func _special() -> bool:
+	var combat: Combat = Game.combat()
+	var cap: float = _capacity()
+	if not combat or _depleted or battery < cap * 0.25:
+		return false
+	var spent: float = battery / cap
+	var damage: float = base_damage * (1.5 + 3.0 * spent)
+	var origin: Vector3 = _aim_origin()
+	var start: Vector3 = _muzzle_pos()
+	var hit: int = 0
+	for e: Node3D in Combat.enemies_in_radius(get_tree(), origin, 14.0):
+		var p: Vector3 = e.aim_point() if e.has_method("aim_point") else e.global_position
+		var to: Vector3 = p - origin
+		var dist: float = to.length()
+		if dist < 0.2:
+			continue
+		var block: Dictionary = _ray(origin, to / dist, dist - 0.3)
+		if not block.is_empty() and block.collider != e and not block.collider is CharacterBody3D:
+			continue
+		Vfx.lightning(start, p, tracer_color, 0.2, 0.5, 0.02)
+		combat.deal(e, damage, {"position": p, "kind": DamageInfo.KIND_BEAM, "weapon": weapon_id, "quiet": hit > 0})
+		if is_instance_valid(e) and e.has_method("apply_status"):
+			e.apply_status(&"slow", 1.5, 0.5, owner_player)
+		hit += 1
+	if hit == 0:
+		return false
+	battery = 0.0
+	_depleted = true
+	_idle = 0.0
+	Vfx.light(start, tracer_color, 4.0, 0.2, 10.0)
+	Game.sfx(fire_sound, -2.0, 0.05)
+	if camera and camera.has_method("add_shake"):
+		camera.add_shake(3.0)
+	fired.emit()
+	return true
 
 
 ## the enemy closest to the crosshair inside the cone, with a clear line to it.

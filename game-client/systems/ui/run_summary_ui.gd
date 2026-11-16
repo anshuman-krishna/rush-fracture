@@ -8,6 +8,7 @@ signal menu_requested
 
 var restart_button: Button
 var menu_button: Button
+var _online: Label
 
 
 func _ready() -> void:
@@ -85,6 +86,10 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 		if not parts.is_empty():
 			_note("  ·  ".join(parts), UiKit.TEXT_DIM, 14)
 
+	_online = null
+	if extras.get("online", false):
+		_online = _note("score %d  ·  sending to the leaderboard" % int(extras.get("score", 0)), UiKit.TEXT_DIM, 15)
+
 	for a: Dictionary in extras.get("achievements", []):
 		_note("achievement: %s (+%d shards)" % [a.get("name", ""), int(a.get("reward", 0))], UiKit.WARN, 17)
 	if int(extras.get("ascension_unlocked", -1)) > 0:
@@ -107,6 +112,13 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 
 	_open()
 	restart_button.grab_focus.call_deferred()
+
+
+## how sending the score went.
+func set_online_status(text: String, ok: bool) -> void:
+	if is_instance_valid(_online):
+		_online.text = text
+		_online.add_theme_color_override("font_color", UiKit.GOOD if ok else UiKit.WARN)
 
 
 ## a large number with a small spaced label under it.

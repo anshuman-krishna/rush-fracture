@@ -114,6 +114,7 @@ func reset() -> void:
 			f.free()
 	_familiars.clear()
 	if is_instance_valid(_player):
+		_player.set("familiar_count", 0)
 		_player.stats.remove_prefix("up:")
 		_player.damage_filters.erase(_incoming_filter)
 	var combat: Combat = Game.combat()
@@ -183,6 +184,9 @@ func _on_special_gained(special: StringName) -> void:
 			enemy_speed_bonus_changed.emit(enemy_speed_bonus)
 		&"brood_familiar":
 			_familiars.append(_make_familiar())
+			# the other players draw them from this (see player sync_flags)
+			if is_instance_valid(_player):
+				_player.set("familiar_count", _familiars.size())
 
 
 func _watch_incoming() -> void:

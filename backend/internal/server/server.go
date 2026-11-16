@@ -48,6 +48,7 @@ func New(cfg config.Config, db *sql.DB) http.Handler {
 	mux.HandleFunc("POST /api/runs/{id}/upgrade", roomEventController.UpgradeChosen)
 	mux.HandleFunc("GET /api/runs/{id}/events", roomEventController.GetByRun)
 	mux.HandleFunc("GET /api/stats/{userId}", statController.GetByUser)
+	mux.HandleFunc("GET /api/leaderboard", runController.Leaderboard)
 	mux.HandleFunc("GET /ws", wsHub.HandleConnection)
 
 	rateLimiter := middleware.NewRateLimiter(cfg.RateLimitPerMin, time.Minute)

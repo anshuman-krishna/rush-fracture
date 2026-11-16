@@ -13,6 +13,7 @@ const CATALOG: Dictionary = {
 		"role": "all-rounder",
 		"script": "res://systems/combat/weapons/pulse_rifle.gd",
 		"description": "accurate automatic fire at any range. rewards weak-point hits.",
+		"special": "focus burst: four dead-straight rounds at once",
 		"cost": 0, "requirement": "",
 	},
 	&"scatter_cannon": {
@@ -20,6 +21,7 @@ const CATALOG: Dictionary = {
 		"role": "close range",
 		"script": "res://systems/combat/weapons/scatter_cannon.gd",
 		"description": "seven pellets per blast. devastating up close, useless far away.",
+		"special": "slug: every pellet in one round, no falloff, through three bodies",
 		"cost": 0, "requirement": "",
 	},
 	&"beam_emitter": {
@@ -27,6 +29,7 @@ const CATALOG: Dictionary = {
 		"role": "sustained",
 		"script": "res://systems/combat/weapons/beam_emitter.gd",
 		"description": "continuous beam that never misses. overheats if held too long.",
+		"special": "vent: dump the heat as a blast in front; hotter hits harder",
 		"cost": 0, "requirement": "",
 	},
 	&"needler": {
@@ -34,6 +37,7 @@ const CATALOG: Dictionary = {
 		"role": "ramping",
 		"script": "res://systems/combat/weapons/needler.gd",
 		"description": "sprays quills that embed in targets. enough of them detonate together.",
+		"special": "burst quills: set off every quill now",
 		"cost": 140, "requirement": "total_kills >= 150",
 	},
 	&"spore_launcher": {
@@ -41,6 +45,7 @@ const CATALOG: Dictionary = {
 		"role": "area",
 		"script": "res://systems/combat/weapons/spore_launcher.gd",
 		"description": "lobs an explosive spore. clears packs; mind your own feet.",
+		"special": "detonate: burst the spores still in the air",
 		"cost": 180, "requirement": "runs_completed >= 1",
 	},
 	&"rail_lance": {
@@ -48,6 +53,7 @@ const CATALOG: Dictionary = {
 		"role": "precision",
 		"script": "res://systems/combat/weapons/rail_lance.gd",
 		"description": "hold to charge, release to pierce everything in a line.",
+		"special": "snap shot: a nearly full lance with no charge-up",
 		"cost": 220, "requirement": "bosses_defeated >= 1",
 	},
 	&"arc_caster": {
@@ -55,6 +61,7 @@ const CATALOG: Dictionary = {
 		"role": "crowd",
 		"script": "res://systems/combat/weapons/arc_caster.gd",
 		"description": "lightning that finds its own targets and chains between them.",
+		"special": "overload: empty the battery into everything in sight",
 		"cost": 260, "requirement": "best_combo >= 12",
 	},
 	&"ripper": {
@@ -62,6 +69,7 @@ const CATALOG: Dictionary = {
 		"role": "ricochet",
 		"script": "res://systems/combat/weapons/ripper.gd",
 		"description": "throws a saw disc that bounces off walls and cuts through bodies.",
+		"special": "recall: every disc flies back, cutting harder",
 		"cost": 300, "requirement": "total_kills >= 800",
 	},
 }

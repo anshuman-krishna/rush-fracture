@@ -92,6 +92,7 @@ var _floor_material: ShaderMaterial
 var _environment: Environment
 var _sky_material: ProceduralSkyMaterial
 var _sun: DirectionalLight3D
+var _motes: AmbientMotes
 var _pickup_root: Node3D
 var _focus_prop: Node3D
 
@@ -114,6 +115,10 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _motes and _motes.visible:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam:
+			_motes.follow(cam.global_position)
 	if not active_room:
 		return
 	if _spawn_timer >= 0.0:
@@ -732,6 +737,9 @@ func _setup_environment() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 90.0
 	_sun.shadow_bias = 0.06
+	if not _motes:
+		_motes = AmbientMotes.new()
+		add_child(_motes)
 	_apply_biome(&"hatchery", false)
 
 
@@ -742,6 +750,8 @@ func apply_quality(level: int) -> void:
 	_environment.ssao_enabled = level >= 2
 	_environment.glow_enabled = level >= 1
 	_environment.volumetric_fog_enabled = false
+	if _motes:
+		_motes.set_quality(level)
 	if _sun:
 		_sun.shadow_enabled = level >= 1
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if level >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -763,6 +773,8 @@ func _apply_biome(biome_id: StringName, boss_room: bool) -> void:
 		_sun.light_color = b.sun
 		_sun.light_energy = b.sun_energy * (0.85 if boss_room else 1.0)
 		_sun.rotation_degrees = Vector3(b.sun_pitch, b.sun_yaw, 0)
+	if _motes:
+		_motes.set_look(b.glow, boss_room)
 	if _floor_material:
 		_floor_material.set_shader_parameter("base_color", b.floor)
 		_floor_material.set_shader_parameter("line_color", b.floor_line)
@@ -782,7 +794,10 @@ func _place_focus_prop(room: RunData.RoomData) -> void:
 	arena_root.add_child(prop)
 	_focus_prop = prop
 	var l: OmniLight3D = OmniLight3D.new()
-	l.light_color = Color(1.0, 0.85, 0.45) if room.type == RoomDefinitions.RoomType.SHOP else Color(0.4, 1.0, 0.5)
+	match room.type:
+		RoomDefinitions.RoomType.SHOP: l.light_color = Color(1.0, 0.85, 0.45)
+		RoomDefinitions.RoomType.EVENT: l.light_color = Color(0.85, 0.35, 1.0)
+		_: l.light_color = Color(0.4, 1.0, 0.5)
 	l.light_energy = 4.0
 	l.omni_range = 14.0
 	l.shadow_enabled = false

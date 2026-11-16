@@ -43,7 +43,7 @@ func (s *RunService) Start(userID string) (*models.Run, error) {
 	return run, nil
 }
 
-func (s *RunService) End(id string, score, level, enemiesKilled, duration, bestCombo int, weaponUsed, mutations, runTags string, bossEncountered, bossDefeated bool) (*models.Run, error) {
+func (s *RunService) End(id string, score, level, enemiesKilled, duration, bestCombo int, weaponUsed, mutations, runTags, mode string, bossEncountered, bossDefeated bool) (*models.Run, error) {
 	run, err := s.GetByID(id)
 	if err != nil {
 		return nil, err
@@ -59,6 +59,7 @@ func (s *RunService) End(id string, score, level, enemiesKilled, duration, bestC
 	run.RunTags = runTags
 	run.BossEncountered = bossEncountered
 	run.BossDefeated = bossDefeated
+	run.Mode = mode
 
 	finished, err := s.repo.Finish(run)
 	if err != nil {
@@ -69,6 +70,11 @@ func (s *RunService) End(id string, score, level, enemiesKilled, duration, bestC
 	}
 	run.Status = models.RunStatusComplete
 	return run, nil
+}
+
+// Leaderboard is the best finished run of each player in a mode.
+func (s *RunService) Leaderboard(mode string, limit int) ([]models.LeaderboardEntry, error) {
+	return s.repo.Leaderboard(mode, limit)
 }
 
 func (s *RunService) GetByID(id string) (*models.Run, error) {

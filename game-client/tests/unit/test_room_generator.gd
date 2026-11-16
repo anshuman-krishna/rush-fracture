@@ -43,9 +43,12 @@ func test_standard_structure() -> void:
 				bosses.append(first.boss_id)
 				# the floor before a boss is the rest stop
 				var rest: Array = floors[i - 1]
-				eq(rest.size(), 2, "rest floor offers two options")
-				var kinds: Array = [(rest[0] as RunData.RoomData).type, (rest[1] as RunData.RoomData).type]
-				check(kinds.has(T.RECOVERY) and kinds.has(T.SHOP), "rest floor is sanctuary or shop")
+				eq(rest.size(), 3, "rest floor offers three options")
+				var kinds: Array = []
+				for r: RunData.RoomData in rest:
+					kinds.append(r.type)
+					check(r.is_peaceful(), "every rest option is peaceful")
+				check(kinds.has(T.RECOVERY) and kinds.has(T.SHOP) and kinds.has(T.EVENT), "rest floor is sanctuary, shop or the bargain")
 		eq(bosses.size(), 3, "three bosses")
 		for act: int in 3:
 			check((RoomGenerator.ACT_BOSSES[act] as Array).has(bosses[act]), "act %d boss (%s) comes from that act's pool" % [act + 1, bosses[act]])

@@ -112,6 +112,16 @@ func test_special_rooms() -> void:
 	check(chamber[0].affix != null, "and she is an elite")
 	eq(EnemyComposition.build(_room(RoomDefinitions.RoomType.SHOP, 2.0), rng).size(), 0, "nothing spawns in a shop")
 	eq(EnemyComposition.build(_room(RoomDefinitions.RoomType.RECOVERY, 2.0), rng).size(), 0, "nothing spawns in a sanctuary")
+	eq(EnemyComposition.build(_room(RoomDefinitions.RoomType.EVENT, 2.0), rng).size(), 0, "nothing spawns at the bargain")
+
+
+func test_the_bargain_room_is_described() -> void:
+	var t: int = RoomDefinitions.RoomType.EVENT
+	eq(RoomDefinitions.type_to_string(t), "the bargain", "its name")
+	check(RoomDefinitions.is_peaceful(t), "it is peaceful")
+	eq(RoomDefinitions.INFO[t].reward, RoomDefinitions.REWARD_EVENT, "its reward is the bargain")
+	check(RoomDefinitions.REWARD_NAMES.has(RoomDefinitions.REWARD_EVENT), "the reward has a name for the path card")
+	check(UiGlyphs.ROOM_GLYPHS.has(t), "it has an icon")
 
 
 func test_split_waves_keeps_everyone() -> void:

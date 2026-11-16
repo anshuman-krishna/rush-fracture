@@ -33,6 +33,8 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.35, 0.8)
 	fire_sound = &"needle_fire"
 	fire_volume = -10.0
+	special_name = "burst quills"
+	special_cooldown = 3.0
 
 
 func reset_state() -> void:
@@ -103,12 +105,33 @@ func _add_stack(enemy: CharacterBody3D, at: Vector3) -> void:
 				_stacks.erase(key)
 
 
-func _detonate(enemy: CharacterBody3D, at: Vector3) -> void:
+## sets off every body with quills in it now, each as hard as its quill count.
+func _special() -> bool:
+	var needed: int = stacks_to_detonate - (2 if has_flag(&"hair_trigger") else 0)
+	var targets: Array = []
+	for key: Variant in _stacks:
+		var entry: Dictionary = _stacks[key]
+		if entry.expires < _clock:
+			continue
+		var enemy: CharacterBody3D = instance_from_id(int(key)) as CharacterBody3D
+		if not is_instance_valid(enemy) or enemy.get("is_dying") == true:
+			continue
+		targets.append([enemy, clampf(float(entry.count) / float(needed), 0.25, 1.0)])
+	if targets.is_empty():
+		return false
+	_stacks.clear()
+	for t: Array in targets:
+		if is_instance_valid(t[0]):
+			_detonate(t[0], (t[0] as Node3D).global_position, t[1])
+	return true
+
+
+func _detonate(enemy: CharacterBody3D, at: Vector3, power: float = 1.0) -> void:
 	var combat: Combat = Game.combat()
 	if not combat:
 		return
 	var caustic: bool = has_flag(&"caustic")
-	var radius: float = detonate_radius * _stat(&"blast_radius") * (1.4 if caustic else 1.0)
+	var radius: float = detonate_radius * _stat(&"blast_radius") * (1.4 if caustic else 1.0) * (0.7 + 0.3 * power)
 	var centre: Vector3 = enemy.aim_point() if enemy.has_method("aim_point") else at
 	Vfx.blast(centre, radius, tracer_color)
 	Game.sfx_at(&"explosion_small", centre, -5.0, 0.2)
@@ -118,7 +141,7 @@ func _detonate(enemy: CharacterBody3D, at: Vector3) -> void:
 		for e: Node3D in Combat.enemies_in_radius(get_tree(), centre, radius):
 			if e.has_method("apply_status"):
 				e.apply_status(&"burn", 3.0, 16.0, owner_player)
-	combat.blast(centre, radius, detonate_damage, {"weapon": weapon_id})
+	combat.blast(centre, radius, detonate_damage * power, {"weapon": weapon_id})
 
 
 ## quills currently stuck in the enemy under the crosshair, for the hud.

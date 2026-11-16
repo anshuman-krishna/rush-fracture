@@ -18,6 +18,8 @@ extends SceneTree
 #   --upgrades=a,b|all  upgrade ids both bots start the run with
 #   --rush=a,b,c      host only, boss rush: fight only these bosses
 #   --rush-level=N    host only, boss rush: how many times round (1 to 3)
+#   --players=N       host only: wait for this many players in all before
+#                     starting (default 2; see testing/netn.sh for 3 or 4)
 #   --max-sim=SEC     give up after this long (default 600)
 #   --leave-after=SEC drop out this long after the run starts (join side),
 #                     to test what the others do about it
@@ -132,8 +134,9 @@ func _on_connection_failed() -> void:
 
 func _on_player_connected(id: int) -> void:
 	print("[net] %s: peer %d joined (%d in the session)" % [_role, id, _net.connected_peers.size()])
-	if _role == "host" and _start_in < 0.0:
-		# give the client a moment to settle before changing scene under it
+	var wanted: int = maxi(2, int(_opts.get("players", 2)))
+	if _role == "host" and _start_in < 0.0 and _net.connected_peers.size() >= wanted:
+		# give the clients a moment to settle before changing scene under them
 		_start_in = 1.0
 
 
@@ -155,7 +158,8 @@ func _report() -> void:
 	if players:
 		for p: CharacterBody3D in players.get_all_players():
 			if is_instance_valid(p):
-				print("[net] %s: sees %s (owner %d) at %s hp %d" % [_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health])
+				print("[net] %s: sees %s (owner %d) at %s hp %d familiars %d drawn %d" % [_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health,
+					(int(p.get("sync_flags")) >> 2) & 7, (p.get("_puppet_familiars") as Array).size()])
 	var modes: GameModeManager = root.get_node_or_null("GameModeManager") as GameModeManager
 	if modes:
 		var summary: Dictionary = modes.get_score_summary()

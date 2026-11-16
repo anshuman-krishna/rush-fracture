@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"net/http"
+	"strconv"
 
 	"rush-fracture/backend/internal/services"
 	"rush-fracture/backend/internal/validate"
@@ -46,6 +47,7 @@ func (c *RunController) End(w http.ResponseWriter, r *http.Request) {
 		WeaponUsed      string `json:"weapon_used"`
 		Mutations       string `json:"mutations"`
 		RunTags         string `json:"run_tags"`
+		Mode            string `json:"mode"`
 		BossEncountered bool   `json:"boss_encountered"`
 		BossDefeated    bool   `json:"boss_defeated"`
 	}
@@ -57,8 +59,12 @@ func (c *RunController) End(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	if err := validate.Slug("mode", req.Mode, validate.MaxShortStrLen); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
-	run, err := c.service.End(r.PathValue("id"), req.Score, req.Level, req.EnemiesKilled, req.Duration, req.BestCombo, req.WeaponUsed, req.Mutations, req.RunTags, req.BossEncountered, req.BossDefeated)
+	run, err := c.service.End(r.PathValue("id"), req.Score, req.Level, req.EnemiesKilled, req.Duration, req.BestCombo, req.WeaponUsed, req.Mutations, req.RunTags, req.Mode, req.BossEncountered, req.BossDefeated)
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -92,6 +98,36 @@ func validateRunEnd(score, level, enemiesKilled, duration, bestCombo int, weapon
 		return err
 	}
 	return nil
+}
+
+// Leaderboard answers GET /api/leaderboard?mode=sprint&limit=20. both are
+// optional: no mode means every mode, the limit defaults to 20 (1 to 100).
+func (c *RunController) Leaderboard(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	mode := q.Get("mode")
+	if err := validate.Slug("mode", mode, validate.MaxShortStrLen); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	limit := 20
+	if raw := q.Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			http.Error(w, "limit must be a whole number", http.StatusBadRequest)
+			return
+		}
+		if err := validate.Range("limit", n, 1, validate.MaxBoardRows); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		limit = n
+	}
+	rows, err := c.service.Leaderboard(mode, limit)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rows)
 }
 
 func (c *RunController) Get(w http.ResponseWriter, r *http.Request) {

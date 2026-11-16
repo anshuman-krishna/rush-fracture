@@ -41,6 +41,8 @@ func _configure() -> void:
 	view_kick = 0.004
 	tracer_color = Color(0.3, 0.9, 1.0)
 	fire_sound = &"beam_fire"
+	special_name = "vent"
+	special_cooldown = 6.0
 
 
 func _ready() -> void:
@@ -118,6 +120,42 @@ func _tick(delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 
 func _tick_holstered(delta: float) -> void:
 	_cool(delta)
+
+
+## dumps all the heat at once as a blast in front: the hotter, the harder.
+## also the way out of an overheat.
+func _special() -> bool:
+	var combat: Combat = Game.combat()
+	if not combat:
+		return false
+	var ratio: float = clampf(heat / _capacity(), 0.0, 1.0)
+	var damage: float = 20.0 + 90.0 * ratio
+	var origin: Vector3 = _aim_origin()
+	var aim: Vector3 = _aim_dir()
+	var color: Color = tracer_color.lerp(Color(1.0, 0.45, 0.15), ratio)
+	for e: Node3D in Combat.enemies_in_radius(get_tree(), origin, 9.0):
+		var p: Vector3 = e.aim_point() if e.has_method("aim_point") else e.global_position
+		var to: Vector3 = p - origin
+		var dist: float = to.length()
+		if dist < 0.1 or aim.angle_to(to / dist) > 0.6:
+			continue
+		var block: Dictionary = _ray(origin, to / dist, maxf(0.0, dist - 0.3))
+		if not block.is_empty() and not block.collider is CharacterBody3D:
+			continue
+		combat.deal(e, damage, {"position": p, "direction": to / dist, "kind": DamageInfo.KIND_BEAM, "weapon": weapon_id, "knockback": 6.0})
+		if is_instance_valid(e) and e.has_method("apply_status") and ratio > 0.3:
+			e.apply_status(&"burn", 2.0, damage * 0.15, owner_player)
+	heat = 0.0
+	overheated = false
+	_idle_time = COOL_DELAY
+	_hide_beam()
+	Vfx.blast(origin + aim * 3.0, 2.5 + 2.0 * ratio, color, false)
+	Game.sfx(&"explosion_small", -6.0, 0.1)
+	if camera and camera.has_method("add_shake"):
+		camera.add_shake(2.0 + 3.0 * ratio)
+	_kick = 0.1
+	fired.emit()
+	return true
 
 
 func _cool(delta: float) -> void:

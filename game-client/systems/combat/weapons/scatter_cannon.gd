@@ -30,6 +30,8 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.45, 0.1)
 	fire_sound = &"scatter_fire"
 	fire_volume = -3.0
+	special_name = "slug"
+	special_cooldown = 4.0
 
 
 func reset_state() -> void:
@@ -52,6 +54,31 @@ func _tick(delta: float, held: bool, _pressed: bool, _released: bool) -> void:
 	if has_flag(&"double_blast"):
 		_second_blast = 0.09
 		_second_damage = base_damage * 0.6
+
+
+## every pellet packed into one round: no falloff, goes through three bodies.
+func _special() -> bool:
+	var dir: Vector3 = _aim_dir()
+	var from: Vector3 = _aim_origin()
+	var reach: float = weapon_range * 2.5
+	var damage: float = base_damage * float(pellet_count) * 0.95
+	var end: Vector3 = from + dir * reach
+	var excluded: Array[RID] = []
+	for n: int in 3:
+		var result: Dictionary = _ray(from, dir, reach, excluded)
+		if result.is_empty():
+			break
+		if not result.collider is CharacterBody3D:
+			end = result.position
+			_resolve_hit(result.collider, result.position, result.normal, dir, damage)
+			break
+		var body: CharacterBody3D = result.collider as CharacterBody3D
+		_resolve_hit(body, result.position, result.normal, dir, damage * pow(0.7, n), {"knockback": 8.0, "weak_mult": 2.0})
+		excluded.append(body.get_rid())
+	Vfx.tracer(_muzzle_pos(), end, tracer_color, 0.22, 0.035, 0.01)
+	_start_cooldown(1.2)
+	_after_shot(1.4)
+	return true
 
 
 func _blast(damage: float) -> void:

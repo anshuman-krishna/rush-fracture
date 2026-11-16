@@ -55,6 +55,7 @@ const ROOM_GLYPHS: Dictionary = {
 	RoomDefinitions.RoomType.GAUNTLET: &"waves",
 	RoomDefinitions.RoomType.ELITE_CHAMBER: &"skull",
 	RoomDefinitions.RoomType.SHOP: &"gem",
+	RoomDefinitions.RoomType.EVENT: &"eye",
 }
 
 

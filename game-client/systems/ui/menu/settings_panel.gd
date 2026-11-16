@@ -9,7 +9,7 @@ signal closed
 const ACTION_LABELS: Dictionary = {
 	"move_forward": "move forward", "move_backward": "move backward",
 	"move_left": "move left", "move_right": "move right",
-	"jump": "jump", "dash": "dash", "slide": "slide / slam", "ability": "ability",
+	"jump": "jump", "dash": "dash", "slide": "slide / slam", "ability": "weapon special",
 	"weapon_1": "weapon 1", "weapon_2": "weapon 2", "weapon_3": "weapon 3",
 }
 const QUALITY_NAMES: Array[String] = ["low", "medium", "high"]
@@ -130,6 +130,15 @@ func _rebuild() -> void:
 	_slider("hud size", _settings.hud_scale, 0.75, 1.5, 0.05, func(v: float) -> void: _settings.hud_scale = v, true)
 	_toggle("damage numbers", _settings.damage_numbers, func(v: bool) -> void: _settings.damage_numbers = v)
 
+	_heading("online leaderboard (optional)")
+	_list.add_child(UiKit.label("leave the address empty and nothing is ever sent. the server is the one in backend/; whoever runs it gives you the address and key.", 14, UiKit.TEXT_DIM))
+	_text_field("server address", _settings.leaderboard_url, "e.g. 192.168.1.20:8080", 256, false,
+		func(v: String) -> void: _settings.leaderboard_url = v.strip_edges())
+	_text_field("server key", _settings.leaderboard_key, "if the server has one", 256, true,
+		func(v: String) -> void: _settings.leaderboard_key = v.strip_edges())
+	_text_field("your name on the board", _settings.leaderboard_name, "up to 32 letters", 32, false,
+		func(v: String) -> void: _settings.leaderboard_name = LeaderboardClient.clean_name(v))
+
 	_heading("key bindings")
 	for action: String in GameSettings.REBINDABLE_ACTIONS:
 		_key_row(action)
@@ -195,6 +204,24 @@ func _toggle(text: String, value: bool, apply_value: Callable) -> void:
 		apply_value.call(pressed)
 		_commit())
 	row.add_child(b)
+
+
+func _text_field(text: String, value: String, hint: String, max_len: int, secret: bool, apply_value: Callable) -> void:
+	var row: HBoxContainer = _row(text)
+	var edit: LineEdit = LineEdit.new()
+	edit.text = value
+	edit.placeholder_text = hint
+	edit.max_length = max_len
+	edit.secret = secret
+	edit.custom_minimum_size = Vector2(320, 36)
+	edit.add_theme_font_size_override("font_size", 16)
+	# saved when the field is left or enter is pressed, not on every key
+	var commit: Callable = func(_t: Variant = null) -> void:
+		apply_value.call(edit.text)
+		_commit()
+	edit.text_submitted.connect(commit)
+	edit.focus_exited.connect(commit)
+	row.add_child(edit)
 
 
 func _choice(text: String, names: Array[String], index: int, apply_value: Callable) -> void:

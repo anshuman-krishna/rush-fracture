@@ -43,31 +43,33 @@ const LAYOUT_ORDER: Array[String] = ["standard", "bumper jumper"]
 const PAD_LAYOUTS: Dictionary = {
 	"standard": {
 		"shoot": [RT],
+		"ability": [LT],
 		"jump": [JOY_BUTTON_A],
 		"dash": [JOY_BUTTON_B],
-		"slide": [JOY_BUTTON_RIGHT_STICK, LT],
+		"slide": [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_LEFT_SHOULDER],
 		"interact": [JOY_BUTTON_X],
 		"reroll": [JOY_BUTTON_Y],
 		"weapon_1": [JOY_BUTTON_DPAD_LEFT],
 		"weapon_2": [JOY_BUTTON_DPAD_UP],
 		"weapon_3": [JOY_BUTTON_DPAD_RIGHT],
 		"weapon_next": [JOY_BUTTON_RIGHT_SHOULDER],
-		"weapon_prev": [JOY_BUTTON_LEFT_SHOULDER],
+		"weapon_prev": [JOY_BUTTON_DPAD_DOWN],
 		"pause": [JOY_BUTTON_START],
 		"scoreboard": [JOY_BUTTON_BACK],
 	},
 	# jump and dash on the bumpers, so neither thumb leaves a stick
 	"bumper jumper": {
 		"shoot": [RT],
+		"ability": [LT],
 		"jump": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_A],
 		"dash": [JOY_BUTTON_RIGHT_SHOULDER],
-		"slide": [LT, JOY_BUTTON_RIGHT_STICK],
+		"slide": [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_X],
 		"reroll": [JOY_BUTTON_Y],
 		"weapon_1": [JOY_BUTTON_DPAD_LEFT],
 		"weapon_2": [JOY_BUTTON_DPAD_UP],
 		"weapon_3": [JOY_BUTTON_DPAD_RIGHT],
 		"weapon_next": [JOY_BUTTON_B],
-		"weapon_prev": [JOY_BUTTON_X],
+		"weapon_prev": [JOY_BUTTON_DPAD_DOWN],
 		"pause": [JOY_BUTTON_START],
 		"scoreboard": [JOY_BUTTON_BACK],
 	},
@@ -143,7 +145,8 @@ static func ensure() -> void:
 			ev.physical_keycode = code as Key
 			InputMap.action_add_event(action, ev)
 
-	_add_mouse_action("alt_fire", MOUSE_BUTTON_RIGHT)
+	# the weapon special: Q (rebindable) and the right mouse button
+	_add_mouse_event("ability", MOUSE_BUTTON_RIGHT)
 	_add_mouse_action("weapon_next", MOUSE_BUTTON_WHEEL_DOWN)
 	_add_mouse_action("weapon_prev", MOUSE_BUTTON_WHEEL_UP)
 
@@ -164,6 +167,29 @@ static func _add_mouse_action(action: String, button: MouseButton) -> void:
 	var ev: InputEventMouseButton = InputEventMouseButton.new()
 	ev.button_index = button
 	InputMap.action_add_event(action, ev)
+
+
+## adds a mouse button to an action that may already have keys.
+static func _add_mouse_event(action: String, button: MouseButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.5)
+	for ev: InputEvent in InputMap.action_get_events(action):
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == button:
+			return
+	var ev: InputEventMouseButton = InputEventMouseButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
+
+
+## what a mouse button is called on screen.
+static func mouse_label(button: MouseButton) -> String:
+	match button:
+		MOUSE_BUTTON_LEFT: return "LMB"
+		MOUSE_BUTTON_RIGHT: return "RMB"
+		MOUSE_BUTTON_MIDDLE: return "MMB"
+		MOUSE_BUTTON_WHEEL_UP: return "wheel up"
+		MOUSE_BUTTON_WHEEL_DOWN: return "wheel down"
+	return "mouse %d" % button
 
 
 static func _add_menu_button(action: String, button: JoyButton) -> void:

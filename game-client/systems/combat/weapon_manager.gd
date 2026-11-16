@@ -7,6 +7,7 @@ extends Node3D
 
 signal weapon_switched(weapon: BaseWeapon)
 signal weapon_fired(weapon: BaseWeapon)
+signal special_used(weapon: BaseWeapon)
 signal loadout_changed
 
 var weapons: Array[BaseWeapon] = []
@@ -50,6 +51,8 @@ func _process(delta: float) -> void:
 			var step: int = provider.get_weapon_cycle()
 			if step != 0:
 				switch_to(posmod(active_index + step, weapons.size()))
+		if provider.is_ability_pressed():
+			weapons[active_index].try_special()
 
 	for i: int in weapons.size():
 		if i == active_index:
@@ -74,6 +77,7 @@ func set_loadout(ids: Array) -> void:
 		weapon.setup(_player, _camera)
 		weapon.set_skin(skin_id)
 		weapon.fired.connect(_on_weapon_fired.bind(weapon))
+		weapon.special_used.connect(_on_special_used.bind(weapon))
 		weapons.append(weapon)
 
 	active_index = 0
@@ -139,6 +143,10 @@ func has_weapon(id: StringName) -> bool:
 
 func _on_weapon_fired(weapon: BaseWeapon) -> void:
 	weapon_fired.emit(weapon)
+
+
+func _on_special_used(weapon: BaseWeapon) -> void:
+	special_used.emit(weapon)
 
 
 func _input_provider() -> InputProvider:

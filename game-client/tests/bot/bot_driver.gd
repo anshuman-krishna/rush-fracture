@@ -39,6 +39,15 @@ var _summary_handled: bool = false
 var _weapon_timer: float = 4.0
 var _weapon_slot: int = 0
 var _dash_timer: float = 1.0
+var _special_timer: float = 2.0
+## weapon specials that went off this run, and the loadout they are counted on
+var _specials: int = 0
+var _special_by: Dictionary = {}
+## speed strips ridden this run, and the fastest the bot went along the ground
+var _strips: int = 0
+var _top_speed: float = 0.0
+var _strip_source: Node = null
+var _special_source: WeaponManager = null
 var _jump_timer: float = 2.0
 var _slide_timer: float = 3.0
 var _slide_left: float = 0.0
@@ -237,9 +246,14 @@ func _handle_summary(main: Node, gm: Node) -> bool:
 		entry.bosses = data.bosses_defeated
 		entry.essence = data.essence_earned
 		entry.damage_taken = data.damage_taken
-		print("[bot] run %d %s: mode=%s rooms %d/%d kills %d bosses %d upgrades %d mutations %d essence %d dmg_taken %d time %.1fs" % [
+		entry.specials = _specials
+		print("[bot] run %d %s: mode=%s rooms %d/%d kills %d bosses %d upgrades %d mutations %d essence %d dmg_taken %d time %.1fs specials %d %s strips %d top_speed %.1f" % [
 			entry.run, entry.status, data.mode, entry.rooms_cleared, entry.rooms_total, entry.kills, entry.bosses,
-			entry.upgrades, entry.mutations, entry.essence, entry.damage_taken, entry.time])
+			entry.upgrades, entry.mutations, entry.essence, entry.damage_taken, entry.time, entry.specials, JSON.stringify(_special_by), _strips, _top_speed])
+	_specials = 0
+	_special_by.clear()
+	_strips = 0
+	_top_speed = 0.0
 	results.append(entry)
 	_runs_done += 1
 
@@ -317,6 +331,25 @@ func _handle_panels(main: Node, gm: Node) -> void:
 				_log("mutation: skipped")
 				mui._on_skip()
 			return
+	if gm.get("awaiting_shop") and gm.get("_bargain") == true:
+		var bargain: Control = main.get_node_or_null("UI/Shop") as Control
+		if bargain and bargain.get("_active"):
+			var items: Array = gm.get("_shop_items")
+			_panel_delay = 0.2
+			var can: Array = []
+			for i: int in items.size():
+				if bool(items[i].get("can_afford", false)):
+					can.append(i)
+			if not can.is_empty() and randf() < 0.6:
+				var pick: int = can[randi() % can.size()]
+				_log("bargain: %s" % items[pick].get("name", "?"))
+				print("[bot] bargain: took %s" % items[pick].get("name", "?"))
+				bargain.buy_requested.emit(pick)
+			else:
+				_log("bargain: walked away")
+				print("[bot] bargain: walked away")
+				bargain._close()
+			return
 	if gm.get("awaiting_shop"):
 		var shop: Control = main.get_node_or_null("UI/Shop") as Control
 		if shop and shop.get("_active"):
@@ -384,6 +417,22 @@ func _drive_combat(delta: float, player: CharacterBody3D) -> void:
 	if _dash_timer <= 0.0:
 		_dash_timer = randf_range(1.2, 3.5) * lerpf(3.0, 1.0, skill)
 		_input.queue_dash()
+
+	# the weapon special, now and then while something is in sight
+	var wm: WeaponManager = player.get_node_or_null("Head/WeaponManager") as WeaponManager
+	if wm and wm != _special_source:
+		_special_source = wm
+		wm.special_used.connect(func(w: BaseWeapon) -> void:
+			_specials += 1
+			_special_by[w.weapon_id] = int(_special_by.get(w.weapon_id, 0)) + 1)
+	if player != _strip_source and player.has_signal(&"boosted"):
+		_strip_source = player
+		player.connect(&"boosted", func() -> void: _strips += 1)
+	_top_speed = maxf(_top_speed, Vector2(player.velocity.x, player.velocity.z).length())
+	_special_timer -= delta
+	if _special_timer <= 0.0 and enemy:
+		_special_timer = randf_range(1.5, 4.0)
+		_input.queue_ability()
 	_jump_timer -= delta
 	if _jump_timer <= 0.0:
 		_jump_timer = randf_range(0.8, 3.0)

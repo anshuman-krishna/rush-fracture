@@ -45,14 +45,16 @@ func test_standard_layout_reaches_every_action() -> void:
 	check(_button(JOY_BUTTON_A).is_action_pressed("jump"), "A jumps")
 	check(_button(JOY_BUTTON_B).is_action_pressed("dash"), "B dashes")
 	check(_button(JOY_BUTTON_RIGHT_STICK).is_action_pressed("slide"), "clicking the right stick slides")
-	check(_axis(JOY_AXIS_TRIGGER_LEFT, 1.0).is_action_pressed("slide"), "the left trigger slides")
+	check(_button(JOY_BUTTON_LEFT_SHOULDER).is_action_pressed("slide"), "the left bumper slides")
+	check(_axis(JOY_AXIS_TRIGGER_LEFT, 1.0).is_action_pressed("ability"), "the left trigger is the weapon special")
+	check(not _axis(JOY_AXIS_TRIGGER_LEFT, 1.0).is_action_pressed("slide"), "and no longer slides")
 	check(_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0).is_action_pressed("shoot"), "the right trigger fires")
 	check(not _axis(JOY_AXIS_TRIGGER_RIGHT, 0.1).is_action_pressed("shoot"), "a resting trigger does not fire")
 	check(_button(JOY_BUTTON_DPAD_LEFT).is_action_pressed("weapon_1"), "d-pad left is weapon 1")
 	check(_button(JOY_BUTTON_DPAD_UP).is_action_pressed("weapon_2"), "d-pad up is weapon 2")
 	check(_button(JOY_BUTTON_DPAD_RIGHT).is_action_pressed("weapon_3"), "d-pad right is weapon 3")
 	check(_button(JOY_BUTTON_RIGHT_SHOULDER).is_action_pressed("weapon_next"), "right bumper is next weapon")
-	check(_button(JOY_BUTTON_LEFT_SHOULDER).is_action_pressed("weapon_prev"), "left bumper is previous weapon")
+	check(_button(JOY_BUTTON_DPAD_DOWN).is_action_pressed("weapon_prev"), "d-pad down is previous weapon")
 	check(_button(JOY_BUTTON_Y).is_action_pressed("reroll"), "Y deals the cards again")
 	check(_button(JOY_BUTTON_START).is_action_pressed("pause"), "start pauses")
 
@@ -92,7 +94,9 @@ func test_bumper_jumper_and_back_again() -> void:
 	check(_button(JOY_BUTTON_A).is_action_pressed("jump"), "A still jumps")
 	check(_button(JOY_BUTTON_RIGHT_SHOULDER).is_action_pressed("dash"), "right bumper dashes")
 	check(not _button(JOY_BUTTON_B).is_action_pressed("dash"), "B no longer dashes")
-	check(not _button(JOY_BUTTON_LEFT_SHOULDER).is_action_pressed("weapon_prev"), "left bumper no longer changes weapon")
+	check(not _button(JOY_BUTTON_LEFT_SHOULDER).is_action_pressed("slide"), "left bumper no longer slides")
+	check(_axis(JOY_AXIS_TRIGGER_LEFT, 1.0).is_action_pressed("ability"), "the left trigger is still the special")
+	check(_button(JOY_BUTTON_X).is_action_pressed("slide"), "X slides")
 	InputSetup.apply_pad("standard", false, 0.2)
 	check(not _button(JOY_BUTTON_LEFT_SHOULDER).is_action_pressed("jump"), "back on standard the bumper does not jump")
 	check(_button(JOY_BUTTON_B).is_action_pressed("dash"), "back on standard B dashes")
@@ -108,7 +112,7 @@ func test_no_button_does_two_things_in_one_layout() -> void:
 			for code: int in map[action]:
 				check(not seen.has(code), "%s: %s and %s share a button" % [layout, action, seen.get(code, "")])
 				seen[code] = action
-		for needed: String in ["shoot", "jump", "dash", "slide", "weapon_next", "weapon_prev", "reroll", "pause"]:
+		for needed: String in ["shoot", "ability", "jump", "dash", "slide", "weapon_next", "weapon_prev", "reroll", "pause"]:
 			check(map.has(needed), "%s binds %s" % [layout, needed])
 
 
@@ -228,7 +232,10 @@ func test_controls_card_has_text_for_every_row() -> void:
 	eq(ControlsPanel.pad_text(jump, "playstation"), PackedStringArray(["Cross"]), "jump on a playstation pad")
 	var slide: Array = ControlsPanel.ROWS[5]
 	eq(ControlsPanel.keyboard_text(slide).size(), 2, "slide shows both of its keys")
-	eq(ControlsPanel.pad_text(slide, "xbox"), PackedStringArray(["RS", "LT"]), "slide on an xbox pad")
+	eq(ControlsPanel.pad_text(slide, "xbox"), PackedStringArray(["RS", "LB"]), "slide on an xbox pad")
+	var special: Array = ControlsPanel.ROWS[6]
+	eq(ControlsPanel.keyboard_text(special), PackedStringArray(["Q", "RMB"]), "the special shows its key and the right mouse button")
+	eq(ControlsPanel.pad_text(special, "playstation"), PackedStringArray(["L2"]), "the special on a playstation pad")
 	# a rebound key shows as it really is
 	var s: GameSettings = GameSettings.new()
 	s.set_key_for_action("jump", KEY_F)

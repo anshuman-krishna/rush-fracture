@@ -10,7 +10,8 @@ const TWIN_ANGLE: float = 0.07
 const TWIN_DAMAGE: float = 0.65
 
 var bounces: int = 4
-var _live: int = 0
+## discs this ripper has thrown that are still in the air
+var _discs: Array = []
 
 
 func _configure() -> void:
@@ -28,15 +29,28 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.85, 0.5)
 	fire_sound = &"disc_fire"
 	fire_volume = -4.0
+	special_name = "recall"
+	special_cooldown = 4.0
 
 
 func reset_state() -> void:
 	super.reset_state()
-	_live = 0
+	_discs.clear()
+
+
+## discs still flying. a room ending removes projectiles without telling
+## anyone, so this asks the discs rather than keeping a running count.
+func live_discs() -> int:
+	var out: Array = []
+	for shot: ProjectileManager.Shot in _discs:
+		if shot.alive:
+			out.append(shot)
+	_discs = out
+	return _discs.size()
 
 
 func _tick(_delta: float, held: bool, _pressed: bool, _released: bool) -> void:
-	if not held or not _can_fire() or _live >= _max_live() - (1 if has_flag(&"twin") else 0):
+	if not held or not _can_fire() or live_discs() >= _max_live() - (1 if has_flag(&"twin") else 0):
 		return
 	var pm: ProjectileManager = Game.projectiles()
 	if not pm:
@@ -68,7 +82,29 @@ func _throw(pm: ProjectileManager, dir: Vector3, damage_scale: float) -> void:
 		"data": {"scale": damage_scale},
 	})
 	if shot:
-		_live += 1
+		_discs.append(shot)
+
+
+## pulls every disc in the air straight back, cutting harder on the way.
+func _special() -> bool:
+	var home: Vector3 = _aim_origin()
+	var any: bool = false
+	live_discs()
+	for shot: ProjectileManager.Shot in _discs:
+		var to: Vector3 = home - shot.position
+		var dist: float = to.length()
+		if dist < 1.0:
+			continue
+		var speed: float = SPEED * 1.3
+		shot.velocity = to / dist * speed
+		shot.life = dist / speed
+		shot.bounces = 0
+		shot.hit_cooldowns.clear()
+		shot.data["scale"] = float(shot.data.get("scale", 1.0)) * 1.3
+		any = true
+	if any:
+		Game.sfx(&"disc_fire", -8.0, 0.1)
+	return any
 
 
 ## returns false so the disc keeps flying through the body it just cut.
@@ -82,14 +118,14 @@ func _on_hit(shot: ProjectileManager.Shot, collider: Object, pos: Vector3, norma
 	return false
 
 
-func _on_expire(_shot: ProjectileManager.Shot, at: Vector3) -> void:
-	_live = maxi(0, _live - 1)
+func _on_expire(shot: ProjectileManager.Shot, at: Vector3) -> void:
+	_discs.erase(shot)
 	Vfx.sparks(at, Vector3.UP, tracer_color, 5.0, 120.0)
 
 
 func hud_state() -> Dictionary:
 	var limit: int = _max_live()
-	return {"meter": float(limit - mini(_live, limit)) / float(limit), "meter_color": tracer_color, "label": "discs", "invert": true}
+	return {"meter": float(limit - mini(live_discs(), limit)) / float(limit), "meter_color": tracer_color, "label": "discs", "invert": true}
 
 
 ## how many discs may be in the air at once: two throws' worth when they come in pairs.

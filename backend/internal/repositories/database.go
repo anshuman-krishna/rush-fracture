@@ -82,6 +82,39 @@ func Migrate(db *sql.DB) error {
 		CREATE INDEX IF NOT EXISTS idx_runs_user ON runs(user_id);
 		CREATE INDEX IF NOT EXISTS idx_room_events_run ON room_events(run_id, created_at);
 	`)
+	if err != nil {
+		return err
+	}
+	// added after the first release: older files get the column here
+	if err := addColumn(db, "runs", "mode", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	_, err = db.Exec(`CREATE INDEX IF NOT EXISTS idx_runs_board ON runs(status, mode, score DESC)`)
+	return err
+}
+
+// adds a column unless the table already has it.
+func addColumn(db *sql.DB, table, column, definition string) error {
+	rows, err := db.Query("SELECT name FROM pragma_table_info(?)", table)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	// table, column and definition are constants from this package, never input
+	_, err = db.Exec("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition)
 	return err
 }
 

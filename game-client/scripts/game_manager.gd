@@ -65,6 +65,8 @@ var awaiting_mutation: bool = false
 var awaiting_transition: bool = false
 var awaiting_path: bool = false
 var awaiting_shop: bool = false
+## the shop panel is showing the bargain room's pacts, not the altar
+var _bargain: bool = false
 
 var _profile: PlayerProfile
 var _settings: GameSettings
@@ -710,6 +712,8 @@ func _rewards_for(room: RunData.RoomData) -> Array[StringName]:
 			q.append(&"essence")
 		RoomDefinitions.REWARD_SHOP:
 			q.append(&"shop")
+		RoomDefinitions.REWARD_EVENT:
+			q.append(&"event")
 		RoomDefinitions.REWARD_BOSS:
 			q.append(&"boss_heal")
 			q.append(&"rare")
@@ -760,6 +764,8 @@ func _next_reward() -> void:
 			_next_reward()
 		&"shop":
 			_open_shop()
+		&"event":
+			_open_bargain()
 		_:
 			_next_reward()
 
@@ -886,6 +892,7 @@ func _rpc_report_speed_bonus(total: float) -> void:
 # --- shop ------------------------------------------------------------------------
 
 func _open_shop() -> void:
+	_bargain = false
 	_shop_items.clear()
 	_shop_items.append({"kind": "heal", "name": "mend", "description": "restore 35% of your health", "cost": 25, "sold": false})
 	_shop_items.append({"kind": "graft", "name": "graft", "description": "+15 max health for this run", "cost": 40, "sold": false})
@@ -899,8 +906,79 @@ func _open_shop() -> void:
 	shop_ui.show_shop(_shop_items, run_manager.data.essence)
 
 
+# --- the bargain (event room) ---------------------------------------------------
+
+const PACT_BLOOD_HEALTH: int = 15
+const PACT_HOLLOW_RATIO: float = 0.3
+const PACT_TITHE_ESSENCE: int = 45
+
+
+## the pacts this player can be offered right now. each one names its price;
+## one taken, the room is done. a pact whose reward has nothing left to offer
+## is not shown at all.
+func bargain_pacts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rares: bool = not UpgradeDefinitions.pick_choices(3, upgrade_manager.owned, _loadout_ids(), true).is_empty()
+	var mutations: bool = not MutationDefinitions.pick_choices(2, mutation_manager.owned_types()).is_empty()
+	var essence: int = run_manager.data.essence if run_manager.data else 0
+	if rares:
+		out.append({"kind": "blood", "name": "blood price", "cost": 0,
+			"description": "lose %d max health for the rest of the run. choose a rare upgrade." % PACT_BLOOD_HEALTH,
+			"price_text": "%d max hp" % PACT_BLOOD_HEALTH, "can_afford": player.max_health > PACT_BLOOD_HEALTH + 25, "sold": false})
+	if mutations:
+		var cost: int = maxi(1, int(player.health * PACT_HOLLOW_RATIO))
+		out.append({"kind": "hollow", "name": "hollow offer", "cost": 0,
+			"description": "give up %d%% of the health you have now. take a mutation." % int(PACT_HOLLOW_RATIO * 100.0),
+			"price_text": "%d hp" % cost, "can_afford": player.health > 20, "sold": false, "health": cost})
+	if rares:
+		out.append({"kind": "tithe", "name": "tithe of shards", "cost": PACT_TITHE_ESSENCE,
+			"description": "pay essence instead of flesh. choose a rare upgrade.",
+			"can_afford": essence >= PACT_TITHE_ESSENCE, "sold": false})
+	return out
+
+
+func _open_bargain() -> void:
+	_shop_items = bargain_pacts()
+	if _shop_items.is_empty():
+		room_announce.show_text("nothing here wants to deal", Color(0.85, 0.45, 1.0))
+		_next_reward()
+		return
+	_bargain = true
+	awaiting_shop = true
+	shop_ui.show_shop(_shop_items, run_manager.data.essence, true)
+
+
+func _take_pact(item: Dictionary) -> void:
+	if not bool(item.get("can_afford", false)):
+		Game.sfx(&"ui_deny", -8.0)
+		return
+	match String(item.kind):
+		"blood":
+			player.stats.stack_add(&"max_health", &"pact:blood", -float(PACT_BLOOD_HEALTH))
+			_reward_queue.push_front(&"rare")
+		"hollow":
+			player.pay_health(int(item.get("health", 1)))
+			_reward_queue.push_front(&"mutation")
+		"tithe":
+			if run_manager.data.essence < int(item.cost):
+				Game.sfx(&"ui_deny", -8.0)
+				return
+			run_manager.add_essence(-int(item.cost))
+			_reward_queue.push_front(&"rare")
+		_:
+			return
+	Game.sfx(&"upgrade_pick", -5.0)
+	room_announce.show_text("the pact is made: %s" % item.name, Color(0.85, 0.45, 1.0))
+	# one pact per bargain: the screen closes and the reward follows
+	shop_ui.hide_panel()
+	_on_shop_closed()
+
+
 func _on_shop_buy(index: int) -> void:
 	if not awaiting_shop or index < 0 or index >= _shop_items.size():
+		return
+	if _bargain:
+		_take_pact(_shop_items[index])
 		return
 	var item: Dictionary = _shop_items[index]
 	var data: RunData = run_manager.data
@@ -940,6 +1018,7 @@ func _on_shop_closed() -> void:
 	if not awaiting_shop:
 		return
 	awaiting_shop = false
+	_bargain = false
 	_next_reward()
 
 
@@ -1247,7 +1326,15 @@ func _show_summary(data: RunData, combo_best: int, pvp_won: bool) -> void:
 	extras["achievements"] = earned
 	extras["ascension_unlocked"] = _profile.ascension_unlocked if _profile.ascension_unlocked > was_unlocked else -1
 	data.metadata["shards_earned"] = total_shards
+	# the online board, only if the player set one up. a duel is not a run
+	var settings: GameSettings = GameSettings.load_settings()
+	var online: bool = not pvp_won and LeaderboardClient.is_configured(settings) and not data.metadata.get("duel", false)
+	extras["online"] = online
+	extras["score"] = LeaderboardClient.score(data, combo_best)
 	summary_ui.show_summary(data, extras)
+	if online:
+		var weapon: BaseWeapon = weapon_manager.get_active_weapon() if is_instance_valid(weapon_manager) else null
+		LeaderboardClient.shared(get_tree()).submit(settings, data, combo_best, String(weapon.weapon_id) if weapon else "")
 
 
 ## the round's name after the mode name, for a boss rush played more than once round.

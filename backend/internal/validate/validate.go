@@ -18,7 +18,21 @@ const (
 	MaxDuration  = 86400 // seconds, 24h
 	MaxCombo     = 100_000
 	MaxRoomIndex = 10_000
+	MaxBoardRows = 100
 )
+
+// Slug allows an empty value, or lowercase letters, digits and underscores.
+func Slug(field, val string, maxLen int) error {
+	if len(val) > maxLen {
+		return fmt.Errorf("%s exceeds max length of %d", field, maxLen)
+	}
+	for _, c := range val {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_') {
+			return fmt.Errorf("%s may only hold lowercase letters, digits and underscores", field)
+		}
+	}
+	return nil
+}
 
 func NonEmpty(field, val string, maxLen int) error {
 	if val == "" {

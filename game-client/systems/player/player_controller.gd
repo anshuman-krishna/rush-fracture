@@ -12,6 +12,8 @@ signal damaged(amount: int, info: DamageInfo)
 signal died
 signal healed(amount: int)
 signal dashed
+## a speed strip pushed this player
+signal boosted
 signal jumped
 signal landed(fall_speed: float)
 signal slide_started
@@ -70,7 +72,12 @@ var sync_position: Vector3 = Vector3.ZERO
 var sync_rotation_y: float = 0.0
 var sync_head_rotation_x: float = 0.0
 var sync_velocity: Vector3 = Vector3.ZERO
+## bit 0 sliding, bit 1 dashing, bits 2-4 how many brood familiars orbit
 var sync_flags: int = 0
+## brood familiars this player has, set by their own upgrades
+var familiar_count: int = 0
+var _puppet_familiars: Array[MeshInstance3D] = []
+var _puppet_phase: float = 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _dash_timer: float = 0.0
@@ -88,6 +95,8 @@ var _slam_start_y: float = 0.0
 var _step_distance: float = 0.0
 var _base_mask: int = Layers.WORLD | Layers.ENEMY
 var _launch_lock: float = 0.0
+## a speed strip's push: while above zero, running speed bleeds off slowly
+var _boost_hold: float = 0.0
 var _body: Node3D
 
 @onready var head: Node3D = $Head
@@ -236,6 +245,7 @@ func reset_for_run(spawn_position: Vector3) -> void:
 	_dash_recharge = 0.0
 	_air_jumps_used = 0
 	_launch_lock = 0.0
+	_boost_hold = 0.0
 	controls_locked = false
 	collision_mask = _base_mask
 	health = max_health
@@ -317,6 +327,7 @@ func _physics_process(delta: float) -> void:
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
 	_slide_cooldown = maxf(0.0, _slide_cooldown - delta)
 	_launch_lock = maxf(0.0, _launch_lock - delta)
+	_boost_hold = maxf(0.0, _boost_hold - delta)
 	_recharge_dash(delta)
 
 	if global_position.y < VOID_Y:
@@ -398,9 +409,41 @@ func _puppet_process(delta: float) -> void:
 	velocity = sync_velocity
 	if head:
 		head.rotation.x = lerp_angle(head.rotation.x, sync_head_rotation_x, clampf(INTERP_SPEED * delta, 0.0, 1.0))
+	_draw_familiars((sync_flags >> 2) & 7, delta)
 	if _body:
 		var sliding: bool = (sync_flags & 1) != 0
 		_body.scale.y = lerpf(_body.scale.y, 0.6 if sliding else 1.0, clampf(12.0 * delta, 0.0, 1.0))
+
+
+## another player's brood familiars, drawn here the way their owner sees them.
+func _draw_familiars(count: int, delta: float) -> void:
+	while _puppet_familiars.size() < count:
+		var f: MeshInstance3D = MeshInstance3D.new()
+		var ball: SphereMesh = SphereMesh.new()
+		ball.radius = 0.07
+		ball.height = 0.14
+		ball.radial_segments = 10
+		ball.rings = 5
+		f.mesh = ball
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = UpgradeManager.FAMILIAR_COLOR
+		f.material_override = mat
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.top_level = true
+		add_child(f)
+		_puppet_familiars.append(f)
+	while _puppet_familiars.size() > count:
+		var gone: MeshInstance3D = _puppet_familiars.pop_back()
+		if is_instance_valid(gone):
+			gone.queue_free()
+	if count == 0:
+		return
+	_puppet_phase += delta * 2.2
+	for i: int in count:
+		var a: float = _puppet_phase + TAU * float(i) / float(count)
+		_puppet_familiars[i].global_position = global_position + Vector3(cos(a), 1.7 + sin(_puppet_phase * 1.7 + float(i)) * 0.1, sin(a))
+		_puppet_familiars[i].visible = not is_dead
 
 
 func _write_sync() -> void:
@@ -409,7 +452,7 @@ func _write_sync() -> void:
 	sync_velocity = velocity
 	if head:
 		sync_head_rotation_x = head.rotation.x
-	sync_flags = (1 if is_sliding else 0) | (2 if is_dashing else 0)
+	sync_flags = (1 if is_sliding else 0) | (2 if is_dashing else 0) | (mini(familiar_count, 7) << 2)
 
 
 func _apply_gravity(delta: float, on_floor: bool) -> void:
@@ -434,8 +477,9 @@ func _move_ground(delta: float, wish: Vector3) -> void:
 		var target: Vector3 = wish.normalized() * cap * minf(wish.length(), 1.0)
 		var rate: float = stats.value(&"acceleration")
 		if speed > cap + 0.5:
-			# over speed: bleed toward run speed at friction rate, still steerable
-			rate = stats.value(&"friction")
+			# over speed: bleed toward run speed at friction rate, still steerable.
+			# just off a speed strip it bleeds far slower
+			rate = stats.value(&"friction") * (0.15 if _boost_hold > 0.0 else 1.0)
 			target = wish.normalized() * cap
 		hvel = hvel.move_toward(target, rate * delta)
 	else:
@@ -677,6 +721,24 @@ func launch(new_velocity: Vector3, lock: float = 0.0) -> void:
 	_coyote = 0.0
 
 
+## a speed strip: at least `speed` along `dir`, kept for `hold` seconds so
+## it carries into a jump or a slide. sideways speed is left alone.
+func boost(dir: Vector3, speed: float, hold: float = 0.6) -> void:
+	var d: Vector3 = Vector3(dir.x, 0, dir.z)
+	if d.length() < 0.01:
+		return
+	d = d.normalized()
+	var hvel: Vector3 = Vector3(velocity.x, 0, velocity.z)
+	var along: float = hvel.dot(d)
+	if along < speed:
+		hvel += d * (speed - along)
+	velocity.x = hvel.x
+	velocity.z = hvel.z
+	_boost_hold = maxf(_boost_hold, hold)
+	_landing_grace = maxf(_landing_grace, BHOP_GRACE)
+	boosted.emit()
+
+
 func apply_impulse(impulse: Vector3) -> void:
 	velocity += impulse
 
@@ -688,18 +750,31 @@ func take_damage(amount: int, info: DamageInfo = null) -> void:
 		# the caller (an enemy on the host, a hazard on another peer) does not
 		# own this player; mutating health here would be overwritten by the
 		# next sync from the real owner, so send it there.
-		_rpc_request_damage.rpc_id(get_multiplayer_authority(), amount)
+		# the enemy that struck goes by name: enemies carry the same names on
+		# every peer, so the owner can answer it (spined hide, the hit arc)
+		var attacker: String = ""
+		if info and is_instance_valid(info.source) and (info.source as Node).is_in_group("enemies"):
+			attacker = String((info.source as Node).name)
+		_rpc_request_damage.rpc_id(get_multiplayer_authority(), amount, attacker)
 		return
 	_apply_damage_local(amount, info)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_damage(amount: int) -> void:
+func _rpc_request_damage(amount: int, attacker: String = "") -> void:
 	# enemies and the room live on the host, so only the host has any business
 	# sending this. every other peer hurts its own player directly.
 	if not _is_local_authority() or multiplayer.get_remote_sender_id() != 1:
 		return
-	_apply_damage_local(clampi(amount, 0, 500), null)
+	var info: DamageInfo = null
+	var rooms: RoomController = Game.rooms()
+	if not attacker.is_empty() and rooms and is_instance_valid(rooms.enemy_root):
+		var source: Node = rooms.enemy_root.get_node_or_null(NodePath(attacker.validate_node_name()))
+		if source and source.is_in_group("enemies"):
+			info = DamageInfo.make(clampi(amount, 0, 500), DamageInfo.KIND_MELEE, source)
+			if source is Node3D:
+				info.position = (source as Node3D).global_position
+	_apply_damage_local(clampi(amount, 0, 500), info)
 
 
 func _apply_damage_local(amount: int, info: DamageInfo) -> void:
@@ -740,6 +815,15 @@ func _apply_damage_local(amount: int, info: DamageInfo) -> void:
 		collision_mask = _base_mask
 		_end_slide(true)
 		died.emit()
+
+
+## a price paid in health (the bargain room). never kills: stops at 1.
+func pay_health(amount: int) -> int:
+	if is_dead or amount <= 0:
+		return 0
+	var before: int = health
+	health = maxi(1, health - amount)
+	return before - health
 
 
 func heal(amount: int) -> int:

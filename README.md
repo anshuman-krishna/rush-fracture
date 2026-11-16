@@ -1,7 +1,7 @@
 ## rush-fracture
 **break speed. survive chaos.**
 
-a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend for stats exists but is optional and not yet called by the game.
+a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend keeps an optional online leaderboard; the game only talks to it if you give it a server address.
 
 ---
 
@@ -10,13 +10,14 @@ a fast first-person roguelike built in godot 4.6. you fight through a living hiv
 playable end to end, solo and multiplayer:
 
 - 10 run modes, 4 difficulty levels and 10 ascension tiers, co-op and two versus modes
-- 8 weapons, 14 enemy types with 5 elite variants, 7 bosses
+- 8 weapons, each with a special move of its own; 14 enemy types with 5 elite variants, 7 bosses
 - 105 upgrades, 12 mutations, 9 fracture events
-- 6 biomes with their own look, enemy strain and music key; 19 arena layouts with decks, ramps, jump pads, cover and hazards
+- 6 biomes with their own look, enemy strain and music key; 19 arena layouts with decks, ramps, jump pads, speed strips, cover and hazards
 - 9 room conditions and 7 kinds of field that change the fight for you and the enemy alike
 - persistent progression: shards, 12 meta upgrades, weapon and perk unlocks, 7 skins, 12 achievements
 - keyboard and mouse or a controller (xbox, playstation and nintendo button names, two layouts, optional aim assist)
 - every sound and the soundtrack are generated at runtime; the game ships no audio files
+- an optional online leaderboard, per mode, against the backend in this repository
 
 it has been played heavily by an automated bot (see "testing"), not yet by a group of real players. treat the balance as a first pass. see "known limitations" before calling it launch-ready.
 
@@ -65,31 +66,32 @@ between rooms you usually choose where to go next: a harder room with a better r
 ## movement and combat
 
 - dash with charges, slide, air control, and a ground slam when you press slide in the air
-- jump pads and raised decks give every arena a vertical route
+- jump pads and raised decks give every arena a vertical route; speed strips on the floor throw you forward, and the speed carries into a jump or a slide
 - weak points: hits to an enemy's exposed spot do extra damage
 - kills in quick succession build a combo that makes you faster and stronger until it drops
 - attacks are telegraphed on the floor before they land, so danger is readable at speed
 
 ### weapons
 
-you carry three. three are free, five are unlocked with shards.
+you carry three. three are free, five are unlocked with shards. each has a **special** on right click (or Q, or the left trigger): one move of its own on a short cooldown, shown under the weapon's name on the hud. a special with nothing to act on, such as recall with no discs in the air, does not use up the cooldown.
 
-| weapon | role |
-|--------|------|
-| grafted carbine | accurate hitscan rifle |
-| sporecaster | close range spread |
-| stinger | continuous beam with heat |
-| needle hive | embeds needles that burst |
-| bile mortar | arcing explosive |
-| marrow lance | charged piercing shot |
-| synapse coil | lightning that chains between enemies |
-| ripper | bouncing saw disc |
+| weapon | role | special |
+|--------|------|---------|
+| grafted carbine | accurate hitscan rifle | focus burst: four dead-straight rounds at once |
+| sporecaster | close range spread | slug: every pellet in one round, no falloff, through three bodies |
+| stinger | continuous beam with heat | vent: dumps the heat as a blast in front; the hotter, the harder. also the way out of an overheat |
+| needle hive | embeds needles that burst | burst quills: sets off every needle now |
+| bile mortar | arcing explosive | detonate: bursts the spores still in the air |
+| marrow lance | charged piercing shot | snap shot: a nearly full lance with no charge-up |
+| synapse coil | lightning that chains between enemies | overload: empties the battery into everything in sight |
+| ripper | bouncing saw disc | recall: every disc flies back, cutting harder on the way |
 
 ### build
 
 - **upgrades** (105): common, rare, epic and cursed. some are plain stats, some change how a weapon works (every weapon has at least three of its own), some trigger on hits, kills, dashes, slams or when you take damage, and a few play off the fields on the floor. cursed ones are strong and cost you something. each run comes with three rerolls of the cards on offer, and the codex tab under progression lists everything that can turn up.
 - **mutations** (12): run-long rule changes with a real downside, such as glass cannon, blood pact, hollow bones or predator.
 - **the tithe altar**: a shop room where essence dropped by enemies buys healing, max health and upgrades.
+- **the bargain**: a room with no fighting where something offers pacts, and each one costs: max health for a rare upgrade, a third of your current health for a mutation, or essence for a rare upgrade. take one or walk away.
 
 ---
 
@@ -142,7 +144,7 @@ the full roster three times round is 21 fights. the completion bonus is paid by 
 
 ### rooms and events
 
-room types: combat, swarm, elite, elite chamber, gauntlet, hazard, sanctuary, tithe altar and boss.
+room types: combat, swarm, elite, elite chamber, gauntlet, hazard, sanctuary, tithe altar, the bargain and boss. the stop before each boss offers a choice of three: the sanctuary (rest), the altar (spend) or the bargain (pay in blood).
 
 **biomes.** each act draws one of two: the hatchery or the bloom, marrow works or the drowned vault, the fracture or ashfall. each has its own palette, fog, enemy strain and music key.
 
@@ -167,7 +169,7 @@ graph LR
     Host -->|health, deaths, effects| ClientA
 ```
 
-ENet, listen server, join by room code (with an address field for another machine on the network). a host and up to four others.
+ENet, listen server, join by room code (with an address field for another machine on the network). a host and up to four others. sessions of two, three and four players have been played through by bots on one machine.
 
 - **co-op**: one shared run. enemies scale with the number of players, each player picks their own upgrades, and the run only ends when everyone is down in the same room.
 - **race**: a short four-room gauntlet scored on kills, damage and rooms, ending in a duel in the last arena.
@@ -210,9 +212,10 @@ there is no game icon, custom font or marketing art yet.
 | fire | left click | RT / R2 |
 | jump | space | A / cross |
 | dash | shift | B / circle |
-| slide, or slam in the air | ctrl or C | click the right stick, or LT / L2 |
+| slide, or slam in the air | ctrl or C | click the right stick, or LB / L1 |
+| weapon special | right click or Q | LT / L2 |
 | weapons | 1 / 2 / 3 | d-pad left / up / right |
-| next, previous weapon | mouse wheel | RB, LB / R1, L1 |
+| next, previous weapon | mouse wheel | RB, d-pad down / R1, d-pad down |
 | pick a card | 1 / 2 / 3 or click | d-pad or left stick, then A / cross |
 | deal the upgrade cards again (three per run) | R | Y / triangle |
 | continue to the next room | space | A / cross |
@@ -238,7 +241,7 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 2. run the project (the main scene is `scenes/main_menu.tscn`)
 3. multiplayer: one player hosts and shares the room code, the others join with it
 
-export presets are included for windows and macos. the `tests/` folder is excluded from exports.
+export presets are included for windows, linux and macos. the `tests/` folder is excluded from exports. with godot's export templates installed, a build is one command, for example `godot --headless --path game-client --export-release "Windows" ../build/rush-fracture.exe`.
 
 ### rebuilding the models
 
@@ -261,6 +264,7 @@ everything runs headless from the command line. `--path game-client` is assumed 
 | unit tests | `godot --headless -s res://tests/run_unit.gd` |
 | bot playtest | `godot --headless --fixed-fps 60 -s res://tests/run_smoke.gd -- --mode=sprint --runs=3` |
 | two-player session | one copy with `-s res://tests/run_net.gd -- --role=host`, one with `--role=join` |
+| three or four players | the same, with `--players=3` (or 4) on the host and that many joining copies |
 | two-player session through the menu | `-s res://tests/run_lobby.gd -- --role=host`, then `--role=join --code=<the code it prints>` |
 | controller session | `godot --headless --fixed-fps 60 -s res://tests/run_pad.gd -- --style=playstation` |
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
@@ -276,7 +280,9 @@ point `APPDATA` (or the platform equivalent) at a scratch directory when running
 
 ## backend (optional)
 
-a stateless go service with a SQLite file. the game does not call it yet; it is ready for server-side stats or leaderboards.
+a stateless go service with a SQLite file. it keeps run results and serves the leaderboard.
+
+**the game and the board.** nothing is sent anywhere by default. under settings, online leaderboard, a player can enter a server address, the server's key and a name; from then on each finished run is sent (two requests: start, end) and the **leaderboard** tab under progression shows the best run of each player, per mode. a boss rush with a hand-picked lineup has its own board, apart from the full roster. the score is worked out by the game from rooms, kills, bosses, best combo, a bonus for a finished run that grows the faster it was, ascension and the difficulty dial. the server checks that every number is within sane bounds, but it cannot tell a real score from a forged one: treat it as a board among friends, not a ranked ladder.
 
 ```bash
 cd backend
@@ -299,6 +305,7 @@ this builds the two-stage `Dockerfile` (CGO enabled for the sqlite driver), serv
 | POST | /api/runs/{id}/upgrade | log an upgrade choice |
 | GET | /api/runs/{id}/events | a run's event log |
 | GET | /api/stats/{userId} | aggregate stats for a user |
+| GET | /api/leaderboard?mode=sprint&limit=20 | best finished run of each player in a mode (every mode when none is given), best first |
 | GET | /ws | websocket hub (not used by anything yet) |
 
 every route except `/health` requires an `X-API-Key` header when `API_KEY` is set, is rate limited per address and has a body size cap. that is a gate, not per-user authentication.
@@ -317,11 +324,11 @@ rush-fracture/
       player/          movement, camera, input, aim assist
       combat/          weapons, projectiles, damage, combo, game feel
       enemy/           base classes, 14 enemy types, 7 bosses
-      rooms/           arena builder, layouts, biomes, conditions, fields, waves, hazards, pickups
+      rooms/           arena builder, layouts, biomes, conditions, fields, speed strips, waves, hazards, pickups
       run/             run structure, modes, difficulty
       upgrades/ mutations/ fracture/
       progression/     profile, shards, unlocks, achievements
-      network/ modes/  sessions, spawning, versus rules
+      network/ modes/  sessions, spawning, versus rules, the leaderboard client
       audio/           effect and music synthesis
       ui/              hud, menus, cards, icons
     tests/             bot, unit tests, network and audio checks
@@ -349,8 +356,9 @@ a few rules the code follows:
 - multiplayer across the internet needs manual port forwarding; no relay, matchmaking or host migration
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - no localisation, no colour-blind modes
-- no linux export preset; windows and macos builds are unsigned
-- the backend is not connected to the game
+- windows and macos builds are unsigned; the windows and linux exports have been built and the windows one started, the macos one has not been tried
+- leaderboard scores are reported by the game and cannot be verified by the server
+- in a duel the host's own hits land a round trip sooner than a client's
 
 ---
 

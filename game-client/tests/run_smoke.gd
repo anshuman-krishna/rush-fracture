@@ -82,6 +82,11 @@ func _initialize() -> void:
 
 func _on_finished(passed: bool, _reason: String) -> void:
 	Engine.time_scale = 1.0
+	# a score still being sent to an online board: give it a few real seconds
+	var board: Node = root.get_node_or_null(LeaderboardClient.NODE_NAME)
+	var until: int = Time.get_ticks_msec() + 10000
+	while board and int(board.get("pending")) > 0 and Time.get_ticks_msec() < until:
+		await process_frame
 	quit(0 if passed else 1)
 
 

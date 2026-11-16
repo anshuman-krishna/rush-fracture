@@ -4,8 +4,14 @@ extends Node3D
 # shared behaviour for every weapon: the viewmodel and its motion, aim rays,
 # hit resolution, cooldown, recoil and sound. a concrete weapon sets its
 # numbers in _configure() and implements _tick() to decide when to fire.
+#
+# every weapon also has a special (right mouse, Q, or the left trigger): one
+# move of its own on a cooldown. a weapon names it in _configure() and does it
+# in _special(), which returns false when there was nothing to do, so a press
+# with nothing to act on costs no cooldown.
 
 signal fired
+signal special_used
 
 const VIEW_REST: Vector3 = Vector3(0.2, -0.19, -0.42)
 const VIEW_SCALE: float = 0.42
@@ -30,6 +36,9 @@ var view_kick: float = 0.035
 var tracer_color: Color = Color(1.0, 0.7, 0.2)
 var fire_sound: StringName = &"pulse_fire"
 var fire_volume: float = -6.0
+## the special: its name on the hud and seconds between uses
+var special_name: String = ""
+var special_cooldown: float = 0.0
 
 var owner_player: CharacterBody3D
 var camera: Camera3D
@@ -40,6 +49,7 @@ var is_active: bool = false
 var skin_id: StringName = &"default"
 
 var _cooldown: float = 0.0
+var _special_left: float = 0.0
 var _equip_timer: float = 0.0
 var _kick: float = 0.0
 var _bob_phase: float = 0.0
@@ -77,9 +87,46 @@ func hud_state() -> Dictionary:
 	return {}
 
 
+## override: the weapon's special. return false when nothing happened.
+func _special() -> bool:
+	return false
+
+
 ## override: reset per-run state (heat, charge, stacks).
 func reset_state() -> void:
 	_cooldown = 0.0
+	_special_left = 0.0
+
+
+func has_special() -> bool:
+	return special_cooldown > 0.0 and not special_name.is_empty()
+
+
+## 0..1, 1 when the special is ready.
+func special_ratio() -> float:
+	if not has_special():
+		return 0.0
+	return 1.0 - clampf(_special_left / _special_time(), 0.0, 1.0)
+
+
+func special_ready() -> bool:
+	return has_special() and _special_left <= 0.0
+
+
+## uses the special if it is ready and the weapon is up. true when it went off.
+func try_special() -> bool:
+	if not special_ready() or not is_ready():
+		return false
+	if not _special():
+		return false
+	_special_left = _special_time()
+	special_used.emit()
+	return true
+
+
+## the cooldown after upgrades: fire rate shortens it a little, never below half.
+func _special_time() -> float:
+	return special_cooldown / clampf(sqrt(maxf(0.1, _stat(&"fire_rate"))), 1.0, 2.0)
 
 
 func setup(player: CharacterBody3D, cam: Camera3D) -> void:
@@ -135,6 +182,7 @@ func is_ready() -> bool:
 
 func tick(delta: float, held: bool, pressed: bool, released: bool) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_special_left = maxf(0.0, _special_left - delta)
 	if _equip_timer > 0.0:
 		_equip_timer = maxf(0.0, _equip_timer - delta)
 		_animate_view(delta)
@@ -146,6 +194,7 @@ func tick(delta: float, held: bool, pressed: bool, released: bool) -> void:
 
 func tick_holstered(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_special_left = maxf(0.0, _special_left - delta)
 	_tick_holstered(delta)
 
 
