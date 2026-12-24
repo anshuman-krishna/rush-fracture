@@ -79,6 +79,13 @@ var panel_think: float = 0.0
 var force_layout: String = ""
 ## never press "continue" between rooms (to test the auto-continue setting)
 var no_continue: bool = false
+## print a running checksum of the whole fight after every room. the same code
+## on the same seed prints the same lines, so a change that was meant to alter
+## nothing can be shown to have altered nothing.
+var trace: bool = false
+var _checksum: int = 0
+var _room_clock: float = 0.0
+var _traced_rooms: int = 0
 var _panel_seen: float = 0.0
 var _panel_which: String = ""
 var _granted: bool = false
@@ -177,6 +184,8 @@ func _physics_process(delta: float) -> void:
 	_in_duel = gm.get("_pvp_active") == true
 	_drive_combat(delta, player)
 	_track_progress(delta, gm)
+	if trace and gm.run_manager.data:
+		_trace(delta, player, gm.run_manager.data)
 
 	if god_mode and not player.is_dead:
 		player.health = player.max_health
@@ -187,6 +196,21 @@ func _physics_process(delta: float) -> void:
 		gm.run_manager.fail_run()
 		if Game.is_online():
 			gm._rpc_fail_run.rpc()
+
+
+func _trace(delta: float, player: CharacterBody3D, data: RunData) -> void:
+	var state: Array = [_checksum, player.global_position, player.velocity, player.health, data.essence, data.total_enemies_killed]
+	for e: Node in get_tree().get_nodes_in_group("enemies"):
+		state.append_array([String(e.name), (e as Node3D).global_position, e.health.current_health])
+	_checksum = hash(state)
+	_room_clock += delta
+	if data.rooms_cleared == _traced_rooms:
+		return
+	_traced_rooms = data.rooms_cleared
+	var room: RunData.RoomData = data.room_sequence[data.rooms_cleared - 1]
+	print("[bot] trace %d %s cleared in %.2fs kills %d hp %d essence %d sum %08x" % [
+		data.rooms_cleared, room.title(), _room_clock, room.enemies_killed, player.health, data.essence, _checksum])
+	_room_clock = 0.0
 
 
 func _bind(player: CharacterBody3D) -> void:
@@ -266,6 +290,7 @@ func _handle_summary(main: Node, gm: Node) -> bool:
 	# restart through the summary's own button so that path is exercised too
 	_stall_time = 0.0
 	_last_room_index = -1
+	_traced_rooms = 0
 	_granted = false
 	var btn: Variant = summary.get("restart_button")
 	if btn is BaseButton:

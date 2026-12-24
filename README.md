@@ -290,6 +290,8 @@ everything runs headless from the command line. `--path game-client` is assumed 
 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
 
+with `--trace` every dice roll comes from `--seed`, and the bot prints a checksum of the fight after each room. two runs of the same code print the same lines, which is how to show that moving code about changed nothing (start both from an empty save: unlocks change the fight).
+
 the controller session needs no controller: it feeds the game the events a pad would send and checks that the player moved, turned, jumped, dashed, paused, picked a card and went on to the next room, and that aim assist turns the view toward an enemy.
 
 point `APPDATA` (or the platform equivalent) at a scratch directory when running these so they never touch a real save.

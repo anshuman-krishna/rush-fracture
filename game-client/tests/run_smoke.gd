@@ -25,6 +25,8 @@ extends SceneTree
 #   --verbose         log every reward pick
 #   --perf            print frame times per room (run in a window, without
 #                     --headless or --fixed-fps, for the numbers to mean anything)
+#   --trace           fix every dice roll to --seed and print a checksum after each
+#                     room. compare two of these before and after moving code about.
 #
 # exits 0 when every requested run reached a summary screen, 1 otherwise.
 # point APPDATA at a scratch directory when running this so it never touches
@@ -71,11 +73,14 @@ func _initialize() -> void:
 	_driver.force_condition = String(opts.get("condition", ""))
 	_driver.force_layout = String(opts.get("layout", ""))
 	_driver.no_continue = opts.has("no-continue")
+	_driver.trace = opts.has("trace")
 	_driver.finished.connect(_on_finished)
 	root.add_child(_driver)
 
 	print("[bot] start runs=%d god=%s mode=%s ascension=%d seed=%d user=%s" % [
 		_driver.max_runs, _driver.god_mode, mode_node.run_mode, mode_node.ascension, mode_node.custom_seed, OS.get_user_data_dir()])
+	if _driver.trace:
+		seed(mode_node.custom_seed)
 	var err: Error = change_scene_to_file("res://scenes/main.tscn")
 	if err != OK:
 		print("[bot] FAIL: could not load main scene: %s" % error_string(err))
