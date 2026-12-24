@@ -77,7 +77,9 @@ func _run() -> void:
 			var case: RefCounted = script.new()
 			var errors_before: int = catcher.errors.size()
 			case.before_each()
-			case.call(method)
+			# a test may wait for frames
+			@warning_ignore("redundant_await")
+			await case.call(method)
 			case.after_each()
 			total_tests += 1
 			total_checks += case.checks

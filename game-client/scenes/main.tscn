@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://main"]
+[gd_scene load_steps=27 format=3 uid="uid://main"]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" path="res://systems/player/player_manager.gd" id="s_pm"]
@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://systems/ui/run_summary_ui.gd" id="s_sum"]
 [ext_resource type="Script" path="res://systems/ui/pause_menu.gd" id="s_pause"]
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="s_gm"]
+[ext_resource type="Script" path="res://systems/core/game_clock.gd" id="s_clock"]
 
 [node name="Main" type="Node3D"]
 
@@ -115,3 +116,6 @@ script = ExtResource("s_pause")
 
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("s_gm")
+
+[node name="GameClock" type="Node" parent="."]
+script = ExtResource("s_clock")

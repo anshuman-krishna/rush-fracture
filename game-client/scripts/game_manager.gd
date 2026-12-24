@@ -303,10 +303,6 @@ func _local_peer_id() -> int:
 
 # --- per-frame ------------------------------------------------------------------
 
-func _physics_process(delta: float) -> void:
-	Game.clock += delta
-
-
 func _process(delta: float) -> void:
 	_tick_quick_restart(delta)
 	if _auto_continue_in >= 0.0:

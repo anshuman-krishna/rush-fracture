@@ -28,6 +28,10 @@ func near(actual: float, expected: float, message: String = "", epsilon: float =
 	return check(absf(actual - expected) <= epsilon, "%s: expected %f, got %f" % [message, expected, actual])
 
 
+func tree() -> SceneTree:
+	return Engine.get_main_loop() as SceneTree
+
+
 ## override for per-test setup / cleanup.
 func before_each() -> void:
 	pass
