@@ -422,4 +422,4 @@ func _on_health_died(info: DamageInfo) -> void:
 	for g: GeometryInstance3D in _meshes:
 		if is_instance_valid(g):
 			tw.parallel().tween_property(g, "transparency", 1.0, 0.5)
-	tw.tween_callback(queue_free)
+	_leave_after(tw)

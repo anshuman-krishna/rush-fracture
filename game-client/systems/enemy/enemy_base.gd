@@ -692,15 +692,17 @@ func _on_health_died(info: DamageInfo) -> void:
 	for g: GeometryInstance3D in _meshes:
 		if is_instance_valid(g):
 			tw.tween_property(g, "transparency", 1.0, 0.2)
-	if _is_local_authority():
-		tw.chain().tween_callback(queue_free)
-	else:
-		# a client may have got here first, by predicting its own kill. the
-		# host keeps sending this enemy's state until it agrees, so stay around
-		# unseen for a moment to receive it.
+	_leave_after(tw)
+
+
+## gone once the tween is through. on a client the body stays a little longer,
+## unseen: the host sends its state until its own has fallen, and that one may
+## fall more slowly, since hit-stop and slow motion are everybody's own.
+func _leave_after(tw: Tween) -> void:
+	if not _is_local_authority():
 		tw.chain().tween_callback(hide)
 		tw.chain().tween_interval(1.5)
-		tw.chain().tween_callback(queue_free)
+	tw.chain().tween_callback(queue_free)
 
 
 func _volatile_burst() -> void:

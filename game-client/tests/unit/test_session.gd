@@ -14,6 +14,12 @@ class FakeLine extends RelayPeer:
 	func is_line_down() -> bool:
 		return down
 
+	func _poll() -> void:
+		pass
+
+	func _close() -> void:
+		pass
+
 
 func before_each() -> void:
 	_net = NetworkManager.new()
@@ -113,6 +119,23 @@ func test_who_everyone_waits_for() -> void:
 	await _frames()
 	check(not tree().paused and not hold.is_open(), "the summary waits for nobody")
 	hold.queue_free()
+
+
+func test_the_fallen_wait_for_the_hosts_own_to_fall() -> void:
+	_line.set("_unique_id", 7)
+	_line.set("_status", MultiplayerPeer.CONNECTION_CONNECTED)
+	tree().get_multiplayer().multiplayer_peer = _line
+	for enemy: EnemyBase in [EnemyTypes.create(&"swarmling", 1.0), BossDefs.create(&"warden")]:
+		tree().root.add_child(enemy)
+		var before: Array[Tween] = tree().get_processed_tweens()
+		enemy.health.kill()
+		for tw: Tween in tree().get_processed_tweens():
+			if not tw in before:
+				tw.custom_step(1.6)
+		check(not enemy.visible, "%s has fallen here" % enemy.display_name)
+		check(not enemy.is_queued_for_deletion(), "the host may still send where it is")
+		enemy.free()
+	tree().get_multiplayer().multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
 func test_a_player_who_is_away_is_out_of_reach() -> void:
