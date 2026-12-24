@@ -70,6 +70,10 @@ func _run() -> void:
 				names.append(m.name)
 		names.sort()
 		for method: String in names:
+			# two frames on, the time the tests before this one took no longer
+			# counts against the timers it starts
+			for i: int in 2:
+				await process_frame
 			var case: RefCounted = script.new()
 			var errors_before: int = catcher.errors.size()
 			case.before_each()

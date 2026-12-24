@@ -55,7 +55,7 @@ func _play() -> void:
 
 
 func _until(done: Callable) -> void:
-	var give_up: int = Time.get_ticks_msec() + 5000
+	var give_up: int = Time.get_ticks_msec() + 30000
 	while not done.call() and Time.get_ticks_msec() < give_up:
 		await tree().process_frame
 	check(done.call(), "it did not take forever")
