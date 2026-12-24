@@ -255,12 +255,13 @@ func TestOnlyTheSecretProvesAName(t *testing.T) {
 
 func TestClaimingManyNames(t *testing.T) {
 	s := newSite(t)
-	s.claim("name a")
-	for i := range claimsPerHour - 1 {
+	first := s.claim("name a")
+	s.claim("name b")
+	for i := range claimsPerHour - 2 {
 		// asking for one that is taken costs nothing
-		s.ask("POST", "/api/players", "", fields{"name": "name a"}).want(409, "name_taken")
-		secret := s.claim("name " + string(rune('b'+i)))
-		s.ask("PATCH", "/api/me", secret, fields{"name": "name a"}).want(409, "name_taken")
+		s.ask("POST", "/api/players", "", fields{"name": "name b"}).want(409, "name_taken")
+		s.ask("PATCH", "/api/me", first, fields{"name": "name b"}).want(409, "name_taken")
+		s.claim("name " + string(rune('c'+i)))
 	}
 	s.ask("POST", "/api/players", "", fields{"name": "another"}).want(429, "slow_down")
 	s.from = "198.51.100.9"
