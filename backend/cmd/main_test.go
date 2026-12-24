@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -32,7 +33,7 @@ func start(t *testing.T, database string) (address string, stop func() error) {
 		select {
 		case err := <-ended:
 			return err
-		case <-time.After(5 * time.Second):
+		case <-time.After(10 * time.Second):
 			t.Fatal("it did not stop")
 			return nil
 		}
@@ -74,14 +75,11 @@ func TestStartStopAndRemoveAPlayer(t *testing.T) {
 		t.Error(err)
 	}
 	// somebody in a room is told, not just cut off
-	for {
-		_, raw, err := ws.ReadMessage()
-		if err != nil {
-			t.Fatal("the host never heard that the server was stopping")
-		}
-		if strings.Contains(string(raw), `"closed"`) && strings.Contains(string(raw), `"restart"`) {
-			break
-		}
+	for err == nil {
+		_, _, err = ws.ReadMessage()
+	}
+	if closed := (*websocket.CloseError)(nil); !errors.As(err, &closed) || closed.Text != "restart" {
+		t.Errorf("the host never heard that the server was stopping: %v", err)
 	}
 	if err := askHealth(address); err == nil {
 		t.Error("it still answers")

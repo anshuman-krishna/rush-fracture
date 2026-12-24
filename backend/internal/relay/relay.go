@@ -95,9 +95,9 @@ func (r *Relay) Serve(w http.ResponseWriter, req *http.Request, from netip.Addr,
 		return true // the upgrader has answered
 	}
 	c.ws = ws
-	rm, s := r.greet(c, from)
+	rm, s, why := r.greet(c, from)
 	if s == nil {
-		c.finish()
+		c.finish(why)
 		c.write(func() {})
 		return true
 	}
@@ -112,7 +112,7 @@ func (r *Relay) Serve(w http.ResponseWriter, req *http.Request, from netip.Addr,
 		})
 		close(written)
 	}()
-	why := r.read(c, rm, s)
+	why = r.read(c, rm, s)
 	rm.mu.Lock()
 	switch {
 	case s.conn != c: // removed, or on another connection already
@@ -122,50 +122,42 @@ func (r *Relay) Serve(w http.ResponseWriter, req *http.Request, from netip.Addr,
 		rm.remove(s, why)
 	}
 	rm.mu.Unlock()
-	c.finish()
+	c.finish("")
 	<-written
 	return true
 }
 
 // reads the hello and finds the seat it asks for, or says why not.
-func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat) {
+func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat, string) {
 	c.ws.SetReadLimit(maxHello)
 	c.ws.SetReadDeadline(time.Now().Add(helloTimeout))
 	kind, raw, err := c.ws.ReadMessage()
 	if err != nil {
-		return nil, nil
+		return nil, nil, whyBadHello
 	}
 	var hello message
 	if kind != websocket.TextMessage || json.Unmarshal(raw, &hello) != nil {
 		hello.Op = ""
 	}
-	refuse := func(why, game string) (*room, *seat) {
-		c.push(textFrame(message{Op: "error", Why: why, Game: game}))
-		return nil, nil
-	}
 	switch {
 	case hello.Op != "host" && hello.Op != "join" && hello.Op != "resume":
-		return refuse(whyBadHello, "")
+		return nil, nil, whyBadHello
 	case hello.V != Version:
-		return refuse(whyVersion, "")
+		return nil, nil, whyVersion
 	case hello.Op != "resume" && !isVersion(hello.Game):
-		return refuse(whyBadHello, "")
+		return nil, nil, whyBadHello
 	case hello.Op == "host":
 		if hello.About != nil && !hello.About.valid() {
-			return refuse(whyBadHello, "")
+			return nil, nil, whyBadHello
 		}
 		if hello.Public && c.name == "" {
-			return refuse(whyNoName, "")
+			return nil, nil, whyNoName
 		}
-		rm, s, why := r.openRoom(c, hello)
-		if why != "" {
-			return refuse(why, "")
-		}
-		return rm, s
+		return r.openRoom(c, hello)
 	}
 	// a wrong code costs a guess, and so does a wrong pass
 	if r.guesses.Empty(from) {
-		return refuse(whySlowDown, "")
+		return nil, nil, whySlowDown
 	}
 	hello.Code = strings.ToUpper(strings.TrimSpace(hello.Code))
 	r.mu.Lock()
@@ -174,9 +166,9 @@ func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat) {
 	if rm == nil {
 		r.guesses.Take(from)
 		if hello.Op == "resume" {
-			return refuse(whyGone, "")
+			return nil, nil, whyGone
 		}
-		return refuse(whyNoRoom, "")
+		return nil, nil, whyNoRoom
 	}
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
@@ -192,9 +184,9 @@ func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat) {
 		s, why = rm.join(c, hello)
 	}
 	if s == nil {
-		return refuse(why, rm.game)
+		return nil, nil, why
 	}
-	return rm, s
+	return rm, s, ""
 }
 
 func (r *Relay) openRoom(c *conn, hello message) (*room, *seat, string) {
@@ -233,7 +225,7 @@ func (r *Relay) openRoom(c *conn, hello message) (*room, *seat, string) {
 
 func (rm *room) join(c *conn, hello message) (*seat, string) {
 	if hello.Game != rm.game {
-		return nil, whyVersion
+		return nil, whyVersion + " " + rm.game
 	}
 	known := false
 	if hello.Pass != "" {

@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"io"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -33,6 +34,7 @@ const (
 
 	helloTimeout = 10 * time.Second
 	writeTimeout = 10 * time.Second
+	closeTimeout = time.Second
 	// either side sends something this often, and gives the other up after
 	// hearing nothing for a few of these
 	beat     = 3 * time.Second
@@ -52,6 +54,7 @@ type conn struct {
 	queue  []frame
 	size   int // bytes in the queue, or taken from it and not sent yet
 	ending bool
+	why    string // it ends, for the close frame
 	wake   chan struct{}
 	held   *atomic.Int64 // the same for every connection, and what is kept
 }
@@ -107,11 +110,13 @@ func (c *conn) count(n int) {
 	c.held.Add(int64(n))
 }
 
-// finish closes the connection once what is queued has gone out.
-func (c *conn) finish() {
+// finish closes the connection once what is queued has gone out, and says why.
+func (c *conn) finish(why string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.ending = true
+	if !c.ending {
+		c.ending, c.why = true, why
+	}
 	c.stir()
 }
 
@@ -140,7 +145,7 @@ func (c *conn) write(onBeat func()) {
 			onBeat()
 		case <-c.wake:
 			c.mu.Lock()
-			queue, ending := c.queue, c.ending
+			queue, ending, why := c.queue, c.ending, c.why
 			c.queue = nil
 			c.mu.Unlock()
 			for i := range queue {
@@ -154,11 +159,20 @@ func (c *conn) write(onBeat func()) {
 			}
 			if ending {
 				c.ws.WriteControl(websocket.CloseMessage,
-					websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(writeTimeout))
+					websocket.FormatCloseMessage(websocket.CloseNormalClosure, why), time.Now().Add(writeTimeout))
+				c.hearOut()
 				return
 			}
 		}
 	}
+}
+
+// closing a socket while something is still coming in resets it, and a reset
+// takes away what the other side has not read yet: the reason. so wait a moment
+// for them to close first.
+func (c *conn) hearOut() {
+	c.ws.SetReadDeadline(time.Now().Add(closeTimeout))
+	io.CopyN(io.Discard, c.ws.NetConn(), maxQueue)
 }
 
 func (c *conn) send(f *frame) error {

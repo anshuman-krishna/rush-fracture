@@ -78,7 +78,8 @@ func serve(ctx context.Context, cfg config.Config, listener net.Listener) error 
 	}
 	slog.Info("stopping")
 	rl.Stop()
-	late, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	// docker waits ten seconds in all before it pulls the plug
+	late, cancel := context.WithTimeout(context.Background(), 7*time.Second)
 	defer cancel()
 	return srv.Shutdown(late)
 }

@@ -11,7 +11,11 @@
 //	{"op":"resume","v":2,"code":"K7Q2MX","pass":"...","got":118}
 //	  -> {"op":"resumed","got":97}
 //
-// or {"op":"error","why":"no_room"}, and the connection is closed.
+// or the connection is closed. whenever the server means to end one it says why,
+// as the reason in the websocket close frame: "no_room", "kicked", "restart",
+// all of them below. it is not a message of its own, because the game's engine
+// drops messages that arrive together with the close. an end without a reason
+// is a broken connection.
 //
 // after that, game packets are binary: the peer they are for (a 4-byte
 // little-endian id), the transfer mode, the channel, a 4-byte number, and the
@@ -21,8 +25,8 @@
 // nobody can pretend to be someone else.
 //
 // the server tells the host about peer_joined, peer_left, peer_away and
-// peer_back, and the players about host_away, host_back and closed. the host
-// may ask for kick, lock, unlock and about (see About).
+// peer_back, and the players about host_away and host_back. the host may ask
+// for kick, lock, unlock and about (see About).
 //
 // joined and peer_joined carry the name of the host or of the player, when
 // they proved one is theirs. a name anybody only says is theirs is not passed
@@ -67,7 +71,7 @@ type message struct {
 // why a hello is refused, or a room is over for somebody
 const (
 	whyBadHello = "bad_hello"
-	whyVersion  = "version"   // of the protocol, or not the host's version of the game
+	whyVersion  = "version"   // of the protocol. "version 1.4.0": the host plays that one, not yours
 	whyNoRoom   = "no_room"   // no such code
 	whyFull     = "full"      // the room is
 	whyStarted  = "started"   // the host let nobody else in

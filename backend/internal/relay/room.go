@@ -231,7 +231,7 @@ func (rm *room) comeBack(s *seat, c *conn, got uint32) bool {
 	if wasAway {
 		s.wait.Stop()
 	} else {
-		s.conn.finish() // they noticed the break before we did
+		s.conn.finish("") // they noticed the break before we did
 	}
 	s.conn = c
 	s.told = s.got
@@ -257,9 +257,7 @@ func (rm *room) remove(s *seat, why string) {
 	rm.held.Add(-int64(s.size))
 	s.kept, s.size = nil, 0
 	if s.conn != nil {
-		s.sent++
-		s.conn.push(textFrame(message{Op: "closed", Why: why, N: s.sent}))
-		s.conn.finish()
+		s.conn.finish(why)
 		s.conn = nil
 	}
 	if s.id == hostID {
