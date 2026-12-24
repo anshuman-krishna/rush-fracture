@@ -61,6 +61,7 @@ func enter_current_room() -> void:
 	if not room:
 		return
 	room.status = RoomDefinitions.RoomStatus.ACTIVE
+	room.entered_at = data.elapsed_time
 	room_entered.emit(room)
 
 
@@ -71,6 +72,7 @@ func on_room_enemies_cleared() -> void:
 	if not room or room.status != RoomDefinitions.RoomStatus.ACTIVE:
 		return
 	room.status = RoomDefinitions.RoomStatus.CLEARED
+	room.cleared_at = data.elapsed_time
 	data.rooms_cleared += 1
 	if room.is_boss():
 		data.bosses_defeated += 1

@@ -251,6 +251,7 @@ func test_settings_roundtrip_and_clamping() -> void:
 
 
 func test_a_broken_save_falls_back_to_its_backup() -> void:
+	expected_errors = ["parse error at user://unit_test_"]
 	var p: PlayerProfile = PlayerProfile.new()
 	p.fracture_shards = 321
 	p.save()

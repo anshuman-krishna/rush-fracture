@@ -8,7 +8,9 @@ signal menu_requested
 
 var restart_button: Button
 var menu_button: Button
-var _online: Label
+## the run on the server's board, and the line about it. null: no server
+var _report: RunReporter.Report
+var _report_line: Label
 
 
 func _ready() -> void:
@@ -20,7 +22,7 @@ func _ready() -> void:
 
 ## extras: shards_earned, shard_breakdown, achievements, best_combo,
 ## prev_best_kills, prev_best_combo, damage_dealt, crits, weak_hits,
-## mode_name, ascension_unlocked (-1 if none).
+## mode_name, ascension_unlocked (-1 if none), report (RunReporter.Report).
 func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	_clear_content()
 	var won: bool = data.status == RunData.RunStatus.COMPLETED
@@ -86,9 +88,13 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 		if not parts.is_empty():
 			_note("  ·  ".join(parts), UiKit.TEXT_DIM, 14)
 
-	_online = null
-	if extras.get("online", false):
-		_online = _note("score %d  ·  sending to the leaderboard" % int(extras.get("score", 0)), UiKit.TEXT_DIM, 15)
+	if _report:
+		_report.changed.disconnect(_show_report)
+	_report = extras.get("report")
+	if _report:
+		_report_line = _note("", UiKit.TEXT_DIM, 16)
+		_report.changed.connect(_show_report)
+		_show_report()
 
 	for a: Dictionary in extras.get("achievements", []):
 		_note("achievement: %s (+%d shards)" % [a.get("name", ""), int(a.get("reward", 0))], UiKit.WARN, 17)
@@ -121,11 +127,14 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	restart_button.grab_focus.call_deferred()
 
 
-## how sending the score went.
-func set_online_status(text: String, ok: bool) -> void:
-	if is_instance_valid(_online):
-		_online.text = text
-		_online.add_theme_color_override("font_color", UiKit.GOOD if ok else UiKit.WARN)
+func _show_report() -> void:
+	var color: Color = UiKit.TEXT_DIM
+	if _report.state == RunReporter.Report.State.COUNTED:
+		color = UiKit.GOOD
+	elif _report.state == RunReporter.Report.State.NOT_COUNTED and not _report.is_by_choice():
+		color = UiKit.WARN
+	_report_line.text = _report.sentence()
+	_report_line.add_theme_color_override("font_color", color)
 
 
 ## a large number with a small spaced label under it.

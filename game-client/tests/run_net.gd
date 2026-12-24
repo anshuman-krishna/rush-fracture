@@ -70,7 +70,7 @@ func _initialize() -> void:
 
 	if _opts.has("name"):
 		var settings: GameSettings = GameSettings.load_settings()
-		settings.leaderboard_name = String(_opts.name)
+		settings.player_name = String(_opts.name)
 		settings.save()
 	var modes: GameModeManager = GameModeManager.new()
 	modes.name = "GameModeManager"

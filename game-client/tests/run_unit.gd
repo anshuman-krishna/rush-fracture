@@ -7,8 +7,6 @@ extends SceneTree
 # exits 0 when every check passes, 1 otherwise.
 
 const UNIT_DIR: String = "res://tests/unit"
-## engine errors a test causes on purpose (a deliberately broken save file)
-const EXPECTED_ERRORS: Array[String] = ["parse error at user://unit_test_"]
 
 
 ## catches engine and script errors while the tests run. a runtime error in
@@ -22,9 +20,6 @@ class ErrorCatcher extends Logger:
 		if error_type == ERROR_TYPE_WARNING:
 			return
 		var text: String = "%s (%s:%d %s)" % [rationale if not rationale.is_empty() else code, file.get_file(), line, function]
-		for expected: String in EXPECTED_ERRORS:
-			if text.contains(expected) or code.contains(expected):
-				return
 		_lock.lock()
 		errors.append(text)
 		_lock.unlock()
@@ -46,6 +41,7 @@ func _run() -> void:
 	# saves must never touch a real profile
 	PlayerProfile.save_path = "user://unit_test_profile.cfg"
 	GameSettings.save_path = "user://unit_test_settings.cfg"
+	OnlineAccount.save_path = "user://unit_test_online.cfg"
 
 	var files: PackedStringArray = PackedStringArray()
 	var dir: DirAccess = DirAccess.open(UNIT_DIR)
@@ -84,8 +80,9 @@ func _run() -> void:
 			total_tests += 1
 			total_checks += case.checks
 			# a script error in the test or the code it calls fails the test
-			for i: int in range(errors_before, catcher.errors.size()):
-				case.failures.append("error while running: %s" % catcher.errors[i])
+			for error: String in catcher.errors.slice(errors_before):
+				if not Array(case.expected_errors).any(error.contains):
+					case.failures.append("error while running: %s" % error)
 			if case.failures.is_empty():
 				continue
 			failed += 1
@@ -93,9 +90,10 @@ func _run() -> void:
 			for msg: String in case.failures:
 				print("[unit]      %s" % msg)
 
-	for path: String in [PlayerProfile.save_path, GameSettings.save_path]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	for path: String in [PlayerProfile.save_path, GameSettings.save_path, OnlineAccount.save_path]:
+		for file: String in [path, path + ".bak"]:
+			if FileAccess.file_exists(file):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
 	OS.remove_logger(catcher)
 	print("[unit] %d files, %d tests, %d checks, %d failed" % [files.size(), total_tests, total_checks, failed])

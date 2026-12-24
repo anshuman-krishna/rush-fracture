@@ -98,21 +98,10 @@ func _add(text: String, callback: Callable) -> Button:
 	return b
 
 
-## a button that ends the run asks once: the first press turns it into
-## "sure? press again", the second does it. it goes back after a few seconds.
+## a button that ends the run.
 func _add_confirmed(text: String, callback: Callable) -> void:
-	var state: Array = [0]
 	var b: Button = UiKit.button(text, 19, Vector2(0, 48))
-	b.pressed.connect(func() -> void:
-		if state[0] == 0:
-			state[0] = 1
-			b.text = "%s: sure? press again" % text
-			get_tree().create_timer(3.0, true, false, true).timeout.connect(func() -> void:
-				if is_instance_valid(b):
-					state[0] = 0
-					b.text = text)
-			return
-		callback.call())
+	UiKit.ask_twice(b, callback)
 	_buttons.add_child(b)
 
 

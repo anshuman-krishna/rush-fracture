@@ -7,6 +7,8 @@ extends RefCounted
 
 var failures: PackedStringArray = PackedStringArray()
 var checks: int = 0
+## what an engine error says that this test causes on purpose
+var expected_errors: PackedStringArray = PackedStringArray()
 
 
 func check(condition: bool, message: String) -> bool:

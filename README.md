@@ -247,6 +247,7 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 - **display**: window (windowed, borderless, fullscreen), frame rate cap, render scale for slower machines, a frame rate counter
 - **crosshair**: five styles, size and colour
 - **accessibility**: floor warnings in one colour that does not rely on telling red from green (yellow, magenta or white), reduce flashing, name tags over other players
+- **online**: the server's address and your name there, which you can claim, change, carry to another computer with a recovery code, or remove together with every score
 - **convenience**: slide as a toggle instead of a hold, go on to the next room by itself, pause a solo run and mute when the window loses focus
 - the title screen remembers the mode you played last; progression, **history** lists your last 25 runs (click one to copy its seed); the codex can be searched
 - saves are written to a temporary file and swapped in, and the last good save is kept as a backup that is used if the save is ever unreadable
@@ -368,7 +369,8 @@ rush-fracture/
       run/             run structure, modes, difficulty
       upgrades/ mutations/ fracture/
       progression/     profile, shards, unlocks, achievements
-      network/ modes/  sessions, spawning, versus rules, the leaderboard client
+      network/ modes/  sessions, spawning, versus rules
+      online/          the server: names, reporting runs, boards
       audio/           effect and music synthesis
       ui/              hud, menus, cards, icons
     tests/             bot, unit tests, network and audio checks
@@ -397,7 +399,7 @@ a few rules the code follows:
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - no localisation, no colour-blind modes
 - windows and macos builds are unsigned; the windows and linux exports have been built and the windows one started, the macos one has not been tried
-- leaderboard scores are reported by the game and cannot be verified by the server
+- the server refuses runs that could not have happened, but it cannot prove that somebody played one (see "backend")
 - in a duel the host's own hits land a round trip sooner than a client's
 
 ---

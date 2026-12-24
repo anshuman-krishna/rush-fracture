@@ -82,7 +82,7 @@ var familiar_count: int = 0
 ## what other players see over this one's head (settings: the board name)
 var display_name: String = "":
 	set(value):
-		display_name = LeaderboardClient.clean_name(value).left(20)
+		display_name = OnlineAccount.clean_name(value).left(20)
 var _tag: Label3D
 var _puppet_familiars: Array[MeshInstance3D] = []
 var _puppet_phase: float = 0.0
@@ -238,7 +238,7 @@ func apply_settings(settings: GameSettings) -> void:
 	_slide_latched = false
 	show_tags = settings.name_tags
 	if _is_local_authority():
-		display_name = settings.leaderboard_name
+		display_name = settings.player_name
 	var cam: Node = get_node_or_null("Head/Camera3D")
 	if cam and cam.has_method("apply_settings"):
 		cam.apply_settings(settings)

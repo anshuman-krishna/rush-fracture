@@ -570,7 +570,7 @@ func _on_panel_closed() -> void:
 func _has_server() -> bool:
 	if not _settings:
 		_settings = GameSettings.load_settings()
-	return not LeaderboardClient.base_url(_settings.online_server()).is_empty()
+	return ServerAddress.from_settings(_settings).exists()
 
 
 func _on_host() -> void:

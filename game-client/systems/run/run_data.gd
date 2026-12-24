@@ -100,6 +100,17 @@ func is_endless() -> bool:
 	return mode == MODE_ENDLESS
 
 
+## what the run is worth. rooms, kills, bosses and the best combo count, a
+## finished run gets a bonus that shrinks with the clock, and ascension and
+## the difficulty dial scale the lot. the server works it out for itself, the
+## same way.
+func score(best_combo: int) -> int:
+	var points: float = rooms_cleared * 100.0 + total_enemies_killed * 10.0 + bosses_defeated * 500.0 + best_combo * 5.0
+	if status == RunStatus.COMPLETED:
+		points += 1000.0 + maxf(0.0, 900.0 - elapsed_time) * 2.0
+	return int(round(points * (1.0 + 0.1 * ascension) * Difficulty.value(difficulty, "shards")))
+
+
 class RoomData extends RefCounted:
 	var id: String = ""
 	var type: RoomDefinitions.RoomType = RoomDefinitions.RoomType.COMBAT
@@ -115,6 +126,9 @@ class RoomData extends RefCounted:
 	var seed_value: int = 0
 	var status: RoomDefinitions.RoomStatus = RoomDefinitions.RoomStatus.PENDING
 	var enemies_killed: int = 0
+	## on the run's clock, see elapsed_time
+	var entered_at: float = 0.0
+	var cleared_at: float = 0.0
 	var metadata: Dictionary = {}
 
 	## older code read this flag; rewards are now a named type.

@@ -52,8 +52,8 @@ func _initialize() -> void:
 	_clock_usec = Time.get_ticks_usec()
 	# the online server, set the way the settings screen would
 	var settings: GameSettings = GameSettings.load_settings()
-	settings.leaderboard_url = String(_opts.get("relay", ""))
-	settings.leaderboard_key = String(_opts.get("relay-key", ""))
+	settings.server_url = String(_opts.get("relay", ""))
+	settings.server_key = String(_opts.get("relay-key", ""))
 	settings.save()
 	var err: Error = change_scene_to_file("res://scenes/main_menu.tscn")
 	if err != OK:

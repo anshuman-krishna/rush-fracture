@@ -154,13 +154,7 @@ func _rebuild() -> void:
 	_list.add_child(UiKit.label("screenshots: F12, saved in the game's user folder under screenshots.", 14, UiKit.TEXT_DIM))
 
 	_heading("online (optional)")
-	_list.add_child(UiKit.label("one server does both: online play by room code (nobody shares an ip address) and the leaderboard. whoever runs it gives you the address and key. leave it empty to use the one this build comes with, if any; with none, nothing online happens.", 14, UiKit.TEXT_DIM))
-	_text_field("server address", _settings.leaderboard_url, "e.g. rush.example.com:8080", 256, false,
-		func(v: String) -> void: _settings.leaderboard_url = v.strip_edges())
-	_text_field("server key", _settings.leaderboard_key, "if the server has one", 256, true,
-		func(v: String) -> void: _settings.leaderboard_key = v.strip_edges())
-	_text_field("your name on the board", _settings.leaderboard_name, "up to 32 letters", 32, false,
-		func(v: String) -> void: _settings.leaderboard_name = LeaderboardClient.clean_name(v))
+	_list.add_child(OnlineSettings.new(_settings))
 
 	_heading("key bindings")
 	for action: String in GameSettings.REBINDABLE_ACTIONS:
@@ -171,29 +165,14 @@ func _rebuild() -> void:
 		_refresh_keys())
 	_list.add_child(reset)
 
-	# everything back to how it came, keys included; asks once first
 	var everything: Button = UiKit.button("reset every setting", 16, Vector2(260, 40))
-	var armed: Array = [false]
-	everything.pressed.connect(func() -> void:
-		if not armed[0]:
-			armed[0] = true
-			everything.text = "sure? press again"
-			return
-		var keep_url: String = _settings.leaderboard_url
-		var keep_key: String = _settings.leaderboard_key
-		var keep_name: String = _settings.leaderboard_name
-		var keep_id: String = _settings.leaderboard_user_id
-		var keep_for: String = _settings.leaderboard_user_for
+	UiKit.ask_twice(everything, func() -> void:
 		_settings.reset_all_key_bindings()
-		_settings = GameSettings.new()
-		# the online account is not a preference: losing it would orphan the
-		# player's place on the board
-		_settings.leaderboard_url = keep_url
-		_settings.leaderboard_key = keep_key
-		_settings.leaderboard_name = keep_name
-		_settings.leaderboard_user_id = keep_id
-		_settings.leaderboard_user_for = keep_for
-		_settings.has_seen_onboarding = true
+		var fresh: GameSettings = GameSettings.new()
+		# where the server is and who we were on it are no preferences
+		for kept: String in ["server_url", "server_key", "player_name", "old_player_id", "old_player_at", "has_seen_onboarding"]:
+			fresh.set(kept, _settings.get(kept))
+		_settings = fresh
 		_commit()
 		_rebuild.call_deferred())
 	_list.add_child(everything)
@@ -210,13 +189,7 @@ func _heading(text: String) -> void:
 
 
 func _row(text: String) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var l: Label = UiKit.label(text, 17, UiKit.TEXT)
-	l.custom_minimum_size = Vector2(260, 0)
-	row.add_child(l)
-	_list.add_child(row)
-	return row
+	return UiKit.setting_row(_list, text)
 
 
 func _slider(text: String, value: float, lo: float, hi: float, step: float, apply_value: Callable, percent: bool = false) -> void:
@@ -254,24 +227,6 @@ func _toggle(text: String, value: bool, apply_value: Callable) -> void:
 		apply_value.call(pressed)
 		_commit())
 	row.add_child(b)
-
-
-func _text_field(text: String, value: String, hint: String, max_len: int, secret: bool, apply_value: Callable) -> void:
-	var row: HBoxContainer = _row(text)
-	var edit: LineEdit = LineEdit.new()
-	edit.text = value
-	edit.placeholder_text = hint
-	edit.max_length = max_len
-	edit.secret = secret
-	edit.custom_minimum_size = Vector2(320, 36)
-	edit.add_theme_font_size_override("font_size", 16)
-	# saved when the field is left or enter is pressed, not on every key
-	var commit: Callable = func(_t: Variant = null) -> void:
-		apply_value.call(edit.text)
-		_commit()
-	edit.text_submitted.connect(commit)
-	edit.focus_exited.connect(commit)
-	row.add_child(edit)
 
 
 func _choice(text: String, names: Array[String], index: int, apply_value: Callable) -> void:

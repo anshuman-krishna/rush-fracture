@@ -80,18 +80,21 @@ const CROSSHAIR_COLORS: Array[Color] = [Color(1, 1, 1), Color(0.45, 1.0, 0.4), C
 # onboarding
 var has_seen_onboarding: bool = false
 
-# the online server: the leaderboard and online play by room code. empty
+# the online server: the boards and online play by room code. empty
 # falls back to the address baked into the build (project setting
 # rush_fracture/online/default_server), and when that is empty too nothing
-# online happens at all.
+# online happens at all. the name we hold there is not a setting, see
+# OnlineAccount.
 const DEFAULT_SERVER_SETTING: String = "rush_fracture/online/default_server"
 const DEFAULT_KEY_SETTING: String = "rush_fracture/online/default_key"
-var leaderboard_url: String = ""
-var leaderboard_key: String = ""
-var leaderboard_name: String = ""
-## the id the server gave this player, and the "address|name" it belongs to
-var leaderboard_user_id: String = ""
-var leaderboard_user_for: String = ""
+var server_url: String = ""
+var server_key: String = ""
+## what the others see in a game on one network, and the name to claim online
+var player_name: String = ""
+# what the first version of the server called this player, and "address|name"
+# for whom. shown once when claiming a name there, to get the old scores back
+var old_player_id: String = ""
+var old_player_at: String = ""
 
 # key rebinding — action name -> physical keycode override. actions not
 # present here use whatever the input map has by default.
@@ -148,11 +151,11 @@ static func load_settings() -> GameSettings:
 	s.pad_style = String(style) if style is String and InputSetup.PAD_STYLES.has(style) else ""
 	s.aim_assist = AimAssist.valid(int(_num(config, "pad", "aim_assist", float(AimAssist.LIGHT), 0.0, 2.0)))
 	s.vibration = _flag(config, "pad", "vibration", true)
-	s.leaderboard_url = _text(config, "online", "url", 256)
-	s.leaderboard_key = _text(config, "online", "key", 256)
-	s.leaderboard_name = _text(config, "online", "name", 32)
-	s.leaderboard_user_id = _text(config, "online", "user_id", 64)
-	s.leaderboard_user_for = _text(config, "online", "user_for", 320)
+	s.server_url = _text(config, "online", "url", 256)
+	s.server_key = _text(config, "online", "key", 256)
+	s.player_name = OnlineAccount.clean_name(_text(config, "online", "name", 64))
+	s.old_player_id = _text(config, "online", "user_id", 64)
+	s.old_player_at = _text(config, "online", "user_for", 320)
 
 	var kb_keys: Variant = config.get_value("keybinds", "keys", PackedStringArray())
 	if kb_keys is PackedStringArray:
@@ -165,15 +168,15 @@ static func load_settings() -> GameSettings:
 
 ## the server to use: the player's own, else the one the build ships with.
 func online_server() -> String:
-	var own: String = leaderboard_url.strip_edges()
+	var own: String = server_url.strip_edges()
 	if not own.is_empty():
 		return own
 	return String(ProjectSettings.get_setting(DEFAULT_SERVER_SETTING, "")).strip_edges()
 
 
 func online_key() -> String:
-	if not leaderboard_url.strip_edges().is_empty():
-		return leaderboard_key.strip_edges()
+	if not server_url.strip_edges().is_empty():
+		return server_key.strip_edges()
 	return String(ProjectSettings.get_setting(DEFAULT_KEY_SETTING, "")).strip_edges()
 
 
@@ -233,11 +236,11 @@ func save() -> void:
 	config.set_value("pad", "style", pad_style)
 	config.set_value("pad", "aim_assist", aim_assist)
 	config.set_value("pad", "vibration", vibration)
-	config.set_value("online", "url", leaderboard_url)
-	config.set_value("online", "key", leaderboard_key)
-	config.set_value("online", "name", leaderboard_name)
-	config.set_value("online", "user_id", leaderboard_user_id)
-	config.set_value("online", "user_for", leaderboard_user_for)
+	config.set_value("online", "url", server_url)
+	config.set_value("online", "key", server_key)
+	config.set_value("online", "name", player_name)
+	config.set_value("online", "user_id", old_player_id)
+	config.set_value("online", "user_for", old_player_at)
 
 	var kb_keys: PackedStringArray = PackedStringArray()
 	for action: String in key_bindings:

@@ -9,8 +9,6 @@ signal closed
 signal profile_changed
 
 const TABS: Array[String] = ["upgrades", "unlocks", "achievements", "stats", "history", "codex", "leaderboard"]
-## the modes the leaderboard tab can show, "" being every mode
-const BOARD_MODES: Array[String] = ["", "standard", "sprint", "boss_rush", "boss_rush_custom", "endless", "daily", "onslaught", "tempest", "hunt", "draft", "deadline"]
 const CODEX_ORDER: Array[StringName] = [
 	UpgradeDefinitions.RARITY_COMMON, UpgradeDefinitions.RARITY_RARE,
 	UpgradeDefinitions.RARITY_EPIC, UpgradeDefinitions.RARITY_CURSED,
@@ -18,8 +16,6 @@ const CODEX_ORDER: Array[StringName] = [
 
 var _profile: PlayerProfile
 var _tab: String = "upgrades"
-var _board_mode: int = 0
-var _board: LeaderboardClient
 var _tab_row: HBoxContainer
 var _list: VBoxContainer
 var _shards_label: Label
@@ -115,7 +111,7 @@ func _rebuild() -> void:
 		"stats": _build_stats()
 		"codex": _build_codex()
 		"history": _build_history()
-		"leaderboard": _build_leaderboard()
+		"leaderboard": _list.add_child(BoardView.new())
 
 
 func _build_upgrades() -> void:
@@ -218,51 +214,6 @@ func _build_history() -> void:
 			if watch:
 				watch.toast("seed %s copied" % seed_text))
 		_list.add_child(card)
-
-
-## the online board, when a server is set under settings.
-func _build_leaderboard() -> void:
-	var settings: GameSettings = GameSettings.load_settings()
-	var mode: String = BOARD_MODES[_board_mode]
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
-	_list.add_child(top)
-	var pick: Button = UiKit.button("mode: %s" % ("every mode" if mode.is_empty() else mode.replace("_", " ")), 16, Vector2(240, 38))
-	pick.pressed.connect(func() -> void:
-		_board_mode = (_board_mode + 1) % BOARD_MODES.size()
-		_rebuild())
-	top.add_child(pick)
-	if LeaderboardClient.base_url(settings.online_server()).is_empty():
-		_list.add_child(UiKit.label("no server set. the board is optional: under settings, online, add the address of a server running the backend in this project, and a name.", 17, UiKit.TEXT_DIM))
-		return
-	var status: Label = UiKit.label("asking the server ...", 16, UiKit.TEXT_DIM)
-	_list.add_child(status)
-	if not is_instance_valid(_board):
-		_board = LeaderboardClient.new()
-		add_child(_board)
-	var asked_tab: String = _tab
-	var asked_mode: int = _board_mode
-	_board.fetch(settings, mode, 20)
-	var reply: Array = await _board.board_loaded
-	# the player may have moved on while the answer was on its way
-	if not is_instance_valid(status) or _tab != asked_tab or _board_mode != asked_mode:
-		return
-	var rows: Array = reply[0]
-	var err: String = reply[1]
-	if not err.is_empty():
-		status.text = err
-		return
-	status.text = "best run of each player" if not rows.is_empty() else "nobody on this board yet"
-	for row: Variant in rows:
-		if not row is Dictionary:
-			continue
-		var r: Dictionary = row
-		var line: String = "%2d   %s   %d   ·   %d rooms   ·   %d kills   ·   %s%s" % [
-			int(r.get("rank", 0)), str(r.get("username", "?")), int(r.get("score", 0)), int(r.get("level", 0)),
-			int(r.get("enemies_killed", 0)), UiKit.format_time(float(r.get("duration", 0))),
-			("   ·   " + str(r.get("mode", "")).replace("_", " ")) if mode.is_empty() else ""]
-		var mine: bool = str(r.get("username", "")) == LeaderboardClient.clean_name(settings.leaderboard_name)
-		_list.add_child(UiKit.label(line, 18, UiKit.ACCENT if mine else UiKit.TEXT))
 
 
 ## every upgrade and mutation a run can offer, to read before meeting them.

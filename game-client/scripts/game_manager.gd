@@ -161,7 +161,6 @@ func _ready() -> void:
 	combat.pvp_manager = pvp_manager
 	combat.enemy_hit.connect(_on_enemy_hit)
 	combat.enemy_killed.connect(_on_enemy_killed)
-	weapon_manager.weapon_switched.connect(func(_w: BaseWeapon) -> void: pass)
 
 	run_manager.room_entered.connect(_on_room_entered)
 	run_manager.room_cleared.connect(_on_room_cleared)
@@ -393,7 +392,8 @@ const QUICK_RESTART_HOLD: float = 1.0
 
 
 func _tick_quick_restart(delta: float) -> void:
-	var held: bool = Input.is_action_pressed("reroll") and not _is_online() 		and run_manager.is_active and not get_tree().paused and not UiModal.any_open()
+	var held: bool = Input.is_action_pressed("reroll") and not _is_online() \
+			and run_manager.is_active and not get_tree().paused and not UiModal.any_open()
 	if not held:
 		_restart_hold = 0.0
 		return
@@ -445,6 +445,7 @@ func _build_run_config() -> Dictionary:
 		"ascension": game_mode.ascension if mode != RunData.MODE_VERSUS else 0,
 		"difficulty": String(game_mode.difficulty) if mode != RunData.MODE_VERSUS else String(Difficulty.DEFAULT),
 		"players": maxi(1, player_manager.get_player_count()),
+		"chosen_seed": game_mode.custom_seed != 0 and mode != RunData.MODE_DAILY,
 	}
 	if mode == RunData.MODE_BOSS_RUSH:
 		# sent as plain strings: this dictionary goes to every peer
@@ -503,6 +504,8 @@ func _do_start_run(cfg: Dictionary) -> void:
 		_profile.daily_last_played = GameModeManager.daily_key()
 
 	Game.sfx(&"run_start", -3.0)
+	RunReporter.shared(get_tree()).follow(run_manager, cfg, ServerAddress.from_settings(_settings),
+			func() -> int: return combo_tracker.best_combo)
 	if cfg.mode == RunData.MODE_VERSUS:
 		run_manager.start_run_with_floors(RaceGenerator.generate(int(cfg.seed), int(cfg.players)), cfg)
 	else:
@@ -1373,15 +1376,8 @@ func _show_summary(data: RunData, combo_best: int, pvp_won: bool) -> void:
 	extras["achievements"] = earned
 	extras["ascension_unlocked"] = _profile.ascension_unlocked if _profile.ascension_unlocked > was_unlocked else -1
 	data.metadata["shards_earned"] = total_shards
-	# the online board, only if the player set one up. a duel is not a run
-	var settings: GameSettings = GameSettings.load_settings()
-	var online: bool = not pvp_won and LeaderboardClient.is_configured(settings) and not data.metadata.get("duel", false)
-	extras["online"] = online
-	extras["score"] = LeaderboardClient.score(data, combo_best)
+	extras["report"] = RunReporter.shared(get_tree()).current
 	summary_ui.show_summary(data, extras)
-	if online:
-		var weapon: BaseWeapon = weapon_manager.get_active_weapon() if is_instance_valid(weapon_manager) else null
-		LeaderboardClient.shared(get_tree()).submit(settings, data, combo_best, String(weapon.weapon_id) if weapon else "")
 
 
 ## the round's name after the mode name, for a boss rush played more than once round.

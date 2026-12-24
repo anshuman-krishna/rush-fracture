@@ -78,7 +78,7 @@ func test_scores_are_worked_out_the_same_way() -> void:
 		run.elapsed_time = float(line.time_ms) / 1000.0
 		run.ascension = int(line.ascension)
 		run.difficulty = StringName(line.difficulty)
-		eq(LeaderboardClient.score(run, int(line.best_combo)), int(line.score), str(line))
+		eq(run.score(int(line.best_combo)), int(line.score), str(line))
 
 
 func test_limits() -> void:

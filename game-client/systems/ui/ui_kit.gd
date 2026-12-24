@@ -144,6 +144,36 @@ static func button(text: String, size: int = 18, min_size: Vector2 = Vector2(200
 	return b
 
 
+## for a button that cannot be undone: the first press asks, the second does
+## it. the question is withdrawn after a few seconds.
+static func ask_twice(b: Button, act: Callable) -> void:
+	var text: String = b.text
+	var withdraw: Callable = func() -> void:
+		b.remove_meta(&"asked")
+		b.text = text
+	b.pressed.connect(func() -> void:
+		if b.has_meta(&"asked"):
+			withdraw.call()
+			act.call()
+			return
+		b.set_meta(&"asked", true)
+		b.text = "%s: sure? press again" % text
+		b.get_tree().create_timer(3.0, true, false, true).timeout.connect(func() -> void:
+			if is_instance_valid(b):
+				withdraw.call()))
+
+
+## a line of the settings: what it is on the left, room for the control after it.
+static func setting_row(list: Container, text: String) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var l: Label = label(text, 17, TEXT)
+	l.custom_minimum_size = Vector2(260, 0)
+	row.add_child(l)
+	list.add_child(row)
+	return row
+
+
 ## a key drawn as a small plate, for "press this" hints.
 static func keycap(text: String) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()

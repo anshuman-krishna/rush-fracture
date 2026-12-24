@@ -45,9 +45,13 @@ var _refusing: bool = false
 var _queue: Array = []
 
 
+static func game_version() -> String:
+	return String(ProjectSettings.get_setting("application/config/version", ""))
+
+
 ## the relay's websocket url from the server address the player typed.
 static func relay_url(base: String) -> String:
-	var b: String = LeaderboardClient.base_url(base)
+	var b: String = ServerAddress.parse(base)
 	if b.is_empty():
 		return ""
 	if b.begins_with("https://"):

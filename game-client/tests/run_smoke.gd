@@ -22,6 +22,10 @@ extends SceneTree
 #   --rush=a,b,c      boss rush: fight only these bosses (default all of them)
 #   --rush-level=N    boss rush: how many times round, 1 to 3 (default 1)
 #   --max-sim=SEC     abort after this many simulated seconds (default 3600)
+#   --server=ADDRESS  report the runs to this server, under the name this copy
+#                     has there. it only counts runs played in real time, so
+#                     leave out --fixed-fps
+#   --server-key=TEXT the server's key, if it has one
 #   --verbose         log every reward pick
 #   --perf            print frame times per room (run in a window, without
 #                     --headless or --fixed-fps, for the numbers to mean anything)
@@ -50,6 +54,12 @@ func _initialize() -> void:
 		mode_node.rush_lineup = RoomGenerator.rush_lineup(String(opts.rush).split(",", false))
 	mode_node.rush_level = RoomGenerator.rush_level(String(opts.get("rush-level", "1")))
 	root.add_child(mode_node)
+
+	if opts.has("server"):
+		var settings: GameSettings = GameSettings.load_settings()
+		settings.server_url = String(opts.server)
+		settings.server_key = String(opts.get("server-key", ""))
+		settings.save()
 
 	if opts.has("loadout"):
 		var profile: PlayerProfile = PlayerProfile.load_profile()
@@ -89,12 +99,19 @@ func _initialize() -> void:
 
 func _on_finished(passed: bool, _reason: String) -> void:
 	Engine.time_scale = 1.0
-	# a score still being sent to an online board: give it a few real seconds
-	var board: Node = root.get_node_or_null(LeaderboardClient.NODE_NAME)
-	var until: int = Time.get_ticks_msec() + 10000
-	while board and int(board.get("pending")) > 0 and Time.get_ticks_msec() < until:
-		await process_frame
+	await say_report(self, "bot")
 	quit(0 if passed else 1)
+
+
+## prints what the server made of the run, when there is a server. a report
+## still on its way gets a few real seconds.
+static func say_report(tree: SceneTree, who: String) -> void:
+	var report: RunReporter.Report = RunReporter.shared(tree).current
+	var until: int = Time.get_ticks_msec() + 10000
+	while report and report.state == RunReporter.Report.State.OPEN and Time.get_ticks_msec() < until:
+		await tree.process_frame
+	if report:
+		print("[%s] board: %s (%s)" % [who, report.sentence(), RunReporter.Report.State.find_key(report.state).to_lower()])
 
 
 static func parse_args() -> Dictionary:

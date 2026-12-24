@@ -43,7 +43,7 @@ func test_profile_survives_junk() -> void:
 
 func test_settings_survive_junk() -> void:
 	var s: GameSettings = GameSettings.new()
-	s.leaderboard_url = "10.0.0.1:8080"
+	s.server_url = "10.0.0.1:8080"
 	s.key_bindings["jump"] = KEY_F
 	s.save()
 	var tried: int = _fuzz(GameSettings.save_path, func() -> Variant:
