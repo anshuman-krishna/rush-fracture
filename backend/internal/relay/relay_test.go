@@ -40,7 +40,7 @@ func serve(t *testing.T, grace time.Duration) (*Relay, string) {
 		eventually(t, "every room and byte to be let go", func() bool {
 			r.mu.Lock()
 			defer r.mu.Unlock()
-			return len(r.rooms) == 0 && len(r.conns) == 0 && len(r.perFrom) == 0 && r.kept.Load() == 0
+			return len(r.rooms) == 0 && len(r.conns) == 0 && len(r.perFrom) == 0 && r.held.Load() == 0
 		})
 		eventually(t, "every goroutine to end", func() bool { return runtime.NumGoroutine() <= before+2 })
 	})
@@ -643,6 +643,36 @@ func TestASlowReaderHoldsNobodyUp(t *testing.T) {
 	}
 }
 
+func TestManySlowReadersTogether(t *testing.T) {
+	r, url := serve(t, time.Second)
+	// nothing is written for these two, as if both lines were stuck
+	open := func() *conn { return newConn(connect(t, url, nil).ws, netip.Prefix{}, "", &r.held) }
+	behind, fine := open(), open()
+	part := frame{body: make([]byte, fairShare/2)}
+	for range 3 {
+		behind.push(part)
+	}
+	fine.push(part)
+	if behind.ending || fine.ending {
+		t.Fatal("let go while there was room for all of them")
+	}
+	r.held.Add(maxHeld) // everybody else
+	behind.push(part)
+	fine.push(part)
+	if !behind.ending || fine.ending {
+		t.Errorf("let go: %t with more than a fair share waiting, %t with less", behind.ending, fine.ending)
+	}
+	r.held.Add(-maxHeld)
+	fine.finish()
+	for _, c := range []*conn{behind, fine} {
+		c.write(func() {})
+		c.push(part)
+	}
+	if left := r.held.Load(); left != 0 {
+		t.Errorf("%d bytes still counted for connections that are over", left)
+	}
+}
+
 func TestAcks(t *testing.T) {
 	r, url := serve(t, time.Minute)
 	h := host(t, url)
@@ -662,7 +692,7 @@ func TestAcks(t *testing.T) {
 	}
 	h.say(message{Op: "ack", Got: h.got})
 	a.say(message{Op: "ack", Got: a.got})
-	eventually(t, "nothing to be kept any more", func() bool { return r.kept.Load() == 0 })
+	eventually(t, "nothing to be kept any more", func() bool { return r.held.Load() == 0 })
 }
 
 func TestGuessingCodes(t *testing.T) {

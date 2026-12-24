@@ -3,6 +3,7 @@ package relay
 import (
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -25,6 +26,11 @@ const (
 	// room for everything a seat may have kept, and as much again
 	maxQueue = 2 * maxKept
 
+	// what the relay holds for everyone together, waiting or kept. past this,
+	// whoever is behind by more than a fair share is let go
+	maxHeld   = 128 << 20
+	fairShare = 64 << 10
+
 	helloTimeout = 10 * time.Second
 	writeTimeout = 10 * time.Second
 	// either side sends something this often, and gives the other up after
@@ -44,15 +50,16 @@ type conn struct {
 
 	mu     sync.Mutex
 	queue  []frame
-	size   int
+	size   int // bytes in the queue, or taken from it and not sent yet
 	ending bool
 	wake   chan struct{}
+	held   *atomic.Int64 // the same for every connection, and what is kept
 }
 
-func newConn(ws *websocket.Conn, from netip.Prefix, name string) *conn {
+func newConn(ws *websocket.Conn, from netip.Prefix, name string, held *atomic.Int64) *conn {
 	now := time.Now()
 	return &conn{
-		ws: ws, from: from, name: name,
+		ws: ws, from: from, name: name, held: held,
 		bytes:    budget{left: byteBurst, burst: byteBurst, rate: byteRate, at: now},
 		messages: budget{left: messageBurst, burst: messageBurst, rate: messageRate, at: now},
 		wake:     make(chan struct{}, 1),
@@ -62,6 +69,10 @@ func newConn(ws *websocket.Conn, from netip.Prefix, name string) *conn {
 type budget struct {
 	left, burst, rate float64
 	at                time.Time
+}
+
+func tooMuch(size, most int, held *atomic.Int64) bool {
+	return size > most || (size > fairShare && held.Load() > maxHeld)
 }
 
 func (b *budget) spend(n int, now time.Time) bool {
@@ -79,15 +90,21 @@ func (c *conn) push(frames ...frame) {
 	if c.ending {
 		return
 	}
-	if c.size > maxQueue {
+	if tooMuch(c.size, maxQueue, c.held) {
 		c.ending, c.queue = true, nil
+		c.ws.Close() // do not wait for a write that is stuck
 	} else {
 		for _, f := range frames {
-			c.size += f.size()
+			c.count(f.size())
 		}
 		c.queue = append(c.queue, frames...)
 	}
 	c.stir()
+}
+
+func (c *conn) count(n int) {
+	c.size += n
+	c.held.Add(int64(n))
 }
 
 // finish closes the connection once what is queued has gone out.
@@ -108,7 +125,13 @@ func (c *conn) stir() {
 // writes until the connection breaks or is finished. onBeat runs every few
 // seconds.
 func (c *conn) write(onBeat func()) {
-	defer c.ws.Close()
+	defer func() {
+		c.ws.Close()
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.ending, c.queue = true, nil
+		c.count(-c.size)
+	}()
 	ticker := time.NewTicker(beat)
 	defer ticker.Stop()
 	for {
@@ -118,12 +141,16 @@ func (c *conn) write(onBeat func()) {
 		case <-c.wake:
 			c.mu.Lock()
 			queue, ending := c.queue, c.ending
-			c.queue, c.size = nil, 0
+			c.queue = nil
 			c.mu.Unlock()
 			for i := range queue {
 				if c.send(&queue[i]) != nil {
 					return
 				}
+				c.mu.Lock()
+				c.count(-queue[i].size())
+				c.mu.Unlock()
+				queue[i] = frame{}
 			}
 			if ending {
 				c.ws.WriteControl(websocket.CloseMessage,

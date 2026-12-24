@@ -17,12 +17,9 @@ const (
 	hostID   = int32(1)
 	maxSeats = 5 // the host and four players, the game's own limit
 
-	// what is kept for a seat in case it has to be sent again: up to maxKept,
-	// and when all seats together hold more than maxKeptTotal, no more than a
-	// fair share each. a healthy connection acknowledges long before that.
-	maxKept      = 1 << 20
-	maxKeptTotal = 128 << 20
-	fairShare    = 64 << 10
+	// what is kept for one seat in case it has to be sent again. a healthy
+	// connection acknowledges long before that
+	maxKept = 1 << 20
 
 	// an ack goes out at once after this many numbered messages
 	ackEvery = 256
@@ -54,7 +51,7 @@ type room struct {
 	left   []passHash // of players who are gone, and may come back to a locked room
 	opened time.Time
 
-	kept  *atomic.Int64 // bytes held for all seats of all rooms
+	held  *atomic.Int64 // see maxHeld
 	grace time.Duration
 	empty func(*room, string) // called once, when the room closes, and why
 }
@@ -113,7 +110,8 @@ func (rm *room) deliver(s *seat, f frame) {
 	if f.number != 0 {
 		s.kept = append(s.kept, f)
 		s.size += f.size()
-		if total := rm.kept.Add(int64(f.size())); s.size > maxKept || (total > maxKeptTotal && s.size > fairShare) {
+		rm.held.Add(int64(f.size()))
+		if tooMuch(s.size, maxKept, rm.held) {
 			rm.remove(s, whyTooSlow)
 			return
 		}
@@ -149,7 +147,7 @@ func (rm *room) acknowledged(s *seat, got uint32) bool {
 		return false
 	}
 	for len(s.kept) > 0 && s.kept[0].number <= got {
-		rm.kept.Add(-int64(s.kept[0].size()))
+		rm.held.Add(-int64(s.kept[0].size()))
 		s.size -= s.kept[0].size()
 		s.kept[0] = frame{}
 		s.kept = s.kept[1:]
@@ -256,7 +254,7 @@ func (rm *room) remove(s *seat, why string) {
 	if s.wait != nil {
 		s.wait.Stop()
 	}
-	rm.kept.Add(-int64(s.size))
+	rm.held.Add(-int64(s.size))
 	s.kept, s.size = nil, 0
 	if s.conn != nil {
 		s.sent++

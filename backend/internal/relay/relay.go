@@ -40,7 +40,7 @@ const (
 type Relay struct {
 	grace   time.Duration
 	guesses *limit.Limit
-	kept    atomic.Int64
+	held    atomic.Int64 // bytes kept or waiting for anybody, see maxHeld
 
 	mu       sync.Mutex
 	rooms    map[string]*room
@@ -72,7 +72,7 @@ var upgrader = websocket.Upgrader{
 // this address has too many connections open, and nothing was answered.
 func (r *Relay) Serve(w http.ResponseWriter, req *http.Request, from netip.Addr, name string) bool {
 	network := limit.Network(from)
-	c := newConn(nil, network, name)
+	c := newConn(nil, network, name, &r.held)
 	r.mu.Lock()
 	if len(r.conns) >= maxConns || r.perFrom[network] >= maxConnsPerAddress {
 		r.mu.Unlock()
@@ -219,7 +219,7 @@ func (r *Relay) openRoom(c *conn, hello message) (*room, *seat, string) {
 	rm := &room{
 		code: code, game: hello.Game, host: c.name, owner: c.from,
 		public: hello.Public, seats: map[int32]*seat{}, opened: time.Now(),
-		kept: &r.kept, grace: r.grace, empty: r.forget,
+		held: &r.held, grace: r.grace, empty: r.forget,
 	}
 	if hello.About != nil {
 		rm.about = *hello.About
