@@ -6,6 +6,7 @@
 *.cfg text eol=lf
 *.go text eol=lf
 *.json text eol=lf
+*.db binary
 *.glb binary
 *.png binary
 *.wav binary
