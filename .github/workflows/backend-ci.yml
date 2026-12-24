@@ -1,35 +1,62 @@
-name: backend ci
+name: backend
 
 on:
   push:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+  schedule:
+    # new holes are found in old code: look once a week even if nothing changed
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
-    env:
-      CGO_ENABLED: "1"
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
-
-      - name: build
-        run: go build ./...
-
+          cache-dependency-path: backend/go.sum
+      - name: format
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - name: vet
         run: go vet ./...
-
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - name: test
-        run: go test ./...
+        run: go test -race ./...
+      - name: known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: build and start it the way the readme says
+        run: docker compose up --build --detach --wait --wait-timeout 60
+      - name: it answers, and keeps its data over a restart
+        run: |
+          curl -fsS localhost:8080/health
+          curl -fsS localhost:8080/api/players -d '{"name":"rook"}' -o /dev/null
+          docker compose restart
+          docker compose up --detach --wait --wait-timeout 60
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/players -d '{"name":"rook"}')" = 409
+      - name: logs
+        if: always()
+        run: docker compose logs

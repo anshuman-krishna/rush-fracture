@@ -307,7 +307,20 @@ go run ./cmd     # listens on :8080 and keeps its data in rush-fracture.db
 
 it needs go and nothing else: no c compiler, no other server. settings come from the environment, and `.env.example` explains each one. a value that makes no sense stops the server instead of being guessed at.
 
-in a container: `cp .env.example .env`, set an `API_KEY` in it, then `docker compose up --build -d`.
+or in a container, which holds that one program and nothing else (no shell, not root, a read-only disk apart from its data):
+
+```bash
+cp .env.example .env     # look through it first
+docker compose up --build -d
+```
+
+either way it speaks plain http. before letting anyone in from outside, put something that speaks https in front, since names are proven with a secret that travels in the request. compose only publishes the port on the machine itself for that reason. with [caddy](https://caddyserver.com) it takes two lines, and `TRUSTED_PROXIES=172.16.0.0/12` in `.env` so that the server sees who is really calling:
+
+```
+play.example.org {
+	reverse_proxy 127.0.0.1:8080
+}
+```
 
 **shipping with a server.** whoever builds the game can bake in their server under project settings, `rush_fracture/online/default_server` (and `default_key`); players can still type their own under settings, online. with neither, the game is fully offline and online play falls back to the local network.
 

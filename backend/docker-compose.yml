@@ -1,24 +1,23 @@
 services:
   backend:
     build: .
+    # only this machine can reach it. put a proxy that speaks https in front
+    # (see the readme) before letting anybody else in.
     ports:
-      - "8080:8080"
+      - "${PUBLISH_ON:-127.0.0.1}:8080:8080"
     environment:
-      SERVER_ADDRESS: ":8080"
-      DATABASE_PATH: "/data/rush-fracture.db"
-      # generate a real secret before going live: openssl rand -hex 32
-      API_KEY: "${API_KEY:?set API_KEY in a .env file or the environment}"
-      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      API_KEY: "${API_KEY:-}"
       RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-120}"
-      MAX_BODY_BYTES: "${MAX_BODY_BYTES:-65536}"
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      GOMEMLIMIT: 400MiB
     volumes:
       - db-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
 
 volumes:
   db-data:
