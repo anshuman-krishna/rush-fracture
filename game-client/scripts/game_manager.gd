@@ -372,9 +372,7 @@ func _tick_deadline(delta: float) -> void:
 	if _deadline <= 0.0:
 		_deadline = -1.0
 		room_announce.show_text("out of time", Color(1.0, 0.3, 0.2))
-		run_manager.fail_run()
-		if _is_online():
-			_rpc_fail_run.rpc()
+		_fail_run()
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -433,8 +431,10 @@ func _start_run() -> void:
 	_waiting_for_peers = -1.0
 	var cfg: Dictionary = _build_run_config()
 	_do_start_run(cfg)
-	if _is_online():
-		_rpc_start_run.rpc(cfg)
+	# whoever is still loading asks for it once they are ready
+	for peer_id: int in _ready_peers:
+		if peer_id != _local_peer_id():
+			_rpc_start_run.rpc_id(peer_id, cfg)
 
 
 func _build_run_config() -> Dictionary:
@@ -541,7 +541,7 @@ func _rpc_client_ready() -> void:
 	_ready_peers[sender] = true
 	if run_manager.is_active:
 		# the run already started without them (they loaded late): send it over
-		_rpc_start_run.rpc_id(sender, _run_cfg)
+		_rpc_start_run.rpc_id(sender, _run_cfg.merged({"elapsed": run_manager.data.elapsed_time}))
 	else:
 		_check_all_ready()
 
@@ -601,13 +601,17 @@ func _rpc_rewards_done() -> void:
 
 func _advance_room(option_index: int) -> void:
 	_pending_advance = -1
-	run_manager.advance_to_next_room(option_index)
 	if _is_online():
-		_rpc_advance_room.rpc(option_index)
+		_rpc_advance_room.rpc(option_index, run_manager.data.elapsed_time)
+	run_manager.advance_to_next_room(option_index)
 
+
+# what decides a run comes with the host's reading of the clock: the others'
+# drift, by as long as a message took to reach them.
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_advance_room(option_index: int) -> void:
+func _rpc_advance_room(option_index: int, at: float) -> void:
+	run_manager.set_clock(at)
 	awaiting_transition = false
 	awaiting_path = false
 	hud.hide_prompt()
@@ -628,9 +632,16 @@ func _complete_run() -> void:
 	if not is_host_or_solo():
 		_rpc_request_complete_run.rpc_id(1)
 		return
-	run_manager.complete_run()
 	if _is_online():
-		_rpc_complete_run.rpc()
+		_rpc_complete_run.rpc(run_manager.data.elapsed_time)
+	run_manager.complete_run()
+
+
+## the host decides that it is over, for everybody.
+func _fail_run() -> void:
+	if _is_online():
+		_rpc_fail_run.rpc(run_manager.data.elapsed_time)
+	run_manager.fail_run()
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -641,12 +652,14 @@ func _rpc_request_complete_run() -> void:
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_complete_run() -> void:
+func _rpc_complete_run(at: float) -> void:
+	run_manager.set_clock(at)
 	run_manager.complete_run()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_fail_run() -> void:
+func _rpc_fail_run(at: float) -> void:
+	run_manager.set_clock(at)
 	run_manager.fail_run()
 
 
@@ -711,13 +724,14 @@ func _on_room_entered(room: RunData.RoomData) -> void:
 func _on_all_enemies_dead() -> void:
 	if not is_host_or_solo():
 		return
-	run_manager.on_room_enemies_cleared()
 	if _is_online():
-		_rpc_room_cleared.rpc()
+		_rpc_room_cleared.rpc(run_manager.data.elapsed_time)
+	run_manager.on_room_enemies_cleared()
 
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_room_cleared() -> void:
+func _rpc_room_cleared(at: float) -> void:
+	run_manager.set_clock(at)
 	run_manager.on_room_enemies_cleared()
 
 
@@ -1241,8 +1255,7 @@ func _fail_if_everyone_is_down() -> void:
 	for id: int in network_manager.connected_peers:
 		if not _down_peers.has(id):
 			return
-	run_manager.fail_run()
-	_rpc_fail_run.rpc()
+	_fail_run()
 
 
 func _dismiss_reward_panels() -> void:

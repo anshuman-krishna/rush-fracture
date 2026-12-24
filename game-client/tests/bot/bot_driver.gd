@@ -195,7 +195,7 @@ func _physics_process(delta: float) -> void:
 		_log("room limit reached, ending run")
 		gm.run_manager.fail_run()
 		if Game.is_online():
-			gm._rpc_fail_run.rpc()
+			gm._rpc_fail_run.rpc(gm.run_manager.data.elapsed_time)
 
 
 func _trace(delta: float, player: CharacterBody3D, data: RunData) -> void:

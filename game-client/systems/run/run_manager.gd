@@ -38,6 +38,7 @@ func start_run_with_floors(floors: Array, cfg: Dictionary = {}) -> void:
 	if data.mode == RunData.MODE_BOSS_RUSH:
 		data.metadata["rush_level"] = RoomGenerator.rush_level(cfg.get("rush_level", 1))
 		data.metadata["rush_full"] = RoomGenerator.rush_lineup(cfg.get("rush_bosses", [])).size() == RoomGenerator.RUSH_BOSSES.size()
+	data.elapsed_time = float(cfg.get("elapsed", 0.0))
 	data.floors = floors
 	data.room_sequence.clear()
 	for options: Array in floors:
@@ -54,6 +55,12 @@ func start_run_with_sequence(sequence: Array[RunData.RoomData], cfg: Dictionary 
 	for room: RunData.RoomData in sequence:
 		floors.append([room])
 	start_run_with_floors(floors, cfg)
+
+
+## online the host's clock is the one that counts.
+func set_clock(seconds: float) -> void:
+	if is_active and data:
+		data.elapsed_time = seconds
 
 
 func enter_current_room() -> void:
