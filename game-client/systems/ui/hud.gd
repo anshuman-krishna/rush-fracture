@@ -452,8 +452,11 @@ func _draw_radar(c: Vector2, k: float) -> void:
 	var y: float = c.y + r + 22.0 * k
 	if is_instance_valid(_network) and _network.is_online():
 		var ms: int = int(_network.estimated_ping_ms)
+		var quiet: float = _network.quiet_for()
 		var pc: Color = Color(0.5, 0.95, 0.55) if ms < 80 else (Color(0.95, 0.8, 0.3) if ms < 180 else Color(1.0, 0.4, 0.3))
-		_text(Vector2(c.x + r, y), "ping %d ms" % ms, int(14 * k), pc, HORIZONTAL_ALIGNMENT_RIGHT)
+		if quiet > 2.5:
+			pc = Color(1.0, 0.4, 0.3)
+		_text(Vector2(c.x + r, y), "ping %d ms" % ms if quiet <= 2.5 else "no answer for %d s" % int(quiet), int(14 * k), pc, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 20.0 * k
 	if is_instance_valid(_pvp) and _pvp.is_active():
 		_text(Vector2(c.x + r, y), "pvp encounter", int(15 * k), Color(1.0, 0.3, 0.2), HORIZONTAL_ALIGNMENT_RIGHT, true)

@@ -11,6 +11,7 @@ var menu_button: Button
 ## the run on the server's board, and the line about it. null: no server
 var _report: RunReporter.Report
 var _report_line: Label
+var _over_line: Label
 
 
 func _ready() -> void:
@@ -22,11 +23,13 @@ func _ready() -> void:
 
 ## extras: shards_earned, shard_breakdown, achievements, best_combo,
 ## prev_best_kills, prev_best_combo, damage_dealt, crits, weak_hits,
-## mode_name, ascension_unlocked (-1 if none), report (RunReporter.Report).
+## mode_name, ascension_unlocked (-1 if none), report (RunReporter.Report),
+## session_over (why the others are gone, if they are).
 func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	_clear_content()
 	var won: bool = data.status == RunData.RunStatus.COMPLETED
-	var heading: String = "run complete" if won else "you fell"
+	var cut_short: String = extras.get("session_over", "")
+	var heading: String = "run complete" if won else ("you fell" if cut_short.is_empty() else "cut short")
 	if data.is_endless():
 		heading = "depth %d" % data.rooms_cleared
 	var sub: String = String(extras.get("mode_name", ""))
@@ -101,6 +104,9 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	if int(extras.get("ascension_unlocked", -1)) > 0:
 		_note("ascension %d unlocked" % int(extras.ascension_unlocked), Color(1.0, 0.4, 0.9), 18)
 
+	_over_line = _note("", UiKit.WARN, 16)
+	_over_line.visible = false
+
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 18)
@@ -125,6 +131,16 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 
 	_open()
 	restart_button.grab_focus.call_deferred()
+	if not cut_short.is_empty():
+		session_over(cut_short)
+
+
+## the others are gone: say why, and there is no more running it back.
+func session_over(why: String) -> void:
+	restart_button.disabled = true
+	menu_button.grab_focus.call_deferred()
+	_over_line.text = "the game with the others is over: %s." % why
+	_over_line.visible = true
 
 
 func _show_report() -> void:

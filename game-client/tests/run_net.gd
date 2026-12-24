@@ -31,6 +31,8 @@ extends SceneTree
 #                     others do about it
 #   --crash-after=SEC the same without a goodbye, like a crash
 #   --leave-in-duel   quit a moment after the duel begins (join side)
+#   --expect-over     the session is meant to end under this side, which then
+#                     has to reach the summary all the same
 #   --cut-after=SEC   with --relay: lose the connection this long after the run
 #                     starts, --cut-for=SEC later it can be had again (default 5)
 #   --cuts=N          that many times, --cut-after=SEC apart (default 1)
@@ -167,7 +169,7 @@ func _direct_code() -> String:
 ## a client has nothing left to test once the host is gone.
 func _on_session_over() -> void:
 	print("[net] %s: the session is over: %s" % [_role, _net.last_error])
-	if not _driver.get("_done"):
+	if not _driver.get("_done") and not _opts.has("expect-over"):
 		print("[net] %s: FAIL (host left before this side finished)" % _role)
 		_quit_in = 0.5
 
@@ -193,6 +195,9 @@ func _on_finished(passed: bool, reason: String) -> void:
 	Engine.time_scale = 1.0
 	_exit_code = 0 if passed else 1
 	print("[net] %s: %s (%s)" % [_role, "PASS" if passed else "FAIL", reason])
+	if _opts.has("expect-over"):
+		var line: Label = Game.manager().summary_ui.get("_over_line")
+		print("[net] %s: the summary says \"%s\"" % [_role, line.text])
 	_report()
 	await Smoke.say_report(self, "net")
 	# stay connected a little longer so the other side sees the end as well

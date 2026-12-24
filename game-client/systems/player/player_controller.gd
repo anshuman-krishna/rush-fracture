@@ -82,6 +82,8 @@ var familiar_count: int = 0
 ## what stands over this one's head on the other players' screens. the host
 ## gives out the names, see NetworkManager
 var display_name: String = "player"
+## the connection of whoever plays this one is down
+var is_away: bool = false
 var _tag: Label3D
 var _puppet_familiars: Array[MeshInstance3D] = []
 var _puppet_phase: float = 0.0
@@ -447,7 +449,10 @@ func _update_tag() -> void:
 		_tag.position = Vector3(0, 2.35, 0)
 		add_child(_tag)
 	var ratio: float = float(health) / float(maxi(1, max_health))
-	if is_dead:
+	if is_away:
+		_tag.text = "%s  ·  reconnecting" % display_name
+		_tag.modulate = Color(0.7, 0.7, 0.7)
+	elif is_dead:
 		_tag.text = "%s  ·  down" % display_name
 		_tag.modulate = Color(1.0, 0.35, 0.3)
 	else:
@@ -791,9 +796,25 @@ func apply_impulse(impulse: Vector3) -> void:
 	velocity += impulse
 
 
+func set_away(away: bool) -> void:
+	if away == is_away:
+		return
+	is_away = away
+	var pm: PlayerManager = _find_player_manager()
+	if away:
+		remove_from_group("player")
+		pm.unregister_player(self)
+	else:
+		add_to_group("player")
+		pm.register_player(self)
+	collision_layer = 0 if away else Layers.PLAYER
+
+
 # --- health -----------------------------------------------------------------
 
 func take_damage(amount: int, info: DamageInfo = null) -> void:
+	if is_away:
+		return
 	if not _is_local_authority():
 		# the caller (an enemy on the host, a hazard on another peer) does not
 		# own this player; mutating health here would be overwritten by the

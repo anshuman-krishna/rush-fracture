@@ -11,6 +11,7 @@ var _player_scene: PackedScene
 var _spawn_root: Node
 var _network_manager: NetworkManager
 var _spawned_players: Dictionary = {}
+var _own: CharacterBody3D
 var _replicating: bool = false
 
 
@@ -21,7 +22,8 @@ func setup(spawn_root: Node, network_manager: NetworkManager) -> void:
 	network_manager.player_connected.connect(_on_player_connected)
 	network_manager.player_disconnected.connect(_on_player_disconnected)
 	network_manager.names_changed.connect(_name_everyone)
-	network_manager.server_disconnected.connect(despawn_all)
+	network_manager.line_changed.connect(_on_line_changed)
+	network_manager.server_disconnected.connect(_despawn_the_others)
 
 
 ## registers a body that already exists in the scene (the local player) so it
@@ -33,6 +35,7 @@ func adopt_player(peer_id: int, player: CharacterBody3D) -> void:
 	player.set_multiplayer_authority(peer_id)
 	add_synchronizer(player, peer_id)
 	_spawned_players[peer_id] = player
+	_own = player
 
 
 func spawn_for_peer(peer_id: int) -> CharacterBody3D:
@@ -72,10 +75,11 @@ func set_replicating(on: bool) -> void:
 				sync.public_visibility = on
 
 
-func despawn_all() -> void:
+## our own body stays: the session may be over, the run's last screen is not.
+func _despawn_the_others() -> void:
 	for peer_id: int in _spawned_players.keys():
-		_despawn(peer_id)
-	_spawned_players.clear()
+		if _spawned_players[peer_id] != _own:
+			_despawn(peer_id)
 
 
 func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
@@ -93,6 +97,14 @@ func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
 		config.add_property(NodePath(".:%s" % prop))
 	sync.replication_config = config
 	player.add_child(sync)
+
+
+## a player whose connection is down stands there, out of everybody's reach,
+## until they are back.
+func _on_line_changed() -> void:
+	for peer_id: int in _spawned_players:
+		if is_instance_valid(_spawned_players[peer_id]):
+			_spawned_players[peer_id].set_away(_network_manager.away.has(peer_id))
 
 
 func _name_everyone() -> void:

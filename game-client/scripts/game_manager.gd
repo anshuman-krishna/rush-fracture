@@ -58,6 +58,7 @@ var camera: Camera3D
 var network_manager: NetworkManager
 var game_mode: GameModeManager
 var pvp_manager: PvPManager
+var connection_hold: ConnectionHold
 
 # read by the pause menu and the playtest bot
 var awaiting_upgrade: bool = false
@@ -90,6 +91,8 @@ var _shop_items: Array[Dictionary] = []
 var _shared_enemy_speed_bonus: float = 0.0
 var _pvp_active: bool = false
 var _match_ended: bool = false
+## why the session with the others is over, once it is
+var _session_over: String = ""
 var _onboarding: OnboardingOverlay
 var _fracture_delay: float = -1.0
 var _head_start: float = 0.0
@@ -247,8 +250,12 @@ func _apply_settings() -> void:
 func _detect_network() -> void:
 	network_manager = get_node_or_null("/root/NetworkManager") as NetworkManager
 	if network_manager:
-		network_manager.server_disconnected.connect(_on_server_disconnected)
+		network_manager.server_disconnected.connect(_on_session_over)
 		network_manager.player_disconnected.connect(_on_peer_disconnected)
+	if _is_online():
+		connection_hold = ConnectionHold.new(network_manager, func() -> bool: return _pvp_active)
+		connection_hold.leave_requested.connect(_leave_to_menu)
+		pause_menu.get_parent().add_child.call_deferred(connection_hold)
 
 
 func _detect_game_mode() -> void:
@@ -499,6 +506,8 @@ func _do_start_run(cfg: Dictionary) -> void:
 	room_controller.set_enemy_speed_mod(&"difficulty", Difficulty.value(difficulty, "enemy_speed"))
 	_deadline = DEADLINE_START if cfg.get("mode", RunData.MODE_STANDARD) == RunData.MODE_DEADLINE else -1.0
 	player.reset_for_run(Vector3(0, 2, 0))
+	if connection_hold:
+		connection_hold.enabled = true
 
 	if cfg.get("mode", RunData.MODE_STANDARD) == RunData.MODE_DAILY:
 		_profile.daily_last_played = GameModeManager.daily_key()
@@ -1377,6 +1386,9 @@ func _show_summary(data: RunData, combo_best: int, pvp_won: bool) -> void:
 	extras["ascension_unlocked"] = _profile.ascension_unlocked if _profile.ascension_unlocked > was_unlocked else -1
 	data.metadata["shards_earned"] = total_shards
 	extras["report"] = RunReporter.shared(get_tree()).current
+	if connection_hold:
+		connection_hold.enabled = false
+	extras["session_over"] = _session_over
 	summary_ui.show_summary(data, extras)
 
 
@@ -1420,8 +1432,19 @@ func _leave_to_menu() -> void:
 		push_error("failed to change scene to main_menu: %s" % error_string(err))
 
 
-func _on_server_disconnected() -> void:
-	_leave_to_menu()
+## the host is gone, or our own connection is and did not come back. a run in
+## progress ends here with everything it earned; the menu says why otherwise.
+func _on_session_over() -> void:
+	get_tree().paused = false
+	if not summary_ui.is_open() and (game_mode.is_versus() or not run_manager.is_active):
+		_leave_to_menu()
+		return
+	_session_over = network_manager.last_error
+	network_manager.last_error = ""
+	if summary_ui.is_open():
+		summary_ui.session_over(_session_over)
+	else:
+		run_manager.fail_run()
 
 
 func _on_peer_disconnected(peer_id: int) -> void:

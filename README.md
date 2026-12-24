@@ -174,7 +174,9 @@ a host and up to four others, two ways:
 - **online** (needs the game's server, see "backend"): one player opens a room and gets a six-character code from the server; friends type or paste it and join from anywhere. a room can also be opened to anyone, and then it is in everybody's list of open rooms with the host's name, the mode and the difficulty. everyone makes an ordinary outgoing connection to the server's relay, so **nobody shares an ip address and nobody opens a port**. the relay stamps every packet with its real sender and caps what a room may send.
 - **local network**: a direct ENet connection, for when there is no server. the joiner types the room code and the host's address on the network.
 
-sessions of two, three and four players, both ways, have been played through by bots on one machine.
+**when a connection breaks** in an online game, the relay keeps that player's seat for 45 seconds, the game reconnects by itself, and what was missed is sent again. while the host is away everybody waits, with a countdown. while somebody else is away the others play on, and the missing player stands there out of reach of everything until they are back; only a duel waits for them. when a session does end, the game says why, and a run in progress goes to its summary with everything it earned. on a local network a broken connection ends the session there and then.
+
+online sessions of two to five players and direct ones of two to four have been played through by bots on one machine, with connections cut on purpose on either side.
 
 - **co-op**: one shared run. enemies scale with the number of players, each player picks their own upgrades, and the run only ends when everyone is down in the same room.
 - **race**: a short four-room gauntlet scored on kills, damage and rooms, ending in a duel in the last arena.
@@ -292,6 +294,8 @@ everything runs headless from the command line. `--path game-client` is assumed 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
 
 with `--trace` every dice roll comes from `--seed`, and the bot prints a checksum of the fight after each room. two runs of the same code print the same lines, which is how to show that moving code about changed nothing (start both from an empty save: unlocks change the fight).
+
+the network session has options to lose a connection, crash or leave in the middle of a run, on either side, and says at the end what the player was told.
 
 the controller session needs no controller: it feeds the game the events a pad would send and checks that the player moved, turned, jumped, dashed, paused, picked a card and went on to the next room, and that aim assist turns the view toward an enemy.
 
