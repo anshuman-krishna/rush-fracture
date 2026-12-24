@@ -16,13 +16,6 @@ const (
 	// the hello is a line of text
 	maxHello = 1024
 
-	// what one connection may send: far above what a full room needs, far
-	// below what would crowd out the others
-	byteRate     = 2 << 20 // a second
-	byteBurst    = 4 << 20
-	messageRate  = 3000
-	messageBurst = 9000
-
 	// bytes waiting to be written to one connection before it is dropped.
 	// room for everything a seat may have kept, and as much again
 	maxQueue = 2 * maxKept
@@ -48,8 +41,6 @@ type conn struct {
 	from netip.Prefix
 	name string // the player's, when they proved who they are
 
-	bytes, messages budget
-
 	mu     sync.Mutex
 	queue  []frame
 	size   int // bytes in the queue, or taken from it and not sent yet
@@ -60,14 +51,22 @@ type conn struct {
 }
 
 func newConn(ws *websocket.Conn, from netip.Prefix, name string, held *atomic.Int64) *conn {
-	now := time.Now()
-	return &conn{
-		ws: ws, from: from, name: name, held: held,
-		bytes:    budget{left: byteBurst, burst: byteBurst, rate: byteRate, at: now},
-		messages: budget{left: messageBurst, burst: messageBurst, rate: messageRate, at: now},
-		wake:     make(chan struct{}, 1),
-	}
+	return &conn{ws: ws, from: from, name: name, held: held, wake: make(chan struct{}, 1)}
 }
+
+// pace is what one connection may send, a second and all at once.
+type pace struct {
+	bytes, bytesAtOnce, messages, messagesAtOnce float64
+}
+
+// in the busiest rooms played so far the host sent 50 KB and 450 messages a
+// second, and each of the others 9 KB and 150. "at once" is for somebody who
+// comes back and sends all that was kept meanwhile, and small enough that a
+// room full of guests cannot fill the queue to their host.
+var (
+	hostPace  = pace{bytes: 1 << 20, bytesAtOnce: 2 << 20, messages: 3000, messagesAtOnce: 9000}
+	guestPace = pace{bytes: 128 << 10, bytesAtOnce: 384 << 10, messages: 600, messagesAtOnce: 3000}
+)
 
 type budget struct {
 	left, burst, rate float64
@@ -76,6 +75,10 @@ type budget struct {
 
 func tooMuch(size, most int, held *atomic.Int64) bool {
 	return size > most || (size > fairShare && held.Load() > maxHeld)
+}
+
+func newBudget(rate, burst float64) budget {
+	return budget{left: burst, burst: burst, rate: rate, at: time.Now()}
 }
 
 func (b *budget) spend(n int, now time.Time) bool {

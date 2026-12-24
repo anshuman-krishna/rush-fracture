@@ -632,7 +632,7 @@ func TestAFloodEndsTheSeat(t *testing.T) {
 	// two bytes for "binary, this long", a mask of zeros, and the packet
 	tiny := append([]byte{0x82, 0x80 | headerSize, 0, 0, 0, 0}, packet(0, 0, "")...)
 	a.ws.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	if _, err := a.ws.NetConn().Write(bytes.Repeat(tiny, 2*messageBurst)); err != nil {
+	if _, err := a.ws.NetConn().Write(bytes.Repeat(tiny, 2*int(guestPace.messagesAtOnce))); err != nil {
 		t.Fatal(err)
 	}
 	for got := h.read(); got != fmt.Sprintf("peer_left %d", a.id); got = h.read() {
@@ -641,17 +641,39 @@ func TestAFloodEndsTheSeat(t *testing.T) {
 		}
 	}
 
-	large := packet(0, 0, strings.Repeat("x", maxFrame-headerSize))
-	for range 2 * byteBurst / maxFrame {
-		if h.ws.WriteMessage(websocket.BinaryMessage, large) != nil {
-			break
-		}
-	}
+	const body = 60000
+	large := append([]byte{0x82, 0x80 | 126, (body + headerSize) >> 8, (body + headerSize) & 0xff, 0, 0, 0, 0}, packet(0, 0, strings.Repeat("x", body))...)
+	h.ws.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	h.ws.NetConn().Write(bytes.Repeat(large, 6*int(hostPace.bytesAtOnce)/body)) // cut off at some point
 	if got := h.read(); !strings.HasPrefix(got, "end") {
 		t.Errorf("got %q", got)
 	}
 	if got := refusal(t, url, nil, message{Op: "join", V: Version, Game: "1.0.0", Code: h.code}); got != "end: no_room" {
 		t.Errorf("the host's room should be gone: got %q", got)
+	}
+}
+
+func TestGuestsTogetherCannotCostTheHostItsLine(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	var guests []*client
+	for range maxSeats - 1 {
+		guests = append(guests, join(t, h))
+	}
+	large := packet(0, 0, strings.Repeat("x", 32<<10))
+	perGuest := int(guestPace.bytesAtOnce) / len(large)
+	for _, g := range guests {
+		for range perGuest {
+			if err := g.ws.WriteMessage(websocket.BinaryMessage, large); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// the host has not read a byte of it so far
+	for n := range perGuest * len(guests) {
+		if got := h.read(); !strings.HasSuffix(got, "xxx") {
+			t.Fatalf("after %d of their packets: %.60q", n, got)
+		}
 	}
 }
 
@@ -680,7 +702,7 @@ func TestASlowReaderHoldsNobodyUp(t *testing.T) {
 	rm := r.rooms[h.code]
 	r.mu.Unlock()
 	body := strings.Repeat("x", 32<<10)
-	const packets, atOnce = 3 * maxKept / (32 << 10), 8
+	const packets, atOnce = 5 * maxKept / 4 / (32 << 10), 8
 	for range packets / atOnce {
 		for range atOnce {
 			h.send(0, reliable, body)

@@ -348,7 +348,7 @@ what that **cannot** prove: that somebody played it. the game's code is in this 
 
 a player's secret or a run's token goes in an `Authorization: Bearer` header. on a server with an `API_KEY`, every route except `/health` also wants that key in `X-API-Key`; it keeps strangers off a private server and says nothing about who a player is. requests are limited per address before anything else is looked at, bodies are 4 KB at most, and the log holds no addresses, names or tokens.
 
-the relay gives an address 24 connections and 8 rooms, a room 5 seats, and a connection about 2 MB a second. a room code can be guessed at 10 times a minute, and there are a billion of them. a player whose connection breaks keeps their seat for 45 seconds, and what they missed is sent again when they are back.
+the relay gives an address 24 connections and 8 rooms, a room 5 seats, its host about 1 MB a second and each of the others 128 KB, which is many times what a game sends. a room code can be guessed at 10 times a minute, and there are a billion of them. a player whose connection breaks keeps their seat for 45 seconds, and what they missed is sent again when they are back.
 
 ---
 

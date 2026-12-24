@@ -261,6 +261,12 @@ func (r *Relay) forget(rm *room, why string) {
 // should wait; anything else is why the seat is over.
 func (r *Relay) read(c *conn, rm *room, s *seat) string {
 	c.ws.SetReadLimit(maxFrame)
+	allowed := guestPace
+	if s.id == hostID {
+		allowed = hostPace
+	}
+	bytes := newBudget(allowed.bytes, allowed.bytesAtOnce)
+	messages := newBudget(allowed.messages, allowed.messagesAtOnce)
 	for {
 		c.ws.SetReadDeadline(time.Now().Add(deadline))
 		kind, raw, err := c.ws.ReadMessage()
@@ -270,7 +276,7 @@ func (r *Relay) read(c *conn, rm *room, s *seat) string {
 			return whyLeft
 		case err != nil && !errors.Is(err, websocket.ErrReadLimit):
 			return ""
-		case err != nil || !c.bytes.spend(len(raw), now) || !c.messages.spend(1, now):
+		case err != nil || !bytes.spend(len(raw), now) || !messages.spend(1, now):
 			slog.Warn("a connection sent more than a game does and was closed")
 			return whyFlood
 		}
