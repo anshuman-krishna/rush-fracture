@@ -287,9 +287,11 @@ everything runs headless from the command line. `--path game-client` is assumed 
 | two-player session | one copy with `-s res://tests/run_net.gd -- --role=host`, one with `--role=join` |
 | three or four players | the same, with `--players=3` (or 4) on the host and that many joining copies |
 | two-player session through the menu | `-s res://tests/run_lobby.gd -- --role=host`, then `--role=join --code=<the code it prints>` |
+| the game against the real server | `game-client/tests/server.sh` (needs go; starts the backend on a port of its own and stops it again) |
 | controller session | `godot --headless --fixed-fps 60 -s res://tests/run_pad.gd -- --style=playstation` |
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
-| screenshots | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
+| screenshots of the fights | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
+| screenshots of the menus | `godot -s res://tests/run_screens.gd -- --out=some/dir` |
 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
 
