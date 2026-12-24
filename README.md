@@ -298,38 +298,42 @@ point `APPDATA` (or the platform equivalent) at a scratch directory when running
 
 ## backend (optional)
 
-a go service with a SQLite file. it relays online games by room code, keeps run results and serves the leaderboard.
-
-**shipping with a server.** whoever builds the game can bake in their server under project settings, `rush_fracture/online/default_server` (and `default_key`); players can still type their own under settings, online. with neither, the game is fully offline and online play falls back to the local network.
-
-**the game and the board.** nothing is sent anywhere by default. under settings, online, a player can enter a server address, the server's key and a name; from then on each finished run is sent (two requests: start, end) and the **leaderboard** tab under progression shows the best run of each player, per mode. a boss rush with a hand-picked lineup has its own board, apart from the full roster. the score is worked out by the game from rooms, kills, bosses, best combo, a bonus for a finished run that grows the faster it was, ascension and the difficulty dial. the server checks that every number is within sane bounds, but it cannot tell a real score from a forged one: treat it as a board among friends, not a ranked ladder.
+a go service with one SQLite file. it relays online games by room code, looks after players' names, and keeps the leaderboards.
 
 ```bash
 cd backend
-cp .env.example .env   # set a real API_KEY first
-docker compose up --build -d
+go run ./cmd     # listens on :8080 and keeps its data in rush-fracture.db
 ```
 
-this builds the two-stage `Dockerfile` (CGO enabled for the sqlite driver), serves on port 8080 with a persistent volume, and checks `/health` on an interval. without docker, `go run ./cmd` works against a local file.
+it needs go and nothing else: no c compiler, no other server. settings come from the environment, and `.env.example` explains each one. a value that makes no sense stops the server instead of being guessed at.
+
+in a container: `cp .env.example .env`, set an `API_KEY` in it, then `docker compose up --build -d`.
+
+**shipping with a server.** whoever builds the game can bake in their server under project settings, `rush_fracture/online/default_server` (and `default_key`); players can still type their own under settings, online. with neither, the game is fully offline and online play falls back to the local network.
+
+**names.** the first player to ask for a name gets it, with a secret the server only keeps a hash of. from then on nobody else can play under that name, or under one that reads the same (`Rook`, `r_ook` and `R00K` are one name). a name whose owner never finishes a run is free again after 90 days. `go run ./cmd -remove-player "name"` takes a player off the server with all their scores.
+
+**scores.** the game never sends one. it says when a run starts and gets a token that is good for that run only; then it reports each room as it is cleared, and the end. the server knows the map of every mode and works the score out itself. it turns a run away, for good, when a room comes out of order or does not belong on that floor, was cleared faster than its enemies can appear, held more kills than fit into the time, or when more time has gone by in the game than on the server's own clock.
+
+what that **cannot** prove: that somebody played it. the game's code is in this repository, so a changed copy can report a run that never happened, as long as it looks like a real one and takes as long as one. the difficulty, the ascension tier and the number of players are the game's word too. it is a board for people who mostly play fair, not one to give prizes on. runs from before any of this was checked stay on the board and are marked.
+
+**a database from the first version** is copied to `<file>.v1` and moved over the first time the new server opens it. players and finished runs come along.
 
 | method | path | purpose |
 |--------|------|---------|
-| GET | /health | liveness and db check |
-| POST | /api/users | create a user |
-| GET | /api/users/{id} | fetch a user |
-| POST | /api/runs/start | start a run |
-| POST | /api/runs/{id}/end | submit run results |
-| GET | /api/runs/{id} | fetch a run |
-| POST | /api/runs/{id}/rooms/enter | log a room entered |
-| POST | /api/runs/{id}/rooms/clear | log a room cleared |
-| POST | /api/runs/{id}/upgrade | log an upgrade choice |
-| GET | /api/runs/{id}/events | a run's event log |
-| GET | /api/stats/{userId} | aggregate stats for a user |
-| GET | /api/leaderboard?mode=sprint&limit=20 | best finished run of each player in a mode (every mode when none is given), best first |
-| GET | /ws | websocket hub (not used by anything yet) |
-| GET | /relay | websocket relay for online play by room code (see `internal/relay`) |
+| GET | /health | is it up, and can it reach its data |
+| POST | /api/players | claim a name, and get the secret that proves it |
+| GET, PATCH, DELETE | /api/me | the player's own name: read it, change it, or remove it with every score |
+| POST | /api/runs | start a run, and get its token |
+| POST | /api/runs/rooms | report a cleared room |
+| POST | /api/runs/finish | report the end; answers with the score and where it stands |
+| GET | /api/leaderboard?mode=sprint&limit=20 | each player's best run, best first: per mode, per day for the daily, and apart for runs played together (`team=1`) |
+| GET | /api/rooms | online games anyone may join |
+| GET | /relay | websocket relay for online play (the protocol is described in `internal/relay/protocol.go`) |
 
-every route except `/health` requires an `X-API-Key` header when `API_KEY` is set, is rate limited per address and has a body size cap. that is a gate, not per-user authentication.
+a player's secret or a run's token goes in an `Authorization: Bearer` header. on a server with an `API_KEY`, every route except `/health` also wants that key in `X-API-Key`; it keeps strangers off a private server and says nothing about who a player is. requests are limited per address before anything else is looked at, bodies are 4 KB at most, and the log holds no addresses, names or tokens.
+
+the relay gives an address 24 connections and 8 rooms, a room 5 seats, and a connection about 2 MB a second. a room code can be guessed at 10 times a minute, and there are a billion of them. a player whose connection breaks keeps their seat for 45 seconds, and what they missed is sent again when they are back.
 
 ---
 

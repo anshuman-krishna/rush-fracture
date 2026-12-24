@@ -1,61 +1,58 @@
+// package config reads the server's settings from the environment. a value
+// that makes no sense stops the server: starting with a guess instead would
+// hide it.
 package config
 
 import (
-	"os"
+	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 )
 
 type Config struct {
-	Address         string
-	DatabasePath    string
+	Address      string
+	DatabasePath string
+	// APIKey keeps strangers off a private server. empty: open to everyone
 	APIKey          string
-	AllowedOrigins  []string
 	RateLimitPerMin int
-	MaxBodyBytes    int64
+	// TrustedProxies are the reverse proxies whose word is taken for who is calling
+	TrustedProxies []netip.Prefix
 }
 
-func Load() Config {
-	return Config{
-		Address:         envOr("SERVER_ADDRESS", ":8080"),
-		DatabasePath:    envOr("DATABASE_PATH", "rush-fracture.db"),
-		APIKey:          envOr("API_KEY", ""),
-		AllowedOrigins:  splitCSV(envOr("ALLOWED_ORIGINS", "")),
-		RateLimitPerMin: envOrInt("RATE_LIMIT_PER_MIN", 120),
-		MaxBodyBytes:    int64(envOrInt("MAX_BODY_BYTES", 65536)),
-	}
-}
-
-func envOr(key, fallback string) string {
-	if val := os.Getenv(key); val != "" {
-		return val
-	}
-	return fallback
-}
-
-func envOrInt(key string, fallback int) int {
-	val := os.Getenv(key)
-	if val == "" {
-		return fallback
-	}
-	n, err := strconv.Atoi(val)
-	if err != nil {
-		return fallback
-	}
-	return n
-}
-
-func splitCSV(val string) []string {
-	if val == "" {
-		return nil
-	}
-	parts := strings.Split(val, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		if p != "" {
-			out = append(out, p)
+// Load reads the settings with getenv, os.Getenv outside the tests.
+func Load(getenv func(string) string) (Config, error) {
+	or := func(name, otherwise string) string {
+		if v := strings.TrimSpace(getenv(name)); v != "" {
+			return v
 		}
+		return otherwise
 	}
-	return out
+	c := Config{
+		Address:      or("SERVER_ADDRESS", ":8080"),
+		DatabasePath: or("DATABASE_PATH", "rush-fracture.db"),
+		APIKey:       or("API_KEY", ""),
+	}
+	var err error
+	if c.RateLimitPerMin, err = strconv.Atoi(or("RATE_LIMIT_PER_MIN", "120")); err != nil || c.RateLimitPerMin < 1 {
+		return c, fmt.Errorf("RATE_LIMIT_PER_MIN must be a whole number above zero")
+	}
+	for _, one := range strings.Split(or("TRUSTED_PROXIES", ""), ",") {
+		if one = strings.TrimSpace(one); one == "" {
+			continue
+		}
+		p, err := parsePrefix(one)
+		if err != nil {
+			return c, fmt.Errorf("TRUSTED_PROXIES: %q is neither an address nor a range", one)
+		}
+		c.TrustedProxies = append(c.TrustedProxies, p)
+	}
+	return c, nil
+}
+
+func parsePrefix(s string) (netip.Prefix, error) {
+	if a, err := netip.ParseAddr(s); err == nil {
+		return a.Prefix(a.BitLen())
+	}
+	return netip.ParsePrefix(s)
 }

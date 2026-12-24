@@ -3,8 +3,11 @@ package relay
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -12,275 +15,766 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func newServer(t *testing.T) (*Relay, string) {
+const reliable, unreliable = true, false
+
+// a relay with a short grace. X-From and X-Name stand in for what the api
+// works out about whoever connects.
+func serve(t *testing.T, grace time.Duration) (*Relay, string) {
 	t.Helper()
-	r := New(nil)
-	srv := httptest.NewServer(http.HandlerFunc(r.Handle))
-	t.Cleanup(srv.Close)
+	before := runtime.NumGoroutine()
+	r := New()
+	r.grace = grace
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		from, err := netip.ParseAddr(req.Header.Get("X-From"))
+		if err != nil {
+			from = netip.MustParseAddr("203.0.113.7")
+		}
+		if !r.Serve(w, req, from, req.Header.Get("X-Name")) {
+			http.Error(w, "busy", http.StatusTooManyRequests)
+		}
+	}))
+	t.Cleanup(func() {
+		r.Stop()
+		srv.CloseClientConnections()
+		srv.Close()
+		eventually(t, "every room and byte to be let go", func() bool {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			return len(r.rooms) == 0 && len(r.conns) == 0 && len(r.perFrom) == 0 && r.kept.Load() == 0
+		})
+		eventually(t, "every goroutine to end", func() bool { return runtime.NumGoroutine() <= before+2 })
+	})
 	return r, "ws" + strings.TrimPrefix(srv.URL, "http")
 }
 
-func dial(t *testing.T, url string) *websocket.Conn {
+func eventually(t *testing.T, what string, done func() bool) {
 	t.Helper()
-	c, _, err := websocket.DefaultDialer.Dial(url, nil)
-	if err != nil {
-		t.Fatalf("dial: %v", err)
+	for range 200 {
+		if done() {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	t.Cleanup(func() { c.Close() })
+	t.Errorf("still waiting for %s", what)
+}
+
+// client speaks the protocol the way the game does.
+type client struct {
+	t         *testing.T
+	ws        *websocket.Conn
+	url       string
+	header    http.Header
+	code      string
+	pass      string
+	id        int32
+	sent, got uint32
+	acked     uint32 // the last ack from the server
+}
+
+func connect(t *testing.T, url string, header http.Header) *client {
+	t.Helper()
+	c := &client{t: t, url: url, header: header}
+	c.dial()
 	return c
 }
 
-func sendJSON(t *testing.T, c *websocket.Conn, v any) {
-	t.Helper()
-	raw, _ := json.Marshal(v)
-	c.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	if err := c.WriteMessage(websocket.TextMessage, raw); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-}
-
-func readControl(t *testing.T, c *websocket.Conn) control {
-	t.Helper()
-	c.SetReadDeadline(time.Now().Add(2 * time.Second))
-	kind, raw, err := c.ReadMessage()
+func (c *client) dial() {
+	c.t.Helper()
+	ws, _, err := websocket.DefaultDialer.Dial(c.url, c.header)
 	if err != nil {
-		t.Fatalf("read control: %v", err)
+		c.t.Fatalf("dial: %v", err)
 	}
-	if kind != websocket.TextMessage {
-		t.Fatalf("expected a text message, got binary %v", raw)
-	}
-	var m control
-	if err := json.Unmarshal(raw, &m); err != nil {
-		t.Fatalf("bad control %q: %v", raw, err)
-	}
-	return m
+	c.t.Cleanup(func() { ws.Close() })
+	c.ws = ws
 }
 
-func sendData(t *testing.T, c *websocket.Conn, target int32, payload string) {
+func (c *client) write(kind int, raw []byte) {
+	c.t.Helper()
+	c.ws.SetWriteDeadline(time.Now().Add(2 * time.Second))
+	if err := c.ws.WriteMessage(kind, raw); err != nil {
+		c.t.Fatalf("write: %v", err)
+	}
+}
+
+func (c *client) say(m message) {
+	c.t.Helper()
+	raw, _ := json.Marshal(m)
+	c.write(websocket.TextMessage, raw)
+}
+
+// a request of the host's, which is numbered
+func (c *client) ask(m message) {
+	c.t.Helper()
+	c.sent++
+	m.N = c.sent
+	c.say(m)
+}
+
+func packet(target int32, n uint32, body string) []byte {
+	raw := make([]byte, headerSize, headerSize+len(body))
+	binary.LittleEndian.PutUint32(raw, uint32(target))
+	if n != 0 {
+		raw[4] = 2
+	}
+	raw[5] = 3
+	binary.LittleEndian.PutUint32(raw[6:], n)
+	return append(raw, body...)
+}
+
+func (c *client) send(target int32, isReliable bool, body string) {
+	c.t.Helper()
+	n := uint32(0)
+	if isReliable {
+		c.sent++
+		n = c.sent
+	}
+	c.write(websocket.BinaryMessage, packet(target, n, body))
+}
+
+// the next message that is not an ack: "op ..." for text, "from: body" for a
+// packet. it checks the numbers on the way.
+func (c *client) read() string {
+	c.t.Helper()
+	for {
+		c.ws.SetReadDeadline(time.Now().Add(3 * time.Second))
+		kind, raw, err := c.ws.ReadMessage()
+		if err != nil {
+			return "end"
+		}
+		if kind == websocket.BinaryMessage {
+			if raw[5] != 3 {
+				c.t.Errorf("the channel changed on the way: %d", raw[5])
+			}
+			if n := binary.LittleEndian.Uint32(raw[6:]); n != 0 {
+				c.count(n)
+			}
+			return fmt.Sprintf("%d: %s", int32(binary.LittleEndian.Uint32(raw)), raw[headerSize:])
+		}
+		var m message
+		if err := json.Unmarshal(raw, &m); err != nil {
+			c.t.Fatalf("bad text %q: %v", raw, err)
+		}
+		if m.Op == "ack" {
+			c.acked = m.Got
+			continue
+		}
+		if m.N != 0 {
+			c.count(m.N)
+		}
+		switch m.Op {
+		case "hosted", "joined":
+			c.code, c.pass, c.id = m.Code, m.Pass, m.ID
+		}
+		out := m.Op
+		if m.ID != 0 {
+			out += fmt.Sprintf(" %d", m.ID)
+		}
+		if m.Why != "" {
+			out += " " + m.Why
+		}
+		if m.Op == "resumed" {
+			out += fmt.Sprintf(" at %d", m.Got)
+		}
+		return out
+	}
+}
+
+func (c *client) count(n uint32) {
+	c.t.Helper()
+	if n != c.got+1 {
+		c.t.Errorf("number %d after %d", n, c.got)
+	}
+	c.got = n
+}
+
+func (c *client) want(want string) {
+	c.t.Helper()
+	if got := c.read(); got != want {
+		c.t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+// proves nothing else is on its way to c: a marker from the host arrives next
+func (c *client) wantNothingBefore(host *client) {
+	c.t.Helper()
+	host.send(c.id, reliable, "marker")
+	c.want("1: marker")
+}
+
+// the connection breaks, with no goodbye
+func (c *client) drop() { c.ws.NetConn().Close() }
+
+func (c *client) resume() {
+	c.t.Helper()
+	c.dial()
+	c.say(message{Op: "resume", V: Version, Code: c.code, Pass: c.pass, Got: c.got})
+}
+
+func host(t *testing.T, url string) *client {
 	t.Helper()
-	buf := make([]byte, 4+len(payload))
-	binary.LittleEndian.PutUint32(buf, uint32(target))
-	copy(buf[4:], payload)
-	c.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	if err := c.WriteMessage(websocket.BinaryMessage, buf); err != nil {
-		t.Fatalf("write data: %v", err)
+	h := connect(t, url, nil)
+	h.say(message{Op: "host", V: Version, Game: "1.0.0"})
+	h.want("hosted 1")
+	if len(h.code) != codeLength || strings.Trim(h.code, codeAlphabet) != "" || len(h.pass) < 30 {
+		t.Fatalf("a room with code %q and pass %q", h.code, h.pass)
 	}
+	return h
 }
 
-func readData(t *testing.T, c *websocket.Conn) (int32, string) {
+func join(t *testing.T, h *client) *client {
 	t.Helper()
-	c.SetReadDeadline(time.Now().Add(2 * time.Second))
-	kind, raw, err := c.ReadMessage()
-	if err != nil {
-		t.Fatalf("read data: %v", err)
+	c := connect(t, h.url, nil)
+	c.say(message{Op: "join", V: Version, Game: "1.0.0", Code: " " + strings.ToLower(h.code)})
+	if got := c.read(); !strings.HasPrefix(got, "joined ") || c.id <= hostID || c.code != h.code {
+		t.Fatalf("got %q", got)
 	}
-	if kind != websocket.BinaryMessage || len(raw) < 4 {
-		t.Fatalf("expected a data packet, got %d %q", kind, raw)
-	}
-	return int32(binary.LittleEndian.Uint32(raw[:4])), string(raw[4:])
+	h.want(fmt.Sprintf("peer_joined %d", c.id))
+	return c
 }
 
-// proves c was sent nothing since the last read: the host sends c a marker,
-// and the marker must be the next thing c gets. (a timed-out read would
-// leave the gorilla connection unusable, so silence is checked this way.)
-func expectSilence(t *testing.T, c *websocket.Conn, h *websocket.Conn, id int32, what string) {
+// what a hello is answered with, and that the connection then ends
+func refusal(t *testing.T, url string, header http.Header, hello message) string {
 	t.Helper()
-	sendData(t, h, id, "marker")
-	if _, body := readData(t, c); body != "marker" {
-		t.Fatalf("%s: expected nothing before the marker, got %q", what, body)
+	c := connect(t, url, header)
+	c.say(hello)
+	got := c.read()
+	if strings.HasPrefix(got, "error ") {
+		c.want("end")
 	}
+	return got
 }
 
-func host(t *testing.T, url string) (*websocket.Conn, string) {
-	t.Helper()
-	h := dial(t, url)
-	sendJSON(t, h, control{Op: "host"})
-	m := readControl(t, h)
-	if m.Op != "hosted" || len(m.Code) != CodeLength || m.ID != 1 {
-		t.Fatalf("unexpected host reply %+v", m)
+func TestPacketsGoWhereTheyShould(t *testing.T) {
+	_, url := serve(t, time.Second)
+	h := host(t, url)
+	a, b := join(t, h), join(t, h)
+
+	// whatever id a player writes, the host gets it, from who really sent it
+	a.send(b.id, reliable, "from a")
+	h.want(fmt.Sprintf("%d: from a", a.id))
+	b.wantNothingBefore(h)
+
+	h.send(b.id, reliable, "to b")
+	b.want("1: to b")
+	a.wantNothingBefore(h)
+
+	for _, kind := range []bool{reliable, unreliable} {
+		h.send(0, kind, "all")
+		a.want("1: all")
+		b.want("1: all")
 	}
-	return h, m.Code
+	h.send(-a.id, unreliable, "not a")
+	b.want("1: not a")
+	a.wantNothingBefore(h)
+	h.send(hostID, reliable, "to myself")
+	h.send(99, reliable, "to nobody")
+	a.wantNothingBefore(h)
+	a.send(0, unreliable, "")
+	h.want(fmt.Sprintf("%d: ", a.id))
 }
 
-func join(t *testing.T, url, code string, h *websocket.Conn) (*websocket.Conn, int32) {
-	t.Helper()
-	c := dial(t, url)
-	sendJSON(t, c, control{Op: "join", Code: strings.ToLower(code)})
-	m := readControl(t, c)
-	if m.Op != "joined" || m.ID <= 1 {
-		t.Fatalf("unexpected join reply %+v", m)
-	}
-	if n := readControl(t, h); n.Op != "peer_joined" || n.ID != m.ID {
-		t.Fatalf("host was not told about the join: %+v", n)
-	}
-	return c, m.ID
-}
-
-func TestHostJoinAndForwarding(t *testing.T) {
-	_, url := newServer(t)
-	h, code := host(t, url)
-	a, aID := join(t, url, code, h)
-	b, bID := join(t, url, code, h)
-
-	// a player's packet reaches the host stamped with the player's id,
-	// whatever id the player wrote (no pretending to be someone else)
-	sendData(t, a, bID, "from a")
-	if from, body := readData(t, h); from != aID || body != "from a" {
-		t.Fatalf("host got %d %q", from, body)
-	}
-	expectSilence(t, b, h, bID, "a player cannot send straight to another player")
-
-	// host to one player
-	sendData(t, h, bID, "to b")
-	if from, body := readData(t, b); from != 1 || body != "to b" {
-		t.Fatalf("b got %d %q", from, body)
-	}
-	expectSilence(t, a, h, aID, "a packet for b only")
-
-	// host to everyone
-	sendData(t, h, 0, "all")
-	for _, c := range []*websocket.Conn{a, b} {
-		if from, body := readData(t, c); from != 1 || body != "all" {
-			t.Fatalf("broadcast got %d %q", from, body)
+func TestHellosThatAreRefused(t *testing.T) {
+	_, url := serve(t, time.Second)
+	h := host(t, url)
+	about := &About{Together: "coop", Mode: "standard", Difficulty: "standard"}
+	for _, c := range []struct {
+		hello message
+		want  string
+	}{
+		{message{Op: "dance", V: Version}, "error bad_hello"},
+		{message{Op: "host", V: 1, Game: "1.0.0"}, "error version"},
+		{message{Op: "host", V: Version}, "error bad_hello"},
+		{message{Op: "host", V: Version, Game: "<script>"}, "error bad_hello"},
+		{message{Op: "host", V: Version, Game: "1.0.0", Public: true, About: about}, "error no_name"},
+		{message{Op: "host", V: Version, Game: "1.0.0", About: &About{Together: "coop", Mode: "come and see", Difficulty: "standard"}}, "error bad_hello"},
+		{message{Op: "join", V: Version, Game: "1.0.0", Code: "ZZZZZZ"}, "error no_room"},
+		{message{Op: "join", V: Version, Game: "1.0.0", Code: ""}, "error no_room"},
+		{message{Op: "join", V: Version, Game: "1.1.0", Code: h.code}, "error version"},
+		{message{Op: "resume", V: Version, Code: h.code, Pass: "guess"}, "error gone"},
+		{message{Op: "resume", V: Version, Code: "ZZZZZZ", Pass: h.pass}, "error gone"},
+		{message{Op: "resume", V: Version, Code: h.code}, "error gone"},
+	} {
+		if got := refusal(t, url, nil, c.hello); got != c.want {
+			t.Errorf("%+v: got %q, want %q", c.hello, got, c.want)
 		}
 	}
-
-	// host to everyone but a
-	sendData(t, h, -aID, "not a")
-	if _, body := readData(t, b); body != "not a" {
-		t.Fatalf("exclude: b got %q", body)
+	for what, raw := range map[string]struct {
+		kind int
+		body []byte
+	}{
+		"junk":             {websocket.TextMessage, []byte("hello?")},
+		"a packet":         {websocket.BinaryMessage, packet(1, 0, "hi")},
+		"an endless hello": {websocket.TextMessage, []byte(`{"op":"host","v":2,"game":"1.4.0"}` + strings.Repeat(" ", maxHello))},
+	} {
+		c := connect(t, url, nil)
+		c.write(raw.kind, raw.body)
+		if got := c.read(); got != "error bad_hello" && got != "end" {
+			t.Errorf("%s: got %q", what, got)
+		}
 	}
-	expectSilence(t, a, h, aID, "the excluded player")
+	// the room is none the worse for it
+	h.send(0, reliable, "x")
+	join(t, h)
 }
 
-func TestBadHellosAndCodes(t *testing.T) {
-	_, url := newServer(t)
-	for _, hello := range []any{"junk", control{Op: "dance"}, control{Op: "join", Code: "ZZZZZZ"}, control{Op: "join", Code: "SHORT"}} {
-		c := dial(t, url)
-		if s, ok := hello.(string); ok {
-			c.WriteMessage(websocket.TextMessage, []byte(s))
-		} else {
-			sendJSON(t, c, hello)
-		}
-		if m := readControl(t, c); m.Op != "error" || m.Reason == "" {
-			t.Fatalf("hello %v: expected an error, got %+v", hello, m)
-		}
-		c.SetReadDeadline(time.Now().Add(2 * time.Second))
-		if _, _, err := c.ReadMessage(); err == nil {
-			t.Fatalf("hello %v: expected the connection to close", hello)
-		}
-	}
-	// binary before the hello
-	c := dial(t, url)
-	c.WriteMessage(websocket.BinaryMessage, []byte{1, 0, 0, 0, 9})
-	c.SetReadDeadline(time.Now().Add(2 * time.Second))
-	if _, _, err := c.ReadMessage(); err == nil {
-		t.Fatal("binary before the hello should close the connection")
+func TestAWebPageCannotConnect(t *testing.T) {
+	_, url := serve(t, time.Second)
+	_, res, err := websocket.DefaultDialer.Dial(url, http.Header{"Origin": {"https://evil.example"}})
+	if err == nil || res == nil || res.StatusCode != http.StatusForbidden {
+		t.Fatalf("got %v (%v)", res, err)
 	}
 }
 
-func TestRoomFullLockAndKick(t *testing.T) {
-	_, url := newServer(t)
-	h, code := host(t, url)
-	var players []*websocket.Conn
-	var ids []int32
-	for i := 0; i < MaxPeersPerRoom-1; i++ {
-		c, id := join(t, url, code, h)
-		players = append(players, c)
-		ids = append(ids, id)
+func TestFullLockedAndKicked(t *testing.T) {
+	_, url := serve(t, time.Second)
+	h := host(t, url)
+	var players []*client
+	for range maxSeats - 1 {
+		players = append(players, join(t, h))
 	}
-	extra := dial(t, url)
-	sendJSON(t, extra, control{Op: "join", Code: code})
-	if m := readControl(t, extra); m.Op != "error" || !strings.Contains(m.Reason, "full") {
-		t.Fatalf("expected a full room, got %+v", m)
+	knock := message{Op: "join", V: Version, Game: "1.0.0", Code: h.code}
+	if got := refusal(t, url, nil, knock); got != "error full" {
+		t.Errorf("a full room: got %q", got)
 	}
 
-	// a kicked player is told and dropped; the host hears it left
-	sendJSON(t, h, control{Op: "kick", ID: ids[0]})
-	if m := readControl(t, players[0]); m.Op != "closed" {
-		t.Fatalf("kicked player got %+v", m)
+	// only the host may send someone away
+	players[1].ask(message{Op: "kick", ID: players[2].id})
+	players[1].ask(message{Op: "lock"})
+	players[1].send(0, reliable, "done")
+	h.want(fmt.Sprintf("%d: done", players[1].id))
+	h.ask(message{Op: "kick", ID: hostID})
+	h.ask(message{Op: "kick", ID: players[0].id})
+	players[0].want("closed kicked")
+	players[0].want("end")
+	h.want(fmt.Sprintf("peer_left %d", players[0].id))
+	players[2].wantNothingBefore(h)
+
+	h.ask(message{Op: "lock"})
+	players[2].wantNothingBefore(h)
+	if got := refusal(t, url, nil, knock); got != "error started" {
+		t.Errorf("a locked room: got %q", got)
 	}
-	if m := readControl(t, h); m.Op != "peer_left" || m.ID != ids[0] {
-		t.Fatalf("host after the kick got %+v", m)
+	knock.Pass = players[0].pass
+	if got := refusal(t, url, nil, knock); got != "error started" {
+		t.Errorf("a player who was sent away: got %q", got)
+	}
+	h.ask(message{Op: "unlock"})
+	players[2].wantNothingBefore(h)
+	join(t, h)
+}
+
+func TestSayingGoodbye(t *testing.T) {
+	r, url := serve(t, time.Minute)
+	h := host(t, url)
+	a, b := join(t, h), join(t, h)
+	bye := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "")
+	a.write(websocket.CloseMessage, bye)
+	h.want(fmt.Sprintf("peer_left %d", a.id))
+	b.wantNothingBefore(h)
+	h.write(websocket.CloseMessage, bye)
+	b.want("closed host_left")
+	b.want("end")
+	eventually(t, "the room to go", func() bool { r.mu.Lock(); defer r.mu.Unlock(); return len(r.rooms) == 0 })
+	if got := refusal(t, url, nil, message{Op: "join", V: Version, Game: "1.0.0", Code: h.code}); got != "error no_room" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAPlayerDropsAndComesBack(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a, b := join(t, h), join(t, h)
+	h.send(a.id, reliable, "one")
+	a.want("1: one")
+	a.send(0, reliable, "first")
+	h.want(fmt.Sprintf("%d: first", a.id))
+
+	a.drop()
+	h.want(fmt.Sprintf("peer_away %d", a.id))
+	h.send(0, reliable, "two")
+	h.send(0, unreliable, "old news")
+	h.send(a.id, reliable, "three")
+	b.want("1: two")
+	b.want("1: old news")
+	b.send(0, reliable, "still here")
+	h.want(fmt.Sprintf("%d: still here", b.id))
+
+	id, pass := a.id, a.pass
+	a.resume()
+	a.want("resumed at 1")
+	a.want("1: two")
+	a.want("1: three")
+	h.want(fmt.Sprintf("peer_back %d", a.id))
+	a.wantNothingBefore(h)
+	a.send(0, reliable, "second")
+	h.want(fmt.Sprintf("%d: second", a.id))
+	if a.id != id || a.pass != pass {
+		t.Error("the seat changed")
 	}
 
-	// a player cannot kick or lock
-	sendJSON(t, players[1], control{Op: "kick", ID: ids[2]})
-	expectSilence(t, players[2], h, ids[2], "a player trying to kick another")
+	// a packet the server already had, sent again to be safe
+	a.write(websocket.BinaryMessage, packet(0, 2, "second"))
+	a.send(0, unreliable, "after")
+	h.want(fmt.Sprintf("%d: after", a.id))
+}
 
-	// locked: nobody new, even with a free place
-	sendJSON(t, h, control{Op: "lock"})
+func TestTheHostDropsAndComesBack(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a, b := join(t, h), join(t, h)
+	h.drop()
+	a.want("host_away")
+	b.want("host_away")
+	a.send(0, reliable, "are you there")
+	a.send(0, unreliable, "i am at 3, 4")
+	b.send(0, reliable, "me too")
 	time.Sleep(50 * time.Millisecond)
-	late := dial(t, url)
-	sendJSON(t, late, control{Op: "join", Code: code})
-	if m := readControl(t, late); m.Op != "error" || !strings.Contains(m.Reason, "started") {
-		t.Fatalf("expected a locked room, got %+v", m)
+
+	h.resume()
+	h.want("resumed at 0")
+	got := map[string]bool{h.read(): true, h.read(): true}
+	if !got[fmt.Sprintf("%d: are you there", a.id)] || !got[fmt.Sprintf("%d: me too", b.id)] {
+		t.Errorf("the host got %v", got)
+	}
+	a.want("host_back")
+	b.want("host_back")
+	h.send(0, reliable, "carry on")
+	a.want("1: carry on")
+	b.want("1: carry on")
+}
+
+// the game often knows its connection is dead before the server does
+func TestComingBackBeforeTheBreakIsNoticed(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	first := a.ws
+	a.resume()
+	a.want("resumed at 0")
+	h.send(0, reliable, "hello again")
+	a.want("1: hello again")
+	first.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, _, err := first.ReadMessage(); err == nil {
+		t.Error("the first connection should be closed")
+	}
+	a.wantNothingBefore(h)
+}
+
+func TestASeatIsGivenUpInTheEnd(t *testing.T) {
+	_, url := serve(t, 100*time.Millisecond)
+	h := host(t, url)
+	a, b := join(t, h), join(t, h)
+	h.ask(message{Op: "lock"})
+	a.drop()
+	h.want(fmt.Sprintf("peer_away %d", a.id))
+	h.want(fmt.Sprintf("peer_left %d", a.id))
+	if got := refusal(t, url, nil, message{Op: "resume", V: Version, Code: h.code, Pass: a.pass, Got: a.got}); got != "error gone" {
+		t.Errorf("too late: got %q", got)
+	}
+
+	// but the room still knows them, and lets them in past the lock
+	back := connect(t, url, nil)
+	back.say(message{Op: "join", V: Version, Game: "1.0.0", Code: h.code, Pass: a.pass})
+	if got := back.read(); got != fmt.Sprintf("joined %d", back.id) || back.id == a.id {
+		t.Fatalf("got %q", got)
+	}
+	h.want(fmt.Sprintf("peer_joined %d", back.id))
+
+	h.drop()
+	for _, p := range []*client{b, back} {
+		p.want("host_away")
+		p.want("closed host_lost")
+		p.want("end")
 	}
 }
 
-func TestHostLeavingClosesTheRoom(t *testing.T) {
-	r, url := newServer(t)
-	h, code := host(t, url)
-	a, aID := join(t, url, code, h)
-	b, _ := join(t, url, code, h)
+func TestEveryAbsenceIsTimedOnItsOwn(t *testing.T) {
+	const grace = 400 * time.Millisecond
+	_, url := serve(t, grace)
+	h := host(t, url)
+	a := join(t, h)
+	a.drop()
+	h.want(fmt.Sprintf("peer_away %d", a.id))
+	time.Sleep(grace * 3 / 4)
+	a.resume()
+	a.want("resumed at 0")
+	h.want(fmt.Sprintf("peer_back %d", a.id))
+	a.drop()
+	h.want(fmt.Sprintf("peer_away %d", a.id))
+	time.Sleep(grace / 2) // past the end of the first grace, not of this one
+	a.resume()
+	a.want("resumed at 0")
+}
 
-	// a player leaving: the host is told, the room stays
-	a.Close()
-	if m := readControl(t, h); m.Op != "peer_left" || m.ID != aID {
-		t.Fatalf("expected peer_left for a, got %+v", m)
+// the game itself stopped and was started again, sooner than anyone noticed
+func TestTheOldSeatMakesRoomForItsPlayer(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	h.ask(message{Op: "lock"})
+	a.wantNothingBefore(h)
+	again := connect(t, url, nil)
+	again.say(message{Op: "join", V: Version, Game: "1.0.0", Code: h.code, Pass: a.pass})
+	h.want(fmt.Sprintf("peer_left %d", a.id))
+	if got := again.read(); !strings.HasPrefix(got, "joined") {
+		t.Fatalf("got %q", got)
 	}
-
-	h.Close()
-	if m := readControl(t, b); m.Op != "closed" {
-		t.Fatalf("expected closed, got %+v", m)
-	}
-	time.Sleep(400 * time.Millisecond)
-	if rooms, _ := r.Stats(); rooms != 0 {
-		t.Fatalf("expected the room to be gone, %d left", rooms)
-	}
-	late := dial(t, url)
-	sendJSON(t, late, control{Op: "join", Code: code})
-	if m := readControl(t, late); m.Op != "error" {
-		t.Fatalf("joining a closed room should fail, got %+v", m)
+	h.want(fmt.Sprintf("peer_joined %d", again.id))
+	if got := refusal(t, url, nil, message{Op: "join", V: Version, Game: "1.0.0", Code: h.code, Pass: h.pass}); got != "error started" {
+		t.Errorf("the host's pass is not a player's: got %q", got)
 	}
 }
 
-func TestOversizeFrameDropsTheSender(t *testing.T) {
-	_, url := newServer(t)
-	h, code := host(t, url)
-	a, _ := join(t, url, code, h)
-	big := make([]byte, MaxFrame+10)
-	a.SetWriteDeadline(time.Now().Add(2 * time.Second))
-	a.WriteMessage(websocket.BinaryMessage, big)
-	if m := readControl(t, h); m.Op != "peer_left" {
-		t.Fatalf("expected the sender to be dropped, got %+v", m)
+func TestNonsenseEndsTheConnectionNotTheSeat(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	for what, raw := range map[string]struct {
+		kind int
+		body []byte
+	}{
+		"a packet with no header":       {websocket.BinaryMessage, []byte{1, 0, 0}},
+		"a number out of turn":          {websocket.BinaryMessage, packet(0, 7, "x")},
+		"text that is not json":         {websocket.TextMessage, []byte("{")},
+		"an ack for what was not sent":  {websocket.TextMessage, []byte(`{"op":"ack","got":400}`)},
+		"an ack from before the last":   {websocket.TextMessage, []byte(`{"op":"ack","got":0}`)},
+		"a request with a wrong number": {websocket.TextMessage, []byte(`{"op":"lock","n":9}`)},
+	} {
+		a := join(t, h)
+		h.send(a.id, reliable, "x")
+		a.want("1: x")
+		a.say(message{Op: "ack", Got: 1})
+		a.write(raw.kind, raw.body)
+		if got := h.read(); got != fmt.Sprintf("peer_away %d", a.id) {
+			t.Fatalf("%s: the host got %q", what, got)
+		}
+		a.resume()
+		if got := a.read(); got != "resumed at 0" {
+			t.Fatalf("%s: got %q", what, got)
+		}
+		h.want(fmt.Sprintf("peer_back %d", a.id))
+		h.ask(message{Op: "kick", ID: a.id})
+		h.want(fmt.Sprintf("peer_left %d", a.id))
 	}
 }
 
-func TestTrafficBudget(t *testing.T) {
-	p := &peer{tokens: ByteBurst, last: time.Now()}
-	if !p.spend(ByteBurst / 2) {
-		t.Fatal("half the burst should be allowed")
+func TestAnOversizedPacketEndsTheSeat(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	a.send(0, reliable, strings.Repeat("x", maxFrame-headerSize))
+	if got := h.read(); len(got) < maxFrame-headerSize {
+		t.Fatal("the largest packet allowed should pass")
 	}
-	if p.spend(ByteBurst) {
-		t.Fatal("more than the burst at once should not be")
+	a.send(0, reliable, strings.Repeat("x", maxFrame-headerSize+1))
+	h.want(fmt.Sprintf("peer_left %d", a.id))
+}
+
+func TestAFloodEndsTheSeat(t *testing.T) {
+	_, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	go func() {
+		for range messageBurst * 2 {
+			if a.ws.WriteMessage(websocket.BinaryMessage, packet(0, 0, "")) != nil {
+				return
+			}
+		}
+	}()
+	for {
+		switch got := h.read(); got {
+		case fmt.Sprintf("%d: ", a.id):
+		case fmt.Sprintf("peer_left %d", a.id):
+			return
+		default:
+			t.Fatalf("got %q", got)
+		}
 	}
-	p = &peer{tokens: 0, last: time.Now().Add(-time.Second)}
-	if !p.spend(ByteRate / 2) {
-		t.Fatal("a second later the rate should have refilled")
+}
+
+func TestBudget(t *testing.T) {
+	now := time.Now()
+	b := budget{left: 100, burst: 100, rate: 10, at: now}
+	if !b.spend(100, now) || b.spend(1, now) {
+		t.Error("the burst, and no more")
 	}
+	b = budget{left: 0, burst: 100, rate: 10, at: now}
+	if !b.spend(10, now.Add(time.Second)) || b.spend(1, now.Add(time.Second)) {
+		t.Error("a second gives back what the rate says")
+	}
+	if b.spend(101, now.Add(time.Hour)) {
+		t.Error("an hour saves up no more than the burst")
+	}
+}
+
+// one player's line is so bad that nothing gets through
+func TestASlowReaderHoldsNobodyUp(t *testing.T) {
+	r, url := serve(t, time.Minute)
+	h := host(t, url)
+	slow, quick := join(t, h), join(t, h)
+	// the server's side of the slow line: what the sockets take is little
+	r.mu.Lock()
+	rm := r.rooms[h.code]
+	r.mu.Unlock()
+	body := strings.Repeat("x", 32<<10)
+	const packets = 3 * maxKept / (32 << 10)
+	done := make(chan bool)
+	go func() {
+		for i := range packets {
+			if got := quick.read(); len(got) < len(body) {
+				t.Errorf("packet %d: got %.40q", i, got)
+				break
+			}
+			quick.say(message{Op: "ack", Got: quick.got})
+		}
+		close(done)
+	}()
+	for i := range packets {
+		h.send(0, reliable, body)
+		if i%16 == 15 {
+			time.Sleep(20 * time.Millisecond) // inside the host's own budget
+		}
+	}
+	<-done
+	h.want(fmt.Sprintf("peer_left %d", slow.id))
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	if len(rm.seats) != 2 {
+		t.Errorf("%d seats left", len(rm.seats))
+	}
+}
+
+func TestAcks(t *testing.T) {
+	r, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	for range ackEvery {
+		a.send(0, reliable, "x")
+	}
+	h.send(a.id, reliable, "marker")
+	a.want("1: marker")
+	eventually(t, "the server to say it has them all", func() bool {
+		h.send(a.id, unreliable, "more")
+		a.read()
+		return a.acked == ackEvery
+	})
+	for range ackEvery {
+		h.read()
+	}
+	h.say(message{Op: "ack", Got: h.got})
+	a.say(message{Op: "ack", Got: a.got})
+	eventually(t, "nothing to be kept any more", func() bool { return r.kept.Load() == 0 })
+}
+
+func TestGuessingCodes(t *testing.T) {
+	_, url := serve(t, time.Second)
+	h := host(t, url)
+	from := func(a string) http.Header { return http.Header{"X-From": {a}} }
+	guess := message{Op: "join", V: Version, Game: "1.0.0", Code: "AAAAAA"}
+	for i := range maxGuesses {
+		if got := refusal(t, url, from("198.51.100.1"), guess); got != "error no_room" {
+			t.Fatalf("guess %d: got %q", i+1, got)
+		}
+	}
+	// out of guesses, even the right code is not answered
+	guess.Code = h.code
+	if got := refusal(t, url, from("198.51.100.1"), guess); got != "error slow_down" {
+		t.Errorf("got %q", got)
+	}
+	if got := refusal(t, url, from("198.51.100.2"), guess); !strings.HasPrefix(got, "joined") {
+		t.Errorf("somebody else should still get in: %q", got)
+	}
+}
+
+func TestLimitsForOneAddress(t *testing.T) {
+	_, url := serve(t, time.Second)
+	from := http.Header{"X-From": {"198.51.100.1"}}
+	open := message{Op: "host", V: Version, Game: "1.0.0"}
+	for range maxRoomsPerAddress {
+		c := connect(t, url, from)
+		c.say(open)
+		c.want("hosted 1")
+	}
+	if got := refusal(t, url, from, open); got != "error busy" {
+		t.Errorf("a room too many: got %q", got)
+	}
+	for range maxConnsPerAddress - maxRoomsPerAddress - 1 {
+		connect(t, url, from)
+	}
+	eventually(t, "the refused connection to be gone and the rest to count", func() bool {
+		ws, res, err := websocket.DefaultDialer.Dial(url, from)
+		if err == nil {
+			t.Cleanup(func() { ws.Close() })
+			return false
+		}
+		return res != nil && res.StatusCode == http.StatusTooManyRequests
+	})
+	c := connect(t, url, http.Header{"X-From": {"198.51.100.2"}})
+	c.say(open)
+	c.want("hosted 1")
+}
+
+func TestThePublicList(t *testing.T) {
+	r, url := serve(t, time.Minute)
+	host(t, url) // not public: never listed
+	about := About{Together: "coop", Mode: "sprint", Difficulty: "brutal", Ascension: 3}
+	h := connect(t, url, http.Header{"X-Name": {"rook"}})
+	h.say(message{Op: "host", V: Version, Game: "1.0.0", Public: true, About: &about})
+	h.want("hosted 1")
+	listed := func(want ...Listing) {
+		t.Helper()
+		eventually(t, fmt.Sprintf("the list to be %+v", want), func() bool { return fmt.Sprint(r.Public()) == fmt.Sprint(want) })
+	}
+	row := Listing{Code: h.code, Host: "rook", Game: "1.0.0", Players: 1, Seats: 5, About: about}
+	listed(row)
+
+	a := join(t, h)
+	row.Players = 2
+	listed(row)
+	row.Mode = "hunt"
+	h.ask(message{Op: "about", Public: true, About: &row.About})
+	listed(row)
+	// what a list must never say
+	h.ask(message{Op: "about", Public: true, About: &About{Together: "coop", Mode: "visit evil.example", Difficulty: "standard"}})
+	a.wantNothingBefore(h)
+	listed(row)
+
+	h.drop()
+	listed()
+	h.resume()
+	h.want("resumed at 3")
+	listed(row)
+	h.ask(message{Op: "lock"})
+	listed()
+	h.ask(message{Op: "unlock"})
+	listed(row)
+	h.ask(message{Op: "about"})
+	listed()
+}
+
+func TestStopping(t *testing.T) {
+	r, url := serve(t, time.Minute)
+	h := host(t, url)
+	a := join(t, h)
+	waiting := connect(t, url, nil)
+	r.Stop()
+	a.want("closed restart")
+	h.want(fmt.Sprintf("peer_left %d", a.id))
+	h.want("closed restart")
+	waiting.say(message{Op: "host", V: Version, Game: "1.0.0"})
+	waiting.want("error restart")
 }
 
 func TestCodesAndIDs(t *testing.T) {
 	seen := map[string]bool{}
-	for i := 0; i < 500; i++ {
-		c := newCode()
-		if len(c) != CodeLength || strings.Trim(c, codeAlphabet) != "" {
-			t.Fatalf("bad code %q", c)
+	rm := &room{seats: map[int32]*seat{}}
+	for range 500 {
+		code := newCode()
+		if len(code) != codeLength || strings.Trim(code, codeAlphabet) != "" {
+			t.Fatalf("bad code %q", code)
 		}
-		seen[c] = true
-		if id := newPeerID(); id <= 1 {
-			t.Fatalf("a player id must never be the host's: %d", id)
+		seen[code] = true
+		if id := rm.newID(); id <= hostID {
+			t.Fatalf("a player must never get the host's id: %d", id)
 		}
 	}
 	if len(seen) < 495 {

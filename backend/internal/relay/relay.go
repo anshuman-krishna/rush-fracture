@@ -1,441 +1,399 @@
-// package relay carries game traffic between a host and its players by room
-// code, so nobody has to share an ip address or open a port: everyone makes
-// an ordinary outgoing websocket connection to this server.
-//
-// the protocol is small on purpose.
-//
-// the first message on a connection is text, within a few seconds:
-//
-//	{"op":"host"}                      -> {"op":"hosted","code":"K7Q2MX","id":1}
-//	{"op":"join","code":"K7Q2MX"}      -> {"op":"joined","code":"K7Q2MX","id":48213}
-//
-// anything else, or a code that does not exist or is full, gets
-// {"op":"error","reason":"..."} and the connection is closed.
-//
-// after that, game packets are binary: a 4-byte little-endian peer id, then
-// the payload. a player's packets always go to the host whatever id they
-// carry. the host addresses one player (id > 1), every player (0) or every
-// player but one (minus that id). on the way out the server overwrites the
-// id with the real sender's, so nobody can pretend to be someone else.
-//
-// the host is told {"op":"peer_joined","id":N} and {"op":"peer_left","id":N},
-// and may send {"op":"kick","id":N} or {"op":"lock"} (no more joins). when
-// the host goes, every player is sent {"op":"closed"} and dropped.
 package relay
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"math/big"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	"rush-fracture/backend/internal/limit"
 )
 
 const (
-	// the host and up to four players, the same as the game's own limit
-	MaxPeersPerRoom = 5
-	MaxRooms        = 256
-	MaxConnections  = 1024
-	// one websocket message, header included
-	MaxFrame = 64 * 1024
-	// sustained bytes a second one connection may send, and the burst on top
-	ByteRate  = 2 * 1024 * 1024
-	ByteBurst = 4 * 1024 * 1024
+	maxRooms           = 256
+	maxConns           = 1024
+	maxRoomsPerAddress = 8
+	maxConnsPerAddress = 24 // a few households behind one address
 
-	CodeLength   = 6
+	codeLength   = 6
 	codeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-	helloTimeout = 10 * time.Second
-	readTimeout  = 45 * time.Second
-	pingInterval = 15 * time.Second
-	writeTimeout = 10 * time.Second
-	sendQueue    = 1024
-	hostID       = int32(1)
+	// how long a seat waits for its player's connection to come back
+	defaultGrace = 45 * time.Second
+	// wrong codes an address may try in a minute. there are a billion codes
+	maxGuesses = 10
 )
-
-type control struct {
-	Op     string `json:"op"`
-	Code   string `json:"code,omitempty"`
-	ID     int32  `json:"id,omitempty"`
-	Reason string `json:"reason,omitempty"`
-}
-
-type message struct {
-	kind int
-	data []byte
-}
-
-type peer struct {
-	id     int32
-	room   *room
-	conn   *websocket.Conn
-	send   chan message
-	done   chan struct{}
-	once   sync.Once
-	tokens float64
-	last   time.Time
-}
-
-type room struct {
-	code   string
-	host   *peer
-	peers  map[int32]*peer // players, not the host
-	locked bool
-}
 
 // Relay holds the open rooms. one value serves the whole process.
 type Relay struct {
+	grace   time.Duration
+	guesses *limit.Limit
+	kept    atomic.Int64
+
 	mu       sync.Mutex
 	rooms    map[string]*room
-	open     atomic.Int32
-	upgrader websocket.Upgrader
+	conns    map[*conn]struct{}
+	perFrom  map[netip.Prefix]int
+	stopping bool
 }
 
-// New makes a relay. allowedOrigins works as in the websocket hub: native
-// clients send no Origin header and are always let in.
-func New(allowedOrigins []string) *Relay {
-	allowed := make(map[string]bool, len(allowedOrigins))
-	for _, o := range allowedOrigins {
-		allowed[o] = true
-	}
+func New() *Relay {
 	return &Relay{
-		rooms: make(map[string]*room),
-		upgrader: websocket.Upgrader{
-			ReadBufferSize:  4096,
-			WriteBufferSize: 4096,
-			CheckOrigin: func(r *http.Request) bool {
-				origin := r.Header.Get("Origin")
-				return origin == "" || allowed[origin]
-			},
-		},
+		grace:   defaultGrace,
+		guesses: limit.New(maxGuesses, time.Minute),
+		rooms:   map[string]*room{},
+		conns:   map[*conn]struct{}{},
+		perFrom: map[netip.Prefix]int{},
 	}
 }
 
-// Stats is a snapshot for the health check.
-func (r *Relay) Stats() (rooms int, connections int) {
+// the game is not a web page: a request that says it comes from one is some
+// other site using a visitor's browser.
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:  4096,
+	WriteBufferSize: 4096,
+	CheckOrigin:     func(r *http.Request) bool { return r.Header.Get("Origin") == "" },
+}
+
+// Serve turns the request into a connection and serves it until it ends. from
+// is who is asking, and name is theirs on this server, or empty. false means
+// this address has too many connections open, and nothing was answered.
+func (r *Relay) Serve(w http.ResponseWriter, req *http.Request, from netip.Addr, name string) bool {
+	network := limit.Network(from)
+	c := newConn(nil, network, name)
 	r.mu.Lock()
-	defer r.mu.Unlock()
-	return len(r.rooms), int(r.open.Load())
-}
-
-// Handle upgrades the request and serves one connection until it closes.
-func (r *Relay) Handle(w http.ResponseWriter, req *http.Request) {
-	if r.open.Add(1) > MaxConnections {
-		r.open.Add(-1)
-		http.Error(w, "too many connections", http.StatusServiceUnavailable)
-		return
+	if len(r.conns) >= maxConns || r.perFrom[network] >= maxConnsPerAddress {
+		r.mu.Unlock()
+		return false
 	}
-	conn, err := r.upgrader.Upgrade(w, req, nil)
-	if err != nil {
-		r.open.Add(-1)
-		return
-	}
-	p := &peer{conn: conn, send: make(chan message, sendQueue), done: make(chan struct{}), tokens: ByteBurst, last: time.Now()}
-	go p.writeLoop()
-	r.serve(p)
-}
-
-func (r *Relay) serve(p *peer) {
+	r.conns[c] = struct{}{}
+	r.perFrom[network]++
+	r.mu.Unlock()
 	defer func() {
-		r.leave(p)
-		// soon rather than now, so a queued error or goodbye still goes out
-		p.closeSoon()
-		r.open.Add(-1)
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		delete(r.conns, c)
+		if r.perFrom[network]--; r.perFrom[network] == 0 {
+			delete(r.perFrom, network)
+		}
 	}()
-	p.conn.SetReadLimit(MaxFrame)
 
-	// the hello
-	p.conn.SetReadDeadline(time.Now().Add(helloTimeout))
-	kind, raw, err := p.conn.ReadMessage()
-	if err != nil || kind != websocket.TextMessage {
-		return
+	ws, err := upgrader.Upgrade(w, req, nil)
+	if err != nil {
+		return true // the upgrader has answered
 	}
-	var hello control
-	if json.Unmarshal(raw, &hello) != nil {
-		p.reject("the first message must be a host or join request")
-		return
+	c.ws = ws
+	rm, s := r.greet(c, from)
+	if s == nil {
+		c.finish()
+		c.write(func() {})
+		return true
 	}
-	switch hello.Op {
-	case "host":
-		code, ok := r.openRoom(p)
-		if !ok {
-			p.reject("the server is full, try again later")
-			return
-		}
-		p.sendControl(control{Op: "hosted", Code: code, ID: hostID})
-	case "join":
-		code := strings.ToUpper(strings.TrimSpace(hello.Code))
-		reason := r.joinRoom(p, code)
-		if reason != "" {
-			p.reject(reason)
-			return
-		}
-		p.sendControl(control{Op: "joined", Code: code, ID: p.id})
-	default:
-		p.reject("the first message must be a host or join request")
-		return
-	}
-
-	p.conn.SetReadDeadline(time.Now().Add(readTimeout))
-	p.conn.SetPongHandler(func(string) error {
-		p.conn.SetReadDeadline(time.Now().Add(readTimeout))
-		return nil
-	})
-	for {
-		kind, raw, err := p.conn.ReadMessage()
-		if err != nil {
-			return
-		}
-		p.conn.SetReadDeadline(time.Now().Add(readTimeout))
-		if !p.spend(len(raw)) {
-			slog.Warn("relay connection over its traffic budget", "id", p.id)
-			return
-		}
-		switch kind {
-		case websocket.BinaryMessage:
-			r.forward(p, raw)
-		case websocket.TextMessage:
-			var c control
-			if json.Unmarshal(raw, &c) == nil {
-				r.hostCommand(p, c)
+	written := make(chan struct{})
+	go func() {
+		c.write(func() {
+			rm.mu.Lock()
+			defer rm.mu.Unlock()
+			if s.conn == c {
+				s.ack()
 			}
+		})
+		close(written)
+	}()
+	why := r.read(c, rm, s)
+	rm.mu.Lock()
+	switch {
+	case s.conn != c: // removed, or on another connection already
+	case why == "":
+		rm.goneAway(s)
+	default:
+		rm.remove(s, why)
+	}
+	rm.mu.Unlock()
+	c.finish()
+	<-written
+	return true
+}
+
+// reads the hello and finds the seat it asks for, or says why not.
+func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat) {
+	c.ws.SetReadLimit(maxHello)
+	c.ws.SetReadDeadline(time.Now().Add(helloTimeout))
+	kind, raw, err := c.ws.ReadMessage()
+	if err != nil {
+		return nil, nil
+	}
+	var hello message
+	if kind != websocket.TextMessage || json.Unmarshal(raw, &hello) != nil {
+		hello.Op = ""
+	}
+	refuse := func(why, game string) (*room, *seat) {
+		c.push(textFrame(message{Op: "error", Why: why, Game: game}))
+		return nil, nil
+	}
+	switch {
+	case hello.Op != "host" && hello.Op != "join" && hello.Op != "resume":
+		return refuse(whyBadHello, "")
+	case hello.V != Version:
+		return refuse(whyVersion, "")
+	case hello.Op != "resume" && !isVersion(hello.Game):
+		return refuse(whyBadHello, "")
+	case hello.Op == "host":
+		if hello.About != nil && !hello.About.valid() {
+			return refuse(whyBadHello, "")
 		}
+		if hello.Public && c.name == "" {
+			return refuse(whyNoName, "")
+		}
+		rm, s, why := r.openRoom(c, hello)
+		if why != "" {
+			return refuse(why, "")
+		}
+		return rm, s
 	}
+	// a wrong code costs a guess, and so does a wrong pass
+	if r.guesses.Empty(from) {
+		return refuse(whySlowDown, "")
+	}
+	hello.Code = strings.ToUpper(strings.TrimSpace(hello.Code))
+	r.mu.Lock()
+	rm := r.rooms[hello.Code]
+	r.mu.Unlock()
+	if rm == nil {
+		r.guesses.Take(from)
+		if hello.Op == "resume" {
+			return refuse(whyGone, "")
+		}
+		return refuse(whyNoRoom, "")
+	}
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	s, why := (*seat)(nil), whyNoRoom
+	switch {
+	case rm.closed:
+	case hello.Op == "resume":
+		if s = rm.seatOf(hello.Pass); s == nil || !rm.comeBack(s, c, hello.Got) {
+			r.guesses.Take(from)
+			s, why = nil, whyGone
+		}
+	default:
+		s, why = rm.join(c, hello)
+	}
+	if s == nil {
+		return refuse(why, rm.game)
+	}
+	return rm, s
 }
 
-// token bucket: false when this connection has sent more than it may.
-func (p *peer) spend(n int) bool {
-	now := time.Now()
-	p.tokens += now.Sub(p.last).Seconds() * ByteRate
-	p.last = now
-	if p.tokens > ByteBurst {
-		p.tokens = ByteBurst
-	}
-	p.tokens -= float64(n)
-	return p.tokens >= 0
-}
-
-func (r *Relay) openRoom(host *peer) (string, bool) {
+func (r *Relay) openRoom(c *conn, hello message) (*room, *seat, string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.rooms) >= MaxRooms {
-		return "", false
+	if r.stopping {
+		return nil, nil, whyRestart
 	}
-	for tries := 0; tries < 20; tries++ {
-		code := newCode()
-		if _, taken := r.rooms[code]; taken {
-			continue
+	mine := 0
+	for _, rm := range r.rooms {
+		if rm.owner == c.from {
+			mine++
 		}
-		host.id = hostID
-		rm := &room{code: code, host: host, peers: make(map[int32]*peer)}
-		host.room = rm
-		r.rooms[code] = rm
-		return code, true
 	}
-	return "", false
+	if len(r.rooms) >= maxRooms || mine >= maxRoomsPerAddress {
+		return nil, nil, whyBusy
+	}
+	code := newCode()
+	for r.rooms[code] != nil {
+		code = newCode()
+	}
+	rm := &room{
+		code: code, game: hello.Game, host: c.name, owner: c.from,
+		public: hello.Public, seats: map[int32]*seat{}, opened: time.Now(),
+		kept: &r.kept, grace: r.grace, empty: r.forget,
+	}
+	if hello.About != nil {
+		rm.about = *hello.About
+	}
+	s, pass := rm.addSeat(hostID, c)
+	r.rooms[code] = rm
+	slog.Info("room opened", "rooms", len(r.rooms))
+	c.push(textFrame(message{Op: "hosted", Code: code, ID: hostID, Pass: pass}))
+	return rm, s, ""
 }
 
-// returns why the join failed, or "" when it worked.
-func (r *Relay) joinRoom(p *peer, code string) string {
-	if len(code) != CodeLength {
-		return "that is not a room code"
+func (rm *room) join(c *conn, hello message) (*seat, string) {
+	if hello.Game != rm.game {
+		return nil, whyVersion
 	}
-	r.mu.Lock()
-	rm, ok := r.rooms[code]
-	if !ok {
-		r.mu.Unlock()
-		return "no room with that code (it may have closed)"
+	known := false
+	if hello.Pass != "" {
+		// a player whose game stopped and started again: their old seat may
+		// still be waiting for them
+		if old := rm.seatOf(hello.Pass); old != nil && old.id != hostID {
+			rm.remove(old, whyGone)
+		}
+		known = rm.remembers(hello.Pass)
 	}
-	if rm.locked {
-		r.mu.Unlock()
-		return "that room has already started"
+	switch {
+	case rm.locked && !known:
+		return nil, whyStarted
+	case len(rm.seats) >= maxSeats:
+		return nil, whyFull
 	}
-	if len(rm.peers)+1 >= MaxPeersPerRoom {
-		r.mu.Unlock()
-		return "that room is full"
-	}
-	id := newPeerID()
-	for rm.peers[id] != nil {
-		id = newPeerID()
-	}
-	p.id = id
-	p.room = rm
-	rm.peers[id] = p
-	host := rm.host
-	r.mu.Unlock()
-	host.sendControl(control{Op: "peer_joined", ID: id})
-	return ""
+	s, pass := rm.addSeat(rm.newID(), c)
+	c.push(textFrame(message{Op: "joined", Code: rm.code, ID: s.id, Pass: pass}))
+	rm.tellHost(message{Op: "peer_joined", ID: s.id})
+	return s, ""
 }
 
-func (r *Relay) leave(p *peer) {
-	r.mu.Lock()
-	rm := p.room
-	if rm == nil {
-		r.mu.Unlock()
-		return
-	}
-	p.room = nil
-	if rm.host == p {
+// a room that closed. it still holds its own lock.
+func (r *Relay) forget(rm *room, why string) {
+	go func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
 		delete(r.rooms, rm.code)
-		players := make([]*peer, 0, len(rm.peers))
-		for _, other := range rm.peers {
-			other.room = nil
-			players = append(players, other)
-		}
-		rm.peers = map[int32]*peer{}
-		r.mu.Unlock()
-		for _, other := range players {
-			other.sendControl(control{Op: "closed", Reason: "the host left"})
-			other.closeSoon()
-		}
-		return
-	}
-	delete(rm.peers, p.id)
-	host := rm.host
-	r.mu.Unlock()
-	host.sendControl(control{Op: "peer_left", ID: p.id})
+		slog.Info("room closed", "why", why, "after", time.Since(rm.opened).Round(time.Second), "rooms", len(r.rooms))
+	}()
 }
 
-func (r *Relay) forward(from *peer, raw []byte) {
-	if len(raw) < 4 {
-		return
-	}
-	target := int32(binary.LittleEndian.Uint32(raw[:4]))
-	out := make([]byte, len(raw))
-	copy(out, raw)
-	binary.LittleEndian.PutUint32(out[:4], uint32(from.id))
-
-	r.mu.Lock()
-	rm := from.room
-	if rm == nil {
-		r.mu.Unlock()
-		return
-	}
-	var to []*peer
-	if from != rm.host {
-		to = []*peer{rm.host}
-	} else {
+// reads until the connection ends. an empty answer means it broke and the seat
+// should wait; anything else is why the seat is over.
+func (r *Relay) read(c *conn, rm *room, s *seat) string {
+	c.ws.SetReadLimit(maxFrame)
+	for {
+		c.ws.SetReadDeadline(time.Now().Add(deadline))
+		kind, raw, err := c.ws.ReadMessage()
+		now := time.Now()
 		switch {
-		case target > hostID:
-			if p := rm.peers[target]; p != nil {
-				to = []*peer{p}
-			}
-		case target == 0 || target < 0:
-			for id, p := range rm.peers {
-				if target < 0 && id == -target {
-					continue
-				}
-				to = append(to, p)
-			}
+		case websocket.IsCloseError(err, websocket.CloseNormalClosure):
+			return whyLeft
+		case err != nil && !errors.Is(err, websocket.ErrReadLimit):
+			return ""
+		case err != nil || !c.bytes.spend(len(raw), now) || !c.messages.spend(1, now):
+			slog.Warn("a connection sent more than a game does and was closed")
+			return whyFlood
 		}
-	}
-	r.mu.Unlock()
-	for _, p := range to {
-		p.enqueue(message{kind: websocket.BinaryMessage, data: out})
+		rm.mu.Lock()
+		ok := s.conn == c && rm.take(s, kind, raw)
+		rm.mu.Unlock()
+		if !ok {
+			return ""
+		}
 	}
 }
 
-func (r *Relay) hostCommand(from *peer, c control) {
-	r.mu.Lock()
-	rm := from.room
-	if rm == nil || rm.host != from {
-		r.mu.Unlock()
-		return
+// one message from a seat. false when it makes no sense and the connection
+// should be dropped.
+func (rm *room) take(s *seat, kind int, raw []byte) bool {
+	if kind == websocket.BinaryMessage {
+		if len(raw) < headerSize {
+			return false
+		}
+		if n := binary.LittleEndian.Uint32(raw[6:10]); n != 0 {
+			if isNew, ok := s.count(n); !isNew {
+				return ok
+			}
+		}
+		rm.forward(s, raw)
+		return true
 	}
-	var kicked *peer
-	switch c.Op {
+	var m message
+	if json.Unmarshal(raw, &m) != nil {
+		return false
+	}
+	if m.Op == "ack" {
+		return rm.acknowledged(s, m.Got)
+	}
+	if isNew, ok := s.count(m.N); !isNew {
+		return ok
+	}
+	if s.id != hostID {
+		return true
+	}
+	switch m.Op {
 	case "lock":
 		rm.locked = true
 	case "unlock":
 		rm.locked = false
 	case "kick":
-		kicked = rm.peers[c.ID]
+		if p := rm.seats[m.ID]; p != nil && p.id != hostID {
+			rm.remove(p, whyKicked)
+		}
+	case "about":
+		if m.About != nil && m.About.valid() {
+			rm.about = *m.About
+		}
+		rm.public = m.Public && rm.host != ""
+	}
+	return true
+}
+
+// Public lists the rooms anyone may join right now, the newest first.
+func (r *Relay) Public() []Listing {
+	r.mu.Lock()
+	rooms := make([]*room, 0, len(r.rooms))
+	for _, rm := range r.rooms {
+		rooms = append(rooms, rm)
 	}
 	r.mu.Unlock()
-	if kicked != nil {
-		kicked.sendControl(control{Op: "closed", Reason: "the host removed you"})
-		kicked.closeSoon()
-	}
-}
-
-func (p *peer) reject(reason string) {
-	p.sendControl(control{Op: "error", Reason: reason})
-	p.closeSoon()
-}
-
-func (p *peer) sendControl(c control) {
-	raw, _ := json.Marshal(c)
-	p.enqueue(message{kind: websocket.TextMessage, data: raw})
-}
-
-// never blocks: a peer that cannot keep up is dropped rather than stalling
-// everyone sending to it.
-func (p *peer) enqueue(m message) {
-	select {
-	case <-p.done:
-	case p.send <- m:
-	default:
-		slog.Warn("relay peer not keeping up, dropping it", "id", p.id)
-		p.close()
-	}
-}
-
-// lets the write loop flush what is queued (an error or a goodbye) first.
-func (p *peer) closeSoon() {
-	go func() {
-		time.Sleep(250 * time.Millisecond)
-		p.close()
-	}()
-}
-
-func (p *peer) close() {
-	p.once.Do(func() {
-		close(p.done)
-		p.conn.Close()
-	})
-}
-
-func (p *peer) writeLoop() {
-	ticker := time.NewTicker(pingInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-p.done:
-			return
-		case m := <-p.send:
-			p.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
-			if err := p.conn.WriteMessage(m.kind, m.data); err != nil {
-				p.close()
-				return
-			}
-		case <-ticker.C:
-			p.conn.SetWriteDeadline(time.Now().Add(writeTimeout))
-			if err := p.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
-				p.close()
-				return
-			}
+	slices.SortFunc(rooms, func(a, b *room) int { return cmp.Or(b.opened.Compare(a.opened), cmp.Compare(a.code, b.code)) })
+	list := []Listing{}
+	for _, rm := range rooms {
+		rm.mu.Lock()
+		host := rm.seats[hostID]
+		if rm.public && !rm.locked && host != nil && host.conn != nil && len(rm.seats) < maxSeats {
+			list = append(list, Listing{Code: rm.code, Host: rm.host, Game: rm.game, Players: len(rm.seats), Seats: maxSeats, About: rm.about})
 		}
+		rm.mu.Unlock()
 	}
+	return list
+}
+
+// Stop closes every room, telling everyone why, and waits a moment for the
+// news to go out.
+func (r *Relay) Stop() {
+	r.mu.Lock()
+	r.stopping = true
+	rooms := make([]*room, 0, len(r.rooms))
+	for _, rm := range r.rooms {
+		rooms = append(rooms, rm)
+	}
+	r.mu.Unlock()
+	for _, rm := range rooms {
+		rm.mu.Lock()
+		rm.close(whyRestart)
+		rm.mu.Unlock()
+	}
+	for range 40 {
+		r.mu.Lock()
+		left := len(r.conns)
+		r.mu.Unlock()
+		if left == 0 {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+func isVersion(s string) bool {
+	return s != "" && len(s) <= 16 && strings.Trim(s, "0123456789abcdefghijklmnopqrstuvwxyz.-") == ""
 }
 
 func newCode() string {
 	var b strings.Builder
-	for i := 0; i < CodeLength; i++ {
+	for range codeLength {
 		n, _ := rand.Int(rand.Reader, big.NewInt(int64(len(codeAlphabet))))
 		b.WriteByte(codeAlphabet[n.Int64()])
 	}
 	return b.String()
-}
-
-// a player id: 2 .. 2^31-1, never 1 (the host).
-func newPeerID() int32 {
-	n, _ := rand.Int(rand.Reader, big.NewInt(1<<31-3))
-	return int32(n.Int64()) + 2
 }
