@@ -79,10 +79,9 @@ var sync_velocity: Vector3 = Vector3.ZERO
 var sync_flags: int = 0
 ## brood familiars this player has, set by their own upgrades
 var familiar_count: int = 0
-## what other players see over this one's head (settings: the board name)
-var display_name: String = "":
-	set(value):
-		display_name = OnlineAccount.clean_name(value).left(20)
+## what stands over this one's head on the other players' screens. the host
+## gives out the names, see NetworkManager
+var display_name: String = "player"
 var _tag: Label3D
 var _puppet_familiars: Array[MeshInstance3D] = []
 var _puppet_phase: float = 0.0
@@ -237,8 +236,6 @@ func apply_settings(settings: GameSettings) -> void:
 	toggle_slide = settings.toggle_slide
 	_slide_latched = false
 	show_tags = settings.name_tags
-	if _is_local_authority():
-		display_name = settings.player_name
 	var cam: Node = get_node_or_null("Head/Camera3D")
 	if cam and cam.has_method("apply_settings"):
 		cam.apply_settings(settings)
@@ -449,13 +446,12 @@ func _update_tag() -> void:
 		_tag.outline_size = 8
 		_tag.position = Vector3(0, 2.35, 0)
 		add_child(_tag)
-	var who: String = display_name if not display_name.is_empty() else "player"
 	var ratio: float = float(health) / float(maxi(1, max_health))
 	if is_dead:
-		_tag.text = "%s  ·  down" % who
+		_tag.text = "%s  ·  down" % display_name
 		_tag.modulate = Color(1.0, 0.35, 0.3)
 	else:
-		_tag.text = "%s  ·  %d" % [who, health]
+		_tag.text = "%s  ·  %d" % [display_name, health]
 		_tag.modulate = Color(1, 1, 1).lerp(Color(1.0, 0.4, 0.3), clampf(1.0 - ratio * 1.6, 0.0, 1.0))
 	_tag.visible = true
 

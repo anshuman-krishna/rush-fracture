@@ -8,7 +8,7 @@ extends SceneTree
 #
 # options (after the bare "--"), the same on both sides:
 #   --role=host|join  which end this copy plays (required)
-#   --port=N          udp port (default 27101)
+#   --port=N          tells one pair of copies from another (default 27101)
 #   --versus=NAME     coop | race | pvp (default coop)
 #   --mode=NAME       run shape for co-op: standard | sprint | ... (default sprint)
 #   --ascension=N     difficulty tier (default 0)
@@ -22,13 +22,19 @@ extends SceneTree
 #                     a direct connection (the host prints "room code XXXXXX")
 #   --relay-key=KEY   the server's api key, if it has one
 #   --code=XXXXXX     join side with --relay: the room code to join
-#   --name=TEXT       this side's name over its head (the settings name)
+#   --name=TEXT       this side's name. with --relay it is claimed on the
+#                     server, unless this copy has one there already
 #   --players=N       host only: wait for this many players in all before
 #                     starting (default 2; see testing/netn.sh for 3 or 4)
 #   --max-sim=SEC     give up after this long (default 600)
-#   --leave-after=SEC drop out this long after the run starts (join side),
-#                     to test what the others do about it
-#   --leave-in-duel   drop out a moment after the duel begins (join side)
+#   --leave-after=SEC quit this long after the run starts, to test what the
+#                     others do about it
+#   --crash-after=SEC the same without a goodbye, like a crash
+#   --leave-in-duel   quit a moment after the duel begins (join side)
+#   --cut-after=SEC   with --relay: lose the connection this long after the run
+#                     starts, --cut-for=SEC later it can be had again (default 5)
+#   --cuts=N          that many times, --cut-after=SEC apart (default 1)
+#   --cut-in-duel     lose it a moment after the duel begins instead
 #   --verbose         log every reward pick
 #
 # do not pass --fixed-fps: both copies have to run in real time or their
@@ -57,6 +63,10 @@ var _clock_usec: int = 0
 var _connected: bool = false
 var _in_run: float = 0.0
 var _in_duel: float = 0.0
+var _server: ServerAddress
+var _cuts_left: int = 0
+var _next_cut: float = 0.0
+var _mend_in: float = -1.0
 
 
 func _initialize() -> void:
@@ -68,10 +78,14 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	if _opts.has("name"):
-		var settings: GameSettings = GameSettings.load_settings()
-		settings.player_name = String(_opts.name)
-		settings.save()
+	var settings: GameSettings = GameSettings.load_settings()
+	settings.player_name = String(_opts.get("name", ""))
+	settings.server_url = String(_opts.get("relay", ""))
+	settings.server_key = String(_opts.get("relay-key", ""))
+	settings.save()
+	_server = ServerAddress.from_settings(settings)
+	_cuts_left = int(_opts.get("cuts", 1)) if _opts.has("cut-after") or _opts.has("cut-in-duel") else 0
+	_next_cut = float(_opts.get("cut-after", 0.0))
 	var modes: GameModeManager = GameModeManager.new()
 	modes.name = "GameModeManager"
 	# only the host's lineup matters: it travels to the client with the run
@@ -91,7 +105,10 @@ func _initialize() -> void:
 		if _role == "host" and _net.via_relay:
 			print("[net] host: room code %s" % _net.room_code))
 	_net.connection_failed.connect(_on_connection_failed)
-	_net.server_disconnected.connect(_on_host_gone)
+	_net.server_disconnected.connect(_on_session_over)
+	_net.line_changed.connect(func() -> void:
+		print("[net] %s: line %s, away %s" % [_role, "down" if _net.is_line_down() else "up", _net.away.keys()]))
+	_net.names_changed.connect(func() -> void: print("[net] %s: here are %s" % [_role, _net.names]))
 	_net.match_starting.connect(func(versus: int, mode: String, asc: int, seed_value: int) -> void:
 		print("[net] %s: match starting versus=%d mode=%s ascension=%d seed=%d" % [_role, versus, mode, asc, seed_value]))
 
@@ -113,39 +130,43 @@ func _initialize() -> void:
 ## the tree is not running yet inside _initialize, and the network needs it,
 ## so the session opens on the first frame instead.
 func _connect() -> void:
-	if _role == "host":
-		if _opts.has("relay"):
-			var rerr: Error = _net.host_online(String(_opts.relay), String(_opts.get("relay-key", "")))
-			if rerr != OK:
-				print("[net] FAIL: could not reach the relay: %s" % _net.last_error)
-				quit(1)
-			return
-		var err: Error = _net.host_game(_port)
-		if err != OK:
-			print("[net] FAIL: could not host on port %d: %s" % [_port, error_string(err)])
-			quit(1)
-			return
-		print("[net] host: listening on port %d" % _port)
-	else:
+	if _server.exists() and _server.secret.is_empty() and _opts.has("name"):
+		var account: OnlineAccount = OnlineAccount.at(_server.base)
+		account.claim(_server.key, String(_opts.name))
+		var why: String = await account.answered
+		print("[net] %s: claiming %s: %s" % [_role, _opts.name, "ours" if why.is_empty() else why])
+		_server.name = account.name
+		_server.secret = account.secret
+	if _role == "join":
 		_join()
+		return
+	var err: Error = _net.host_online(_server) if _server.exists() else _net.host_game(String(_opts.get("name", "")), _direct_code())
+	if err != OK:
+		print("[net] FAIL: could not host: %s" % error_string(err))
+		quit(1)
 
 
 func _join() -> void:
-	if _opts.has("relay"):
-		var rerr: Error = _net.join_online(String(_opts.relay), String(_opts.get("code", "")), String(_opts.get("relay-key", "")))
-		print("[net] join: joining room %s through the relay (%s)" % [String(_opts.get("code", "")), error_string(rerr)])
-		if rerr != OK:
-			_rejoin_in = 1.0
-		return
-	var err: Error = _net.join_game("127.0.0.1", _port)
-	print("[net] join: connecting to port %d (%s)" % [_port, error_string(err)])
+	var code: String = String(_opts.get("code", _direct_code()))
+	var err: Error = _net.join_online(_server, code) if _server.exists() else _net.join_by_code(code, "127.0.0.1", String(_opts.get("name", "")))
+	print("[net] join: joining %s (%s)" % [code, error_string(err)])
 	if err != OK:
 		_rejoin_in = 1.0
 
 
+## a room code that both sides can work out from the same number.
+func _direct_code() -> String:
+	var out: String = ""
+	var rest: int = _port
+	for i: int in NetworkManager.CODE_LENGTH:
+		out += NetworkManager.CODE_LETTERS[rest % 32]
+		rest /= 32
+	return out
+
+
 ## a client has nothing left to test once the host is gone.
-func _on_host_gone() -> void:
-	print("[net] %s: the host went away" % _role)
+func _on_session_over() -> void:
+	print("[net] %s: the session is over: %s" % [_role, _net.last_error])
 	if not _driver.get("_done"):
 		print("[net] %s: FAIL (host left before this side finished)" % _role)
 		_quit_in = 0.5
@@ -173,6 +194,7 @@ func _on_finished(passed: bool, reason: String) -> void:
 	_exit_code = 0 if passed else 1
 	print("[net] %s: %s (%s)" % [_role, "PASS" if passed else "FAIL", reason])
 	_report()
+	await Smoke.say_report(self, "net")
 	# stay connected a little longer so the other side sees the end as well
 	_quit_in = 4.0
 
@@ -216,16 +238,19 @@ func _process(_delta: float) -> bool:
 		_rejoin_in -= delta
 		if _rejoin_in < 0.0:
 			_join()
-	if _role == "join" and _quit_in < 0.0:
-		var manager: Node = Game.manager()
-		if manager and manager.run_manager.is_active:
-			_in_run += delta
-			if manager.get("_pvp_active") == true:
-				_in_duel += delta
-		var leave_after: float = float(_opts.get("leave-after", 0.0))
-		if (leave_after > 0.0 and _in_run >= leave_after) or (_opts.has("leave-in-duel") and _in_duel >= 1.5):
-			# gone without a word, the way a crash or a pulled cable looks
-			print("[net] join: dropping out on purpose after %.1fs in the run" % _in_run)
+	var manager: Node = Game.manager()
+	if manager and manager.run_manager.is_active:
+		_in_run += delta
+		if manager.get("_pvp_active") == true:
+			_in_duel += delta
+		_cut_lines(delta)
+	if _quit_in < 0.0:
+		if _opts.has("crash-after") and _in_run >= float(_opts["crash-after"]):
+			print("[net] %s: crashing on purpose after %.1fs in the run" % [_role, _in_run])
+			OS.kill(OS.get_process_id())
+		if (_opts.has("leave-after") and _in_run >= float(_opts["leave-after"])) \
+				or (_role == "join" and _opts.has("leave-in-duel") and _in_duel >= 1.5):
+			print("[net] %s: leaving on purpose after %.1fs in the run" % [_role, _in_run])
 			quit(0)
 			return true
 	if _quit_in >= 0.0:
@@ -233,3 +258,20 @@ func _process(_delta: float) -> bool:
 		if _quit_in < 0.0:
 			quit(_exit_code)
 	return false
+
+
+## takes the connection away from under the game, the way a router that
+## restarts does, and gives it back later.
+func _cut_lines(delta: float) -> void:
+	var line: RelayPeer = _net.get("_relay")
+	if _mend_in >= 0.0:
+		_mend_in -= delta
+		if _mend_in < 0.0 and line:
+			line.set("_url", _server.websocket("/relay"))
+	elif _cuts_left > 0 and line and (_in_duel >= 1.0 if _opts.has("cut-in-duel") else _in_run >= _next_cut):
+		_cuts_left -= 1
+		_next_cut += float(_opts.get("cut-after", 0.0))
+		_mend_in = float(_opts.get("cut-for", 5.0))
+		print("[net] %s: cutting the line for %.1fs, %.1fs into the run" % [_role, _mend_in, _in_run])
+		line.set("_url", "ws://127.0.0.1:9") # nobody listens there
+		(line.get("_ws") as WebSocketPeer).close(-1)

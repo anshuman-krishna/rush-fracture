@@ -83,7 +83,7 @@ func _process(_delta: float) -> bool:
 		return false
 
 	var menu: Node = current_scene
-	if not menu or menu.get("_host_button") == null:
+	if not menu or menu.get("_lobby") == null:
 		return false
 	_wait -= delta
 	if _wait > 0.0:
@@ -98,6 +98,7 @@ func _process(_delta: float) -> bool:
 
 func _drive_host(menu: Node) -> void:
 	var network: NetworkManager = menu.get("_network")
+	var lobby: LobbyBox = menu.get("_lobby")
 	match _step:
 		0:
 			# pick the run shape and the versus rule with the same buttons a player uses
@@ -108,11 +109,11 @@ func _drive_host(menu: Node) -> void:
 				(menu.get("_mode_button") as Button).pressed.emit()
 			var want_versus: int = maxi(0, VERSUS.find(String(_opts.get("versus", "coop"))))
 			for i: int in VERSUS.size():
-				if menu.get("_coop_mode") == want_versus:
+				if lobby.together == want_versus:
 					break
-				(menu.get("_coop_button") as Button).pressed.emit()
-			print("[net] host: playing via \"%s\"" % (menu.get("_via_button") as Button).text)
-			(menu.get("_host_button") as Button).pressed.emit()
+				(lobby.get("_together_button") as Button).pressed.emit()
+			print("[net] host: playing via \"%s\"" % (lobby.get("_via_button") as Button).text)
+			(lobby.get("_host_button") as Button).pressed.emit()
 			_hosting_for = 0.0
 			_step = 4
 		4:
@@ -121,15 +122,15 @@ func _drive_host(menu: Node) -> void:
 			_wait = 0.1
 			if network.is_host():
 				print("[net] host: room code %s (%s)" % [network.room_code, "online" if network.via_relay else "direct"])
-				print("[net] host: status reads \"%s\"" % (menu.get("_status") as Label).text)
+				print("[net] host: status reads \"%s\"" % (lobby.get("_status") as Label).text)
 				_step = 1
 			elif _hosting_for > 15.0 or network.state == NetworkManager.State.OFFLINE and _hosting_for > 0.5:
 				print("[net] FAIL: pressing host did not start a session (%s)" % network.last_error)
 				quit(1)
 		1:
 			if network.connected_peers.size() >= 2:
-				print("[net] host: %d in the lobby, button reads \"%s\"" % [
-					network.connected_peers.size(), (menu.get("_start_button") as Button).text])
+				print("[net] host: in the lobby \"%s\", button reads \"%s\"" % [
+					(lobby.get("_people") as Label).text, (menu.get("_start_button") as Button).text])
 				_wait = 1.0
 				_step = 2
 		2:
@@ -139,16 +140,18 @@ func _drive_host(menu: Node) -> void:
 
 func _drive_join(menu: Node) -> void:
 	var network: NetworkManager = menu.get("_network")
+	var lobby: LobbyBox = menu.get("_lobby")
 	match _step:
 		0:
-			(menu.get("_code_input") as LineEdit).text = String(_opts.get("code", ""))
-			(menu.get("_join_button") as Button).pressed.emit()
+			(lobby.get("_code_input") as LineEdit).text = String(_opts.get("code", ""))
+			(lobby.get("_join_button") as Button).pressed.emit()
 			_join_presses += 1
 			_wait = 3.0
 			_step = 1
 		1:
 			if network.is_online():
-				print("[net] join: in the lobby, button reads \"%s\"" % (menu.get("_start_button") as Button).text)
+				print("[net] join: in the lobby \"%s\", button reads \"%s\"" % [
+					(lobby.get("_people") as Label).text, (menu.get("_start_button") as Button).text])
 				_step = 2
 			elif _join_presses < 5:
 				# not up yet, or the attempt timed out: press it again

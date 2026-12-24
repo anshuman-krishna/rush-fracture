@@ -7,7 +7,6 @@ const RUN_MODES: Array[StringName] = [
 	RunData.MODE_STANDARD, RunData.MODE_SPRINT, RunData.MODE_ENDLESS, RunData.MODE_BOSS_RUSH, RunData.MODE_DAILY,
 	RunData.MODE_ONSLAUGHT, RunData.MODE_TEMPEST, RunData.MODE_HUNT, RunData.MODE_DRAFT, RunData.MODE_DEADLINE,
 ]
-const COOP_MODE_NAMES: Array[String] = ["co-op", "race", "pvp encounter"]
 
 var _profile: PlayerProfile
 var _network: NetworkManager
@@ -16,7 +15,6 @@ var _backdrop: MenuBackdrop
 var _audio: AudioManager
 
 var _run_mode_index: int = 0
-var _coop_mode: int = 0
 var _ascension: int = 0
 var _difficulty: StringName = Difficulty.DEFAULT
 
@@ -36,25 +34,14 @@ var _start_button: Button
 var _shards_label: Label
 var _stats_label: Label
 var _seed_input: LineEdit
-var _net_box: VBoxContainer
-var _host_button: Button
-var _via_button: Button
-var _copy_button: Button
-## host and join through the online server (true) or straight over the local network
-var _via_online: bool = true
-var _settings: GameSettings
-var _join_button: Button
-var _leave_button: Button
-var _code_input: LineEdit
-var _ip_input: LineEdit
-var _status: Label
-var _coop_button: Button
+var _lobby: LobbyBox
 
 var _armory: ArmoryPanel
 var _progression: ProgressionPanel
 var _settings_panel: SettingsPanel
 var _controls_panel: ControlsPanel
 var _rush_panel: BossRushPanel
+var _rooms_panel: OpenRoomsPanel
 
 
 func _ready() -> void:
@@ -112,11 +99,6 @@ func _setup_persistent_nodes() -> void:
 		_run_mode_index = maxi(0, RUN_MODES.find(StringName(_profile.mode_selected)))
 	else:
 		_run_mode_index = maxi(0, RUN_MODES.find(_modes.run_mode))
-	_network.connection_succeeded.connect(_on_connection_changed)
-	_network.connection_failed.connect(_on_connection_failed)
-	_network.player_connected.connect(func(_id: int) -> void: _refresh())
-	_network.player_disconnected.connect(func(_id: int) -> void: _refresh())
-	_network.server_disconnected.connect(_on_connection_changed)
 
 
 func _build() -> void:
@@ -270,79 +252,12 @@ func _build() -> void:
 
 	col.add_child(_spacer(6))
 	col.add_child(_tag("multiplayer"))
-	_net_box = VBoxContainer.new()
-	_net_box.add_theme_constant_override("separation", 8)
-	col.add_child(_net_box)
-
-	_coop_button = UiKit.button("", 17, Vector2(560, 38))
-	_coop_button.pressed.connect(func() -> void:
-		_coop_mode = (_coop_mode + 1) % COOP_MODE_NAMES.size()
-		_refresh())
-	_net_box.add_child(_coop_button)
-
-	var net_row: HBoxContainer = HBoxContainer.new()
-	net_row.add_theme_constant_override("separation", 10)
-	_net_box.add_child(net_row)
-	_via_button = UiKit.button("", 15, Vector2(150, 40))
-	_via_button.pressed.connect(func() -> void:
-		if not _has_server():
-			_status.text = "online play needs a server: add one under settings, online. on one network, play direct."
-			return
-		_via_online = not _via_online
-		_refresh())
-	net_row.add_child(_via_button)
-	_host_button = UiKit.button("host", 17, Vector2(100, 40))
-	_host_button.pressed.connect(_on_host)
-	net_row.add_child(_host_button)
-	_code_input = LineEdit.new()
-	_code_input.placeholder_text = "room code"
-	_code_input.custom_minimum_size = Vector2(130, 40)
-	# a code pasted with spaces, dashes or in lower case still works
-	_code_input.text_changed.connect(func(t: String) -> void:
-		var clean: String = ""
-		for ch: String in t.to_upper():
-			if "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains(ch):
-				clean += ch
-		clean = clean.left(NetworkManager.CODE_LENGTH)
-		if clean != t:
-			_code_input.text = clean
-			_code_input.caret_column = clean.length())
-	net_row.add_child(_code_input)
-	var paste: Button = UiKit.button("paste", 14, Vector2(70, 40))
-	paste.pressed.connect(func() -> void:
-		_code_input.text = DisplayServer.clipboard_get()
-		_code_input.text_changed.emit(_code_input.text))
-	net_row.add_child(paste)
-	_ip_input = LineEdit.new()
-	_ip_input.placeholder_text = "host ip (blank = this pc)"
-	_ip_input.custom_minimum_size = Vector2(150, 40)
-	_ip_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	net_row.add_child(_ip_input)
-	_join_button = UiKit.button("join", 17, Vector2(90, 40))
-	_join_button.pressed.connect(_on_join)
-	net_row.add_child(_join_button)
-
-	var room_row: HBoxContainer = HBoxContainer.new()
-	room_row.add_theme_constant_override("separation", 10)
-	_net_box.add_child(room_row)
-	_leave_button = UiKit.button("leave room", 16, Vector2(160, 36))
-	_leave_button.pressed.connect(func() -> void:
-		_network.disconnect_game()
-		_status.text = ""
-		_refresh())
-	room_row.add_child(_leave_button)
-	_copy_button = UiKit.button("copy code", 16, Vector2(150, 36))
-	_copy_button.pressed.connect(func() -> void:
-		DisplayServer.clipboard_set(_network.room_code)
-		_copy_button.text = "copied"
-		get_tree().create_timer(1.5).timeout.connect(func() -> void:
-			if is_instance_valid(_copy_button):
-				_copy_button.text = "copy code"))
-	room_row.add_child(_copy_button)
-	_status = UiKit.label("", 15, UiKit.TEXT_DIM)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_net_box.add_child(_status)
-
+	_lobby = LobbyBox.new(_network)
+	_lobby.changed.connect(_refresh)
+	_lobby.list_requested.connect(func() -> void:
+		_root_panel.visible = false
+		_rooms_panel.open(ServerAddress.from_settings(GameSettings.load_settings())))
+	col.add_child(_lobby)
 
 	_armory = ArmoryPanel.new()
 	add_child(_armory)
@@ -366,6 +281,11 @@ func _build() -> void:
 	_rush_panel.closed.connect(_on_panel_closed)
 	_rush_panel.preview_requested.connect(func(path: String) -> void:
 		_backdrop.show_model(path, &"default", 0.4))
+
+	_rooms_panel = OpenRoomsPanel.new()
+	add_child(_rooms_panel)
+	_rooms_panel.closed.connect(_on_panel_closed)
+	_rooms_panel.room_picked.connect(_lobby.join)
 
 	_start_button.grab_focus.call_deferred()
 
@@ -414,7 +334,7 @@ func _refresh() -> void:
 	var mode: StringName = RUN_MODES[_run_mode_index]
 	var online: bool = _network.is_online()
 	var hosting: bool = _network.is_host()
-	var versus: bool = online and _coop_mode != 0
+	var versus: bool = online and _lobby.together != GameModeManager.GameMode.COOP
 
 	_shards_label.text = "%d shards" % _profile.fracture_shards
 	_stats_label.text = "   ·   ".join(_profile.get_stat_summary())
@@ -454,24 +374,9 @@ func _refresh() -> void:
 
 	_seed_input.editable = mode != RunData.MODE_DAILY and (not online or hosting)
 
-	_coop_button.text = "together as:  %s" % COOP_MODE_NAMES[_coop_mode]
-	_coop_button.disabled = online and not hosting
-	var pending: bool = _network.state == NetworkManager.State.JOINING
-	if not _has_server():
-		_via_online = false
-	var via_online: bool = _network.via_relay if (online or pending) else _via_online
-	_via_button.text = "online" if via_online else "local network"
-	_via_button.disabled = online or pending
-	_host_button.disabled = online or pending
-	_join_button.disabled = online or pending
-	_code_input.editable = not online and not pending
-	_ip_input.editable = not online and not pending
-	_ip_input.visible = not via_online
-	_leave_button.visible = online or pending
-	_leave_button.text = "cancel" if pending else "leave room"
-	_copy_button.visible = hosting
+	_lobby.refresh({"mode": mode, "difficulty": _difficulty, "ascension": _ascension})
 
-	if pending:
+	if _network.state == NetworkManager.State.JOINING:
 		_start_button.text = "connecting..."
 		_start_button.disabled = true
 	elif not online:
@@ -481,15 +386,9 @@ func _refresh() -> void:
 		var others: int = _network.connected_peers.size() - 1
 		_start_button.text = "start for everyone (%d joined)" % others
 		_start_button.disabled = false
-		if _network.via_relay:
-			_status.text = "room code %s. friends join with the code alone, from anywhere." % _network.room_code
-		else:
-			var ip: String = _local_lan_ip()
-			_status.text = "room code %s%s. on this network: share both, then start." % [_network.room_code, ("   ·   ip %s" % ip) if not ip.is_empty() else ""]
 	else:
 		_start_button.text = "waiting for the host"
 		_start_button.disabled = true
-		_status.text = "connected to room %s. the host starts the run." % _network.room_code
 
 
 func _selected_seed() -> int:
@@ -510,7 +409,7 @@ func _on_start() -> void:
 	if _network.is_online():
 		if not _network.is_host():
 			return
-		_network.start_match(_coop_mode, String(mode), _ascension, _selected_seed(), String(_difficulty))
+		_network.start_match(_lobby.together, String(mode), _ascension, _selected_seed(), String(_difficulty))
 		return
 	_modes.set_mode(GameModeManager.GameMode.COOP)
 	_modes.run_mode = mode
@@ -554,91 +453,10 @@ func _open_controls() -> void:
 
 
 func _on_panel_closed() -> void:
-	# the online server may have just been set or cleared in settings
-	_settings = null
-	if _has_server() and _network.state == NetworkManager.State.OFFLINE:
-		_via_online = true
+	# the server may have just been set or cleared
+	_lobby.settings_changed()
 	_root_panel.visible = true
 	_backdrop.set_tint(Skins.accent(_profile.skin))
 	_backdrop.show_random_boss()
 	_refresh()
 	_start_button.grab_focus.call_deferred()
-
-
-# --- multiplayer ----------------------------------------------------------------
-
-func _has_server() -> bool:
-	if not _settings:
-		_settings = GameSettings.load_settings()
-	return ServerAddress.from_settings(_settings).exists()
-
-
-func _on_host() -> void:
-	_settings = GameSettings.load_settings()
-	if _via_online and _has_server():
-		var oerr: Error = _network.host_online(_settings.online_server(), _settings.online_key())
-		if oerr != OK:
-			_status.text = "could not open a room: %s" % _network.last_error
-			return
-		_status.text = "opening a room on the server..."
-		_refresh()
-		return
-	var err: Error = _network.host_game()
-	if err != OK:
-		_status.text = "could not host: %s" % error_string(err)
-		return
-	_refresh()
-
-
-func _on_join() -> void:
-	var code: String = _code_input.text.strip_edges().to_upper()
-	if code.length() != NetworkManager.CODE_LENGTH:
-		_status.text = "enter the %d-character room code." % NetworkManager.CODE_LENGTH
-		return
-	_settings = GameSettings.load_settings()
-	if _via_online and _has_server():
-		var oerr: Error = _network.join_online(_settings.online_server(), code, _settings.online_key())
-		if oerr != OK:
-			_status.text = "could not connect: %s" % _network.last_error
-			return
-		_status.text = "joining room %s..." % code
-		_refresh()
-		return
-	var address: String = _ip_input.text.strip_edges()
-	if address.is_empty():
-		address = "127.0.0.1"
-	_status.text = "connecting to %s..." % address
-	var err: Error = _network.join_by_code(code, address)
-	if err != OK:
-		_status.text = "could not connect: %s" % error_string(err)
-		return
-	_host_button.disabled = true
-	_join_button.disabled = true
-
-
-func _on_connection_changed() -> void:
-	_refresh()
-	if not _network.is_online() and not _network.last_error.is_empty():
-		_status.text = "the room closed: %s." % _network.last_error
-
-
-func _on_connection_failed() -> void:
-	_refresh()
-	if _network.via_relay or not _network.last_error.is_empty():
-		_status.text = "could not join: %s." % (_network.last_error if not _network.last_error.is_empty() else "no answer")
-	else:
-		_status.text = "connection failed. check the code and the host's ip."
-
-
-## best-effort private ipv4 address to show the host, so they can share it.
-func _local_lan_ip() -> String:
-	for addr: String in IP.get_local_addresses():
-		if ":" in addr or addr == "127.0.0.1" or addr.begins_with("169.254."):
-			continue
-		if addr.begins_with("192.168.") or addr.begins_with("10."):
-			return addr
-		if addr.begins_with("172."):
-			var parts: PackedStringArray = addr.split(".")
-			if parts.size() >= 2 and parts[1].to_int() >= 16 and parts[1].to_int() <= 31:
-				return addr
-	return ""

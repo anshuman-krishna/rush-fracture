@@ -171,7 +171,7 @@ graph LR
 
 a host and up to four others, two ways:
 
-- **online** (needs the game's server, see "backend"): the host presses host and gets a six-character room code from the server; friends type or paste the code and join from anywhere. everyone makes an ordinary outgoing connection to the server's relay, so **nobody shares an ip address and nobody opens a port**. the relay stamps every packet with its real sender, caps room size and traffic, and drops a room when its host leaves.
+- **online** (needs the game's server, see "backend"): one player opens a room and gets a six-character code from the server; friends type or paste it and join from anywhere. a room can also be opened to anyone, and then it is in everybody's list of open rooms with the host's name, the mode and the difficulty. everyone makes an ordinary outgoing connection to the server's relay, so **nobody shares an ip address and nobody opens a port**. the relay stamps every packet with its real sender and caps what a room may send.
 - **local network**: a direct ENet connection, for when there is no server. the joiner types the room code and the host's address on the network.
 
 sessions of two, three and four players, both ways, have been played through by bots on one machine.
@@ -180,7 +180,7 @@ sessions of two, three and four players, both ways, have been played through by 
 - **race**: a short four-room gauntlet scored on kills, damage and rooms, ending in a duel in the last arena.
 - **pvp encounter**: the same gauntlet, played for the duel.
 
-the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. other players carry a name tag with their health (settings, name). online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
+the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. other players carry a tag with their name and health: online the name they claimed on the server, on a local network the one under settings. online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
 
 ---
 
@@ -369,7 +369,7 @@ rush-fracture/
       run/             run structure, modes, difficulty
       upgrades/ mutations/ fracture/
       progression/     profile, shards, unlocks, achievements
-      network/ modes/  sessions, spawning, versus rules
+      network/ modes/  sessions, the relay, spawning, versus rules
       online/          the server: names, reporting runs, boards
       audio/           effect and music synthesis
       ui/              hud, menus, cards, icons
@@ -395,7 +395,7 @@ a few rules the code follows:
 - balance has only been tuned against a bot; no structured playtest with people yet
 - sound is synthesised at runtime and has not been through real sound design
 - no store assets (screenshots, trailer, capsule art); the interface uses the system's fonts rather than a bundled one
-- online play needs someone to run the backend (it carries the relay); there is no public matchmaking and no host migration: when the host leaves, the room ends
+- online play needs someone to run the backend (it carries the relay). strangers find each other through a list of open rooms, there is no matchmaking. there is no host migration either: when the host leaves for good, the room ends
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - no localisation, no colour-blind modes
 - windows and macos builds are unsigned; the windows and linux exports have been built and the windows one started, the macos one has not been tried

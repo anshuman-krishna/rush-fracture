@@ -20,6 +20,7 @@ func setup(spawn_root: Node, network_manager: NetworkManager) -> void:
 	_player_scene = load(PLAYER_SCENE_PATH)
 	network_manager.player_connected.connect(_on_player_connected)
 	network_manager.player_disconnected.connect(_on_player_disconnected)
+	network_manager.names_changed.connect(_name_everyone)
 	network_manager.server_disconnected.connect(despawn_all)
 
 
@@ -51,6 +52,7 @@ func spawn_for_peer(peer_id: int) -> CharacterBody3D:
 	_spawn_root.add_child(instance)
 	_spawned_players[peer_id] = instance
 	add_synchronizer(instance, peer_id)
+	_name_everyone()
 
 	var cam: Camera3D = instance.get_node_or_null("Head/Camera3D") as Camera3D
 	if cam:
@@ -76,10 +78,6 @@ func despawn_all() -> void:
 	_spawned_players.clear()
 
 
-func get_player_for_peer(peer_id: int) -> CharacterBody3D:
-	return _spawned_players.get(peer_id, null) as CharacterBody3D
-
-
 func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
 	if player.has_node("MultiplayerSync"):
 		return
@@ -93,11 +91,14 @@ func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
 	var config: SceneReplicationConfig = SceneReplicationConfig.new()
 	for prop: String in ["sync_position", "sync_rotation_y", "sync_velocity", "sync_head_rotation_x", "sync_flags", "health", "is_dead"]:
 		config.add_property(NodePath(".:%s" % prop))
-	# the name only goes out when it changes, not every tick
-	config.add_property(NodePath(".:display_name"))
-	config.property_set_replication_mode(NodePath(".:display_name"), SceneReplicationConfig.REPLICATION_MODE_ON_CHANGE)
 	sync.replication_config = config
 	player.add_child(sync)
+
+
+func _name_everyone() -> void:
+	for peer_id: int in _spawned_players:
+		if is_instance_valid(_spawned_players[peer_id]):
+			_spawned_players[peer_id].display_name = _network_manager.name_of(peer_id)
 
 
 func _despawn(peer_id: int) -> void:
