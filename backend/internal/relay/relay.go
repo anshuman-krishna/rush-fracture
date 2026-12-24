@@ -156,7 +156,7 @@ func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat, string) {
 		return r.openRoom(c, hello)
 	}
 	// a wrong code costs a guess, and so does a wrong pass
-	if r.guesses.Empty(from) {
+	if !r.guesses.Take(from) {
 		return nil, nil, whySlowDown
 	}
 	hello.Code = strings.ToUpper(strings.TrimSpace(hello.Code))
@@ -164,7 +164,6 @@ func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat, string) {
 	rm := r.rooms[hello.Code]
 	r.mu.Unlock()
 	if rm == nil {
-		r.guesses.Take(from)
 		if hello.Op == "resume" {
 			return nil, nil, whyGone
 		}
@@ -177,12 +176,12 @@ func (r *Relay) greet(c *conn, from netip.Addr) (*room, *seat, string) {
 	case rm.closed:
 	case hello.Op == "resume":
 		if s = rm.seatOf(hello.Pass); s == nil || !rm.comeBack(s, c, hello.Got) {
-			r.guesses.Take(from)
-			s, why = nil, whyGone
+			return nil, nil, whyGone
 		}
 	default:
 		s, why = rm.join(c, hello)
 	}
+	r.guesses.GiveBack(from)
 	if s == nil {
 		return nil, nil, why
 	}

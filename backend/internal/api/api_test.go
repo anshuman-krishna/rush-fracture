@@ -259,11 +259,42 @@ func TestClaimingManyNames(t *testing.T) {
 	for i := range claimsPerHour - 1 {
 		// asking for one that is taken costs nothing
 		s.ask("POST", "/api/players", "", fields{"name": "name a"}).want(409, "name_taken")
-		s.claim("name " + string(rune('b'+i)))
+		secret := s.claim("name " + string(rune('b'+i)))
+		s.ask("PATCH", "/api/me", secret, fields{"name": "name a"}).want(409, "name_taken")
 	}
 	s.ask("POST", "/api/players", "", fields{"name": "another"}).want(429, "slow_down")
 	s.from = "198.51.100.9"
 	s.claim("somebody else")
+}
+
+func TestAskingForNamesAllAtOnce(t *testing.T) {
+	for _, what := range []string{"claims", "renames"} {
+		s := newSite(t)
+		method, path, secret, want := "POST", "/api/players", "", 201
+		if what == "renames" {
+			method, path, secret, want = "PATCH", "/api/me", s.claim("rook"), 200
+			s.from = "198.51.100.9"
+		}
+		// nobody gets an answer before everybody has asked
+		open := make(chan struct{})
+		s.store.Now = func() time.Time { <-open; return s.now }
+		const asking = 5 * claimsPerHour
+		answers := make(chan int, asking)
+		for i := range asking {
+			go func() {
+				answers <- s.ask(method, path, secret, fields{"name": fmt.Sprintf("name %d", i)}).status
+			}()
+		}
+		time.Sleep(200 * time.Millisecond)
+		close(open)
+		got := map[int]int{}
+		for range asking {
+			got[<-answers]++
+		}
+		if got[want] != claimsPerHour || got[429] != asking-claimsPerHour {
+			t.Errorf("%s: got %v, want %d of %d and the rest told to slow down", what, got, claimsPerHour, asking)
+		}
+	}
 }
 
 func TestARun(t *testing.T) {
@@ -509,17 +540,26 @@ func TestNothingPrivateIsLogged(t *testing.T) {
 
 	s := newSite(t)
 	rook := s.claim("rook")
-	token := s.start(rook, sprint())
-	s.ask("POST", "/api/runs/finish", token, fields{"completed": true}).want(422, "impossible")
+	s.ask("POST", "/api/players", "", fields{"name": "rook"}).want(409, "name_taken")
+	s.ask("PATCH", "/api/me", rook, fields{"name": "magpie"}).want(200, "")
+	finished := s.start(rook, sprint())
+	s.play(finished, 6)
+	refused := s.start(rook, sprint())
+	s.ask("POST", "/api/runs/finish", refused, fields{"completed": true}).want(422, "impossible")
 	s.ask("GET", "/api/leaderboard?mode=sprint", rook, nil).want(200, "")
 	s.ask("GET", "/somewhere/"+rook, rook, nil).want(404, "")
-	s.key = "a wrong guess"
+	s.ask("DELETE", "/api/me", rook, nil).want(204, "")
+	guess := "a wrong guess"
+	s.key = guess
 	s.ask("GET", "/api/me", rook, nil).want(401, "wrong_key")
 
 	if !strings.Contains(log.String(), "GET /api/leaderboard") || !strings.Contains(log.String(), "a run was refused") {
 		t.Errorf("the log says too little:\n%s", log.String())
 	}
-	for what, private := range map[string]string{"the player's secret": rook, "the run's token": token, "the key": key, "a guess at the key": s.key, "an address": s.from, "a name": "rook"} {
+	for what, private := range map[string]string{
+		"the player's secret": rook, "a finished run's token": finished, "a refused run's token": refused,
+		"the key": key, "a guess at the key": guess, "an address": s.from, "a name": "rook", "a new name": "magpie",
+	} {
 		if strings.Contains(log.String(), private) {
 			t.Errorf("%s is in the log:\n%s", what, log.String())
 		}

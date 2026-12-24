@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -27,38 +28,31 @@ func (s *server) claim(w http.ResponseWriter, r *http.Request) error {
 	if err := read(w, r, &req); err != nil {
 		return err
 	}
-	name, err := play.ParseName(req.Name)
-	if err != nil && req.OldID == "" {
-		return err
-	}
-	if s.claims.Empty(s.from(r)) {
+	if !s.claims.Take(s.from(r)) {
 		return errSlowDown
 	}
-	reply := struct {
-		Name   string `json:"name"`
-		Secret string `json:"secret"`
-	}{Name: name.Text}
-	if req.OldID != "" {
-		was, secret, comeErr := s.store.ComeBack(r.Context(), req.OldID)
-		if comeErr == nil {
-			s.claims.Take(s.from(r))
-			reply.Name, reply.Secret = was, secret
-			answer(w, http.StatusCreated, reply)
-			return nil
-		}
-		if !errors.Is(comeErr, store.ErrNoPlayer) {
-			return comeErr
-		}
-		if err != nil {
-			return err
-		}
-	}
-	if reply.Secret, err = s.store.Claim(r.Context(), name); err != nil {
+	name, secret, err := s.newPlayer(r.Context(), req.Name, req.OldID)
+	if err != nil {
+		s.claims.GiveBack(s.from(r)) // a name that is taken costs nothing
 		return err
 	}
-	s.claims.Take(s.from(r))
-	answer(w, http.StatusCreated, reply)
+	answer(w, http.StatusCreated, map[string]string{"name": name, "secret": secret})
 	return nil
+}
+
+func (s *server) newPlayer(ctx context.Context, asked, oldID string) (name, secret string, err error) {
+	if oldID != "" {
+		name, secret, err = s.store.ComeBack(ctx, oldID)
+		if !errors.Is(err, store.ErrNoPlayer) {
+			return name, secret, err
+		}
+	}
+	parsed, err := play.ParseName(asked)
+	if err != nil {
+		return "", "", err
+	}
+	secret, err = s.store.Claim(ctx, parsed)
+	return parsed.Text, secret, err
 }
 
 func (s *server) me(w http.ResponseWriter, r *http.Request) error {
@@ -85,13 +79,13 @@ func (s *server) rename(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if s.claims.Empty(s.from(r)) {
+	if !s.claims.Take(s.from(r)) {
 		return errSlowDown
 	}
 	if err := s.store.Rename(r.Context(), p.ID, name); err != nil {
+		s.claims.GiveBack(s.from(r))
 		return err
 	}
-	s.claims.Take(s.from(r))
 	answer(w, http.StatusOK, map[string]string{"name": name.Text})
 	return nil
 }

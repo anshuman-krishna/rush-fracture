@@ -160,7 +160,10 @@ func TestRename(t *testing.T) {
 }
 
 func TestForgettingAPlayer(t *testing.T) {
-	s := open(t, ":memory:")
+	s := open(t, filepath.Join(t.TempDir(), "players.db"))
+	// a connection for every query: what one of them was told, such as to mind
+	// the foreign keys, the next one has to be told too
+	s.db.SetMaxIdleConns(0)
 	rook, secret := claim(t, s, "rook")
 	playOut(t, s, start(t, s, rook, sprint, ""), 3, 0)
 	if err := s.Forget(ctx, rook); err != nil {

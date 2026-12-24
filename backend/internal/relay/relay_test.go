@@ -777,6 +777,27 @@ func TestGuessingCodes(t *testing.T) {
 	}
 }
 
+func TestGuessingCodesAllAtOnce(t *testing.T) {
+	r, url := serve(t, time.Second)
+	var guessers []*client
+	for range 2 * maxGuesses {
+		guessers = append(guessers, connect(t, url, nil))
+	}
+	r.mu.Lock() // nobody gets an answer before everybody has asked
+	for _, c := range guessers {
+		c.say(message{Op: "join", V: Version, Game: "1.0.0", Code: "AAAAAA"})
+	}
+	time.Sleep(200 * time.Millisecond)
+	r.mu.Unlock()
+	got := map[string]int{}
+	for _, c := range guessers {
+		got[c.read()]++
+	}
+	if got["end: no_room"] != maxGuesses || got["end: slow_down"] != maxGuesses {
+		t.Errorf("got %v, want %d answers", got, maxGuesses)
+	}
+}
+
 func TestLimitsForOneAddress(t *testing.T) {
 	_, url := serve(t, time.Second)
 	from := http.Header{"X-From": {"198.51.100.1"}}

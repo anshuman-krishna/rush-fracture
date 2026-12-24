@@ -52,11 +52,14 @@ func (l *Limit) Take(who netip.Addr) bool {
 	return true
 }
 
-// Empty reports whether the address has nothing left, without using any.
-func (l *Limit) Empty(who netip.Addr) bool {
+// GiveBack undoes one Take, for an attempt that turned out not to count. asking
+// first and taking afterwards would let everything through that comes in
+// between.
+func (l *Limit) GiveBack(who netip.Addr) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.of(who).left < 1
+	a := l.of(who)
+	a.left = min(l.size, a.left+1)
 }
 
 func (l *Limit) of(who netip.Addr) *allowance {

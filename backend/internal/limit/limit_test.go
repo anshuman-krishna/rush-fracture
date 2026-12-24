@@ -20,12 +20,16 @@ func TestAllowanceRunsOutAndRefills(t *testing.T) {
 	l, wait := held(3, time.Minute)
 	who := netip.MustParseAddr("203.0.113.7")
 	for i := range 3 {
-		if l.Empty(who) || !l.Take(who) {
+		if !l.Take(who) {
 			t.Fatalf("take %d should be allowed", i+1)
 		}
 	}
-	if !l.Empty(who) || l.Take(who) {
+	if l.Take(who) {
 		t.Error("the fourth should not be")
+	}
+	l.GiveBack(who)
+	if !l.Take(who) || l.Take(who) {
+		t.Error("one given back is one more")
 	}
 	if !l.Take(netip.MustParseAddr("203.0.113.8")) {
 		t.Error("the neighbour has an allowance of its own")
@@ -42,6 +46,14 @@ func TestAllowanceRunsOutAndRefills(t *testing.T) {
 	}
 	if l.Take(who) {
 		t.Error("an hour away must not save up more than one period")
+	}
+	wait(time.Hour)
+	l.GiveBack(who)
+	for range 3 {
+		l.Take(who)
+	}
+	if l.Take(who) {
+		t.Error("nothing was taken, so there was nothing to give back")
 	}
 }
 
