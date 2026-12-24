@@ -235,6 +235,27 @@ func test_health_kill_bypasses_protection() -> void:
 	holder.free()
 
 
+func test_quiet_moments_are_counted_in_game_time() -> void:
+	var enemy: EnemyBase = EnemyTypes.create(&"chaser", 1.0, &"regenerating")
+	var hc: HealthComponent = enemy.get_node("HealthComponent")
+	enemy.health = hc
+	hc.set_max(100)
+	Game.clock = 50.0
+	hc.take_damage(40)
+	enemy._tick_affix(1.0)
+	eq(hc.current_health, 60, "a regenerating elite does not heal right after a hit")
+	Game.clock += EnemyBase.REGEN_QUIET + 0.1
+	enemy._tick_affix(1.0)
+	eq(hc.current_health, 66, "it does once it was left alone")
+
+	enemy._remote_statuses[&"burn"] = Game.clock + 1.0
+	check(enemy.has_status(&"burn"), "a client's note of a burning enemy holds")
+	Game.clock += 1.1
+	check(not enemy.has_status(&"burn"), "until the burn is over")
+	enemy.free()
+	Game.clock = 0.0
+
+
 # --- combo ------------------------------------------------------------------------
 
 func test_combo_buffs_are_stat_modifiers() -> void:

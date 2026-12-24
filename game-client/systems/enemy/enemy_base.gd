@@ -18,6 +18,8 @@ const FALL_DEATH_Y: float = -20.0
 const RETARGET_INTERVAL: float = 0.5
 const SPAWN_TIME: float = 0.55
 const FLASH_TIME: float = 0.07
+## how long a regenerating elite has to go unhurt before it heals
+const REGEN_QUIET: float = 2.5
 
 const AFFIX_COLORS: Dictionary = {
 	&"volatile": Color(1.0, 0.45, 0.1),
@@ -58,7 +60,7 @@ var _spawn_timer: float = 0.0
 var _stun: float = 0.0
 var _knock: Vector3 = Vector3.ZERO
 var _statuses: Dictionary = {}
-## client only: status id -> the tick (msec) at which this peer's own copy runs out
+## client only: status id -> when this peer's own copy runs out, on the game's clock
 var _remote_statuses: Dictionary = {}
 var _dot_timer: float = 0.0
 var _flash_timer: float = 0.0
@@ -67,6 +69,8 @@ var _melee: Dictionary = {}
 var _recover: float = 0.0
 var _meshes: Array[GeometryInstance3D] = []
 var _sep_timer: float = 0.0
+## which way round this one circles its target
+var _strafe_side: float = 1.0
 var _base_scale: float = 1.0
 var _muzzle: Node3D
 var _aura: OmniLight3D
@@ -89,6 +93,7 @@ func _ready() -> void:
 	_build_visual()
 	_sep_timer = randf() * 0.2
 	_retarget_timer = randf() * RETARGET_INTERVAL
+	_strafe_side = 1.0 if randf() < 0.5 else -1.0
 
 
 ## override: set stats and tuning. runs before the visual is built.
@@ -222,7 +227,7 @@ func apply_status(id: StringName, seconds: float, power: float, source: Node = n
 	if not _is_local_authority():
 		# the host runs the effect. keep a note of it here, so this player's own
 		# upgrades can still tell that the enemy is burning or marked
-		_remote_statuses[id] = Time.get_ticks_msec() + int(seconds * 1000.0)
+		_remote_statuses[id] = Game.clock + seconds
 		var rooms: RoomController = Game.rooms()
 		if rooms:
 			rooms.send_enemy_status(self, id, seconds, power)
@@ -245,7 +250,7 @@ func apply_haste(bonus: float, seconds: float) -> void:
 
 
 func has_status(id: StringName) -> bool:
-	return _statuses.has(id) or int(_remote_statuses.get(id, 0)) > Time.get_ticks_msec()
+	return _statuses.has(id) or float(_remote_statuses.get(id, 0.0)) > Game.clock
 
 
 func is_attacking() -> bool:
@@ -392,7 +397,7 @@ func _keep_range(delta: float, dist: float, preferred: float, accel: float = 14.
 	elif dist > preferred * 1.3:
 		_move(_steer(dir), speed(), accel, delta)
 	else:
-		var strafe: Vector3 = dir.cross(Vector3.UP) * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+		var strafe: Vector3 = dir.cross(Vector3.UP) * _strafe_side
 		_move(_steer(strafe), speed() * 0.6, accel * 0.7, delta)
 	_face_target(delta)
 
@@ -635,7 +640,7 @@ func _status_power(id: StringName) -> float:
 func _tick_affix(delta: float) -> void:
 	if affix != &"regenerating" or not health or not health.is_alive():
 		return
-	if Time.get_ticks_msec() - health.last_damage_msec > 2500:
+	if Game.clock - health.last_damage > REGEN_QUIET:
 		health.heal(maxi(1, int(health.max_health * 0.06 * delta)))
 
 

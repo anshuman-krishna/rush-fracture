@@ -64,7 +64,7 @@ const DEFS: Dictionary = {
 
 const BRITTLE_BONUS: float = 0.25
 const REGROW_PER_SECOND: float = 0.02
-const REGROW_QUIET_MSEC: int = 2000
+const REGROW_QUIET: float = 2.0
 const STORM_INTERVAL: float = 2.6
 const STORM_WARNING: float = 1.1
 const STORM_RADIUS: float = 3.4

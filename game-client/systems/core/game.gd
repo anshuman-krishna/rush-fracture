@@ -20,6 +20,11 @@ static var _run: Node
 static var _hud: Node
 static var _projectiles: Node
 
+## seconds played since the run scene loaded. stands still while the game is
+## paused and slows with it, so "two seconds without being hit" is two
+## seconds somebody could have done something about.
+static var clock: float = 0.0
+
 
 static func register(manager: Node, players: Node, rooms: Node, audio_mgr: Node,
 		feel_mgr: Node, combat_mgr: Node, fx_root: Node3D, run_mgr: Node) -> void:
@@ -31,6 +36,7 @@ static func register(manager: Node, players: Node, rooms: Node, audio_mgr: Node,
 	_combat = combat_mgr
 	_fx_root = fx_root
 	_run = run_mgr
+	clock = 0.0
 
 
 ## lets a scene without a full run setup (the menus) provide audio.

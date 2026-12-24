@@ -30,8 +30,8 @@ var invulnerable: bool = false
 ## absorbs damage before health does. 0 = no shield.
 var shield: int = 0
 var max_shield: int = 0
-## msec timestamp of the last damage taken, for regeneration rules
-var last_damage_msec: int = 0
+## when damage was last taken, on the game's clock, for regeneration rules
+var last_damage: float = 0.0
 
 var _died_triggered: bool = false
 # keyed by sending peer id, so one attacker's budget never eats another's
@@ -113,7 +113,7 @@ func _apply_damage(amount: int, info: DamageInfo) -> bool:
 	if _died_triggered:
 		return false
 	var dealt: int = maxi(1, int(round(amount * damage_scale)))
-	last_damage_msec = Time.get_ticks_msec()
+	last_damage = Game.clock
 
 	if shield > 0:
 		var absorbed: int = mini(shield, dealt)

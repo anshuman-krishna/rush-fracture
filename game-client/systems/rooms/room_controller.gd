@@ -102,7 +102,7 @@ var _focus_prop: Node3D
 
 
 func _ready() -> void:
-	_spawn_rng.randomize()
+	_spawn_rng.seed = randi()
 	_pickup_root = Node3D.new()
 	_pickup_root.name = "PickupRoot"
 	add_child(_pickup_root)
@@ -861,12 +861,11 @@ func _tick_condition(delta: float) -> void:
 			if _regrow_timer > 0.0:
 				return
 			_regrow_timer = 0.5
-			var now: int = Time.get_ticks_msec()
 			for node: Node in enemy_root.get_children():
 				var e: EnemyBase = node as EnemyBase
 				if not e or e.is_dying or not e.health or not e.health.is_alive():
 					continue
-				if e.health.current_health < e.health.max_health and now - e.health.last_damage_msec > RoomConditions.REGROW_QUIET_MSEC:
+				if e.health.current_health < e.health.max_health and Game.clock - e.health.last_damage > RoomConditions.REGROW_QUIET:
 					e.health.heal(maxi(1, int(e.health.max_health * RoomConditions.REGROW_PER_SECOND * 0.5)))
 		&"storm":
 			_storm_timer -= delta
