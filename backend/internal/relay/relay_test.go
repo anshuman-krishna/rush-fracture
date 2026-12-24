@@ -169,6 +169,9 @@ func (c *client) read() string {
 		if m.ID != 0 {
 			out += fmt.Sprintf(" %d", m.ID)
 		}
+		if m.Name != "" {
+			out += " " + m.Name
+		}
 		if m.Why != "" {
 			out += " " + m.Why
 		}
@@ -354,13 +357,40 @@ func TestFullLockedAndKicked(t *testing.T) {
 	if got := refusal(t, url, nil, knock); got != "error started" {
 		t.Errorf("a locked room: got %q", got)
 	}
-	knock.Pass = players[0].pass
-	if got := refusal(t, url, nil, knock); got != "error started" {
-		t.Errorf("a player who was sent away: got %q", got)
+	h.ask(message{Op: "kick", ID: players[1].id, Why: "started"})
+	players[1].want("closed started")
+	h.want(fmt.Sprintf("peer_left %d", players[1].id))
+	h.ask(message{Op: "kick", ID: players[3].id, Why: "because"})
+	players[3].want("closed kicked")
+	h.want(fmt.Sprintf("peer_left %d", players[3].id))
+	for _, sent := range []*client{players[0], players[1]} {
+		knock.Pass = sent.pass
+		if got := refusal(t, url, nil, knock); got != "error started" {
+			t.Errorf("a player who was sent away: got %q", got)
+		}
 	}
 	h.ask(message{Op: "unlock"})
 	players[2].wantNothingBefore(h)
 	join(t, h)
+}
+
+func TestOnlyProvenNamesArePassedOn(t *testing.T) {
+	_, url := serve(t, time.Second)
+	named := func(name string) http.Header { return http.Header{"X-Name": {name}} }
+	h := connect(t, url, named("rook"))
+	h.say(message{Op: "host", V: Version, Game: "1.0.0"})
+	h.want("hosted 1")
+	knock := message{Op: "join", V: Version, Game: "1.0.0", Code: h.code, Name: "rook"}
+	fern := connect(t, url, named("fern"))
+	fern.say(knock)
+	fern.read()
+	h.want(fmt.Sprintf("peer_joined %d fern", fern.id))
+	nobody := connect(t, url, nil)
+	nobody.say(knock) // says it is rook
+	if got := nobody.read(); got != fmt.Sprintf("joined %d rook", nobody.id) {
+		t.Errorf("who the host is: got %q", got)
+	}
+	h.want(fmt.Sprintf("peer_joined %d", nobody.id))
 }
 
 func TestSayingGoodbye(t *testing.T) {

@@ -272,7 +272,7 @@ func (rm *room) remove(s *seat, why string) {
 		rm.close(why)
 		return
 	}
-	if why != whyKicked && why != whyFlood && len(rm.left) < maxRemembered {
+	if why != whyKicked && why != whyStarted && why != whyFlood && len(rm.left) < maxRemembered {
 		rm.left = append(rm.left, s.pass)
 	}
 	rm.tellHost(message{Op: "peer_left", ID: s.id})

@@ -24,6 +24,10 @@
 // peer_back, and the players about host_away, host_back and closed. the host
 // may ask for kick, lock, unlock and about (see About).
 //
+// joined and peer_joined carry the name of the host or of the player, when
+// they proved one is theirs. a name anybody only says is theirs is not passed
+// on.
+//
 // # a seat outlives its connection
 //
 // whatever has to arrive is numbered, from 1 up, on its own count for each
@@ -52,6 +56,7 @@ type message struct {
 	Code   string `json:"code,omitempty"`
 	ID     int32  `json:"id,omitempty"`
 	Pass   string `json:"pass,omitempty"`
+	Name   string `json:"name,omitempty"`
 	Got    uint32 `json:"got,omitempty"`
 	N      uint32 `json:"n,omitempty"`
 	Why    string `json:"why,omitempty"`

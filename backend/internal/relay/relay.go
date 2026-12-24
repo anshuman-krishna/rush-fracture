@@ -251,8 +251,8 @@ func (rm *room) join(c *conn, hello message) (*seat, string) {
 		return nil, whyFull
 	}
 	s, pass := rm.addSeat(rm.newID(), c)
-	c.push(textFrame(message{Op: "joined", Code: rm.code, ID: s.id, Pass: pass}))
-	rm.tellHost(message{Op: "peer_joined", ID: s.id})
+	c.push(textFrame(message{Op: "joined", Code: rm.code, ID: s.id, Pass: pass, Name: rm.host}))
+	rm.tellHost(message{Op: "peer_joined", ID: s.id, Name: c.name})
 	return s, ""
 }
 
@@ -327,7 +327,11 @@ func (rm *room) take(s *seat, kind int, raw []byte) bool {
 		rm.locked = false
 	case "kick":
 		if p := rm.seats[m.ID]; p != nil && p.id != hostID {
-			rm.remove(p, whyKicked)
+			why := whyKicked
+			if m.Why == whyStarted {
+				why = whyStarted // they got in as the door closed
+			}
+			rm.remove(p, why)
 		}
 	case "about":
 		if m.About != nil && m.About.valid() {
