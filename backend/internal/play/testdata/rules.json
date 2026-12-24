@@ -1,0 +1,38 @@
+{
+	"maps": [
+		{"mode": "standard", "ascension": 0, "fights": 0, "shape": "fffrbfffrbfffrb"},
+		{"mode": "standard", "ascension": 1, "fights": 0, "shape": "fffrbfffrbfffrb"},
+		{"mode": "standard", "ascension": 2, "fights": 0, "shape": "fffrbfffrbfffrbb"},
+		{"mode": "daily", "ascension": 0, "fights": 0, "shape": "fffrbfffrbfffrb"},
+		{"mode": "daily", "ascension": 10, "fights": 0, "shape": "fffrbfffrbfffrbb"},
+		{"mode": "tempest", "ascension": 0, "fights": 0, "shape": "fffrbfffrb"},
+		{"mode": "tempest", "ascension": 2, "fights": 0, "shape": "fffrbfffrbb"},
+		{"mode": "endless", "ascension": 10, "fights": 0, "shape": "fffrbfffrbfffrbfffrbfffrbfffrbfffrbfffrbfffrbfffrbfffrbfffrb"},
+		{"mode": "sprint", "ascension": 10, "fights": 0, "shape": "ffffrb"},
+		{"mode": "deadline", "ascension": 0, "fights": 0, "shape": "ffffrb"},
+		{"mode": "onslaught", "ascension": 0, "fights": 0, "shape": "ffffffffb"},
+		{"mode": "hunt", "ascension": 0, "fights": 0, "shape": "fffrffb"},
+		{"mode": "draft", "ascension": 0, "fights": 0, "shape": "rffffrb"},
+		{"mode": "boss_rush", "ascension": 0, "fights": 7, "shape": "rbrbrbrbrbrbrb"},
+		{"mode": "boss_rush", "ascension": 0, "fights": 21, "shape": "rbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrb"},
+		{"mode": "boss_rush_custom", "ascension": 0, "fights": 1, "shape": "rb"},
+		{"mode": "boss_rush_custom", "ascension": 0, "fights": 18, "shape": "rbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrbrb"}
+	],
+	"rooms": {"combat": "f", "swarm": "f", "elite": "f", "hazard": "f", "gauntlet": "f", "elite_chamber": "f", "recovery": "r", "shop": "r", "event": "r", "boss": "b"},
+	"quickest_ms": {"f": 1250, "r": 1200, "b": 2500},
+	"kills_per_room": 40,
+	"max_ascension": 10,
+	"max_players": 5,
+	"max_head_start_ms": 15000,
+	"scores": [
+		{"rooms": 0, "bosses": 0, "kills": 0, "best_combo": 0, "completed": false, "time_ms": 4000, "ascension": 0, "difficulty": "standard", "score": 0},
+		{"rooms": 3, "bosses": 0, "kills": 20, "best_combo": 4, "completed": false, "time_ms": 95000, "ascension": 0, "difficulty": "standard", "score": 520},
+		{"rooms": 6, "bosses": 1, "kills": 40, "best_combo": 10, "completed": true, "time_ms": 400000, "ascension": 0, "difficulty": "standard", "score": 3550},
+		{"rooms": 6, "bosses": 1, "kills": 40, "best_combo": 10, "completed": true, "time_ms": 900000, "ascension": 0, "difficulty": "standard", "score": 2550},
+		{"rooms": 6, "bosses": 1, "kills": 40, "best_combo": 10, "completed": true, "time_ms": 1300500, "ascension": 0, "difficulty": "gentle", "score": 2040},
+		{"rooms": 15, "bosses": 3, "kills": 104, "best_combo": 31, "completed": true, "time_ms": 512345, "ascension": 0, "difficulty": "brutal", "score": 7761},
+		{"rooms": 16, "bosses": 4, "kills": 131, "best_combo": 52, "completed": true, "time_ms": 733218, "ascension": 5, "difficulty": "nightmare", "score": 15609},
+		{"rooms": 12, "bosses": 2, "kills": 93, "best_combo": 18, "completed": false, "time_ms": 169400, "ascension": 1, "difficulty": "standard", "score": 3542},
+		{"rooms": 60, "bosses": 12, "kills": 800, "best_combo": 120, "completed": true, "time_ms": 3600000, "ascension": 10, "difficulty": "nightmare", "score": 69120}
+	]
+}

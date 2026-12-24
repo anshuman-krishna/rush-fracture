@@ -5,6 +5,7 @@
 *.godot text eol=lf
 *.cfg text eol=lf
 *.go text eol=lf
+*.json text eol=lf
 *.glb binary
 *.png binary
 *.wav binary
