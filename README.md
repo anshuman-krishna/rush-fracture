@@ -278,7 +278,17 @@ this writes the GLB files into `game-client/assets/models/`.
 
 ## testing
 
-everything runs headless from the command line. `--path game-client` is assumed below.
+five scripts in `game-client/tests/` play the game without a window or sound, with saves of their own. they need bash, and godot in `GODOT` unless it is on the path. github runs all of them on every push that touches the game or the backend.
+
+| script | what it does |
+|--------|--------------|
+| `check.sh` | the import, the unit tests, and a bot that plays a sprint |
+| `solo.sh` | the bot in every mode, on every difficulty, with every weapon, upgrade, condition, layout and boss: 53 sessions, or every sixth of them with `2/6` |
+| `online.sh` | 35 sessions of two to five bots through the relay, over a direct connection and from the menu, with lines that break, hosts that crash and guests that leave |
+| `server.sh` | the game's side of the backend against a real one, new and on an old file |
+| `same.sh <commit>` | the same twelve seeds with that commit and with this one, and a checksum of the fight after every room to compare |
+
+`online.sh` and `server.sh` build the backend, so they need go. what they all start can also be run by hand. `--path game-client` is assumed below.
 
 | what | command |
 |------|---------|
@@ -287,7 +297,6 @@ everything runs headless from the command line. `--path game-client` is assumed 
 | two-player session | one copy with `-s res://tests/run_net.gd -- --role=host`, one with `--role=join` |
 | three or four players | the same, with `--players=3` (or 4) on the host and that many joining copies |
 | two-player session through the menu | `-s res://tests/run_lobby.gd -- --role=host`, then `--role=join --code=<the code it prints>` |
-| the game against the real server | `game-client/tests/server.sh` (needs go; starts the backend on a port of its own and stops it again) |
 | controller session | `godot --headless --fixed-fps 60 -s res://tests/run_pad.gd -- --style=playstation` |
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
 | screenshots of the fights | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
@@ -295,7 +304,7 @@ everything runs headless from the command line. `--path game-client` is assumed 
 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
 
-with `--trace` every dice roll comes from `--seed`, and the bot prints a checksum of the fight after each room. two runs of the same code print the same lines, which is how to show that moving code about changed nothing (start both from an empty save: unlocks change the fight).
+with `--trace` every dice roll comes from `--seed`, and the bot prints a checksum of the fight after each room. two runs of the same code print the same lines, which is how `same.sh` shows that moving code about changed nothing (by hand, start both from an empty save: unlocks change the fight).
 
 the network session has options to lose a connection, crash or leave in the middle of a run, on either side, and says at the end what the player was told.
 

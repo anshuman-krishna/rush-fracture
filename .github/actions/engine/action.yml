@@ -1,0 +1,25 @@
+name: engine
+description: the godot this project is made with, checked against its checksum, and the project imported by it
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/godot.zip
+        key: godot-4.6.3-linux-x86_64
+    - name: get godot
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        ZIP: https://github.com/godotengine/godot/releases/download/4.6.3-stable/Godot_v4.6.3-stable_linux.x86_64.zip
+        # from SHA512-SUMS.txt of the same release
+        SHA512: a035258da32b77f966a5376f9fa29c30a6adde826a85ba918e1605bd1fc9823eba7d85f1dd5e748956bd2ba72827c0025ffa11bb82aec91128c407a2e723c99c
+      run: |
+        [ -f godot.zip ] || curl -fsSL --retry 3 -o godot.zip "$ZIP"
+        echo "$SHA512  godot.zip" | sha512sum --check
+        unzip -q godot.zip -d godot
+        echo "GODOT=$PWD/godot/Godot_v4.6.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+    - name: import
+      shell: bash
+      run: game-client/tests/check.sh import

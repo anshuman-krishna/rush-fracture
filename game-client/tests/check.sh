@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# what there is to know after a minute or two: that the project imports, the
+# unit tests, and a bot that plays a sprint.
+#
+#   GODOT=path/to/godot game-client/tests/check.sh [import]
+#
+# with "import" it stops after the first of the three.
+set -u
+. "$(dirname "$0")/common.sh"
+
+failed=0
+check() {
+  local name="$1"; shift
+  engine save "$@" > "$work/log" 2>&1
+  judge "$name" $? "$work/log" "SCRIPT ERROR|Parse Error" || failed=1
+}
+
+# in a fresh copy the first import does not know the classes yet, and complains
+engine save --import > /dev/null 2>&1
+check "import" --import
+[ "${1:-}" = import ] && exit $failed
+check "unit tests" -s res://tests/run_unit.gd
+check "a sprint" --fixed-fps 60 -s res://tests/run_smoke.gd -- --mode=sprint --seed=221 --god=1
+exit $failed

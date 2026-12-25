@@ -1,0 +1,72 @@
+name: game
+
+on:
+  push:
+    paths: ["game-client/**", "backend/**", ".github/actions/engine/**", ".github/workflows/game-ci.yml"]
+  pull_request:
+    paths: ["game-client/**", "backend/**", ".github/actions/engine/**", ".github/workflows/game-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: import, unit tests, a sprint, the server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - &engine
+        uses: ./.github/actions/engine
+      - run: game-client/tests/check.sh
+      - run: game-client/tests/server.sh
+
+  solo:
+    name: every mode alone
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+    steps:
+      - *checkout
+      - *engine
+      - run: JOBS=4 game-client/tests/solo.sh ${{ matrix.part }}
+
+  online:
+    name: with each other
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/9, 2/9, 3/9, 4/9, 5/9, 6/9, 7/9, 8/9, 9/9]
+    steps:
+      - *checkout
+      - *go
+      - *engine
+      # they play in real time, so a second pair needs cores of its own
+      - run: JOBS=2 game-client/tests/online.sh ${{ matrix.part }}
+
+  same:
+    name: the same seeds as before
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - *engine
+      - run: JOBS=4 game-client/tests/same.sh "$BEFORE"
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}

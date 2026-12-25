@@ -25,7 +25,7 @@ extends SceneTree
 #   --name=TEXT       this side's name. with --relay it is claimed on the
 #                     server, unless this copy has one there already
 #   --players=N       host only: wait for this many players in all before
-#                     starting (default 2; see testing/netn.sh for 3 or 4)
+#                     starting (default 2)
 #   --max-sim=SEC     give up after this long (default 600)
 #   --leave-after=SEC quit this long after the run starts, to test what the
 #                     others do about it
