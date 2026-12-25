@@ -37,6 +37,7 @@ extends SceneTree
 #                     starts, --cut-for=SEC later it can be had again (default 5)
 #   --cuts=N          that many times, --cut-after=SEC apart (default 1)
 #   --cut-in-duel     lose it a moment after the duel begins instead
+#   --think=SEC       look at every panel this long before choosing
 #   --verbose         log every reward pick
 #
 # do not pass --fixed-fps: both copies have to run in real time or their
@@ -121,6 +122,7 @@ func _initialize() -> void:
 	_driver.max_sim_seconds = float(_opts.get("max-sim", 600.0))
 	_driver.room_limit = int(_opts.get("rooms", 0)) if _role == "host" else 0
 	_driver.verbose = _opts.has("verbose")
+	_driver.panel_think = float(_opts.get("think", 0.0))
 	_driver.grant_upgrades = String(_opts.get("upgrades", "")).split(",", false)
 	_driver.force_condition = String(_opts.get("condition", ""))
 	_driver.finished.connect(_on_finished)

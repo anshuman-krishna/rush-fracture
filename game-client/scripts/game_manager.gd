@@ -845,7 +845,6 @@ func _after_rewards() -> void:
 	var data: RunData = run_manager.data
 	if not data or not run_manager.is_active:
 		return
-	_report_rewards_done()
 	if data.is_final_room():
 		_complete_run()
 		return
@@ -860,6 +859,8 @@ func _after_rewards() -> void:
 		path_ui.show_options(options, data.current_room_index + 2, data.total_rooms())
 	else:
 		hud.show_prompt("the host is choosing the path")
+	# last of all: if the others were only waiting for this, it leads straight into the next room
+	_report_rewards_done()
 
 
 func _on_path_chosen(index: int) -> void:
