@@ -118,7 +118,7 @@ func _begin_duel() -> void:
 	var peers: Array[int] = _net.connected_peers.duplicate()
 	peers.sort()
 	var slot: int = maxi(0, peers.find(Game.peer_id()))
-	var player: CharacterBody3D = Game.local_player()
+	var player: PlayerController = Game.local_player()
 	player.is_dead = false
 	player.health = player.max_health
 	player.teleport(_rooms.duel_spawn_point(slot, peers.size()))

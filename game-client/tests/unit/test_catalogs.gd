@@ -364,14 +364,14 @@ func test_every_weapon_has_upgrades_of_its_own() -> void:
 
 func test_dash_refund_and_combo_window() -> void:
 	var player: Node = (load(PLAYER_SCRIPT) as Script).new()
-	player.dash_charges_ready = 0
-	player._dash_recharge = player.stats.value(&"dash_cooldown")
-	player.refund_dash(0.5)
-	eq(player.dash_charges_ready, 0, "half a cooldown is not a charge")
-	player.refund_dash(0.5)
-	eq(player.dash_charges_ready, 1, "two halves are")
-	player.refund_dash(0.5)
-	eq(player.dash_charges_ready, 1, "a full dash is not overfilled")
+	player.movement.dash_charges_ready = 0
+	player.movement._dash_recharge = player.stats.value(&"dash_cooldown")
+	player.movement.refund_dash(0.5)
+	eq(player.movement.dash_charges_ready, 0, "half a cooldown is not a charge")
+	player.movement.refund_dash(0.5)
+	eq(player.movement.dash_charges_ready, 1, "two halves are")
+	player.movement.refund_dash(0.5)
+	eq(player.movement.dash_charges_ready, 1, "a full dash is not overfilled")
 
 	var combo: ComboTracker = ComboTracker.new()
 	combo.bind(player)

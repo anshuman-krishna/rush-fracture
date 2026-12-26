@@ -19,7 +19,7 @@ const PACT_COLOR: Color = Color(0.85, 0.45, 1.0)
 var offer: Offer = Offer.NONE
 var altar: Altar
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _queue: Array[StringName] = []
 ## the kind of upgrade on offer, so a reroll deals the same kind
 var _kind: StringName = &""
@@ -45,7 +45,7 @@ func _ready() -> void:
 	_altar_ui.closed.connect(_on_altar_closed)
 
 
-func bind(player: CharacterBody3D) -> void:
+func bind(player: PlayerController) -> void:
 	_player = player
 	altar = Altar.new(player, _run, _upgrades, _mutations)
 

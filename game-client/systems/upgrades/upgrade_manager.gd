@@ -34,7 +34,7 @@ const FAMILIAR_COLOR: Color = Color(0.7, 1.0, 0.35)
 var owned: Dictionary = {}
 var enemy_speed_bonus: float = 0.0
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _weapon_manager: WeaponManager
 var _specials: Dictionary = {}
 var _aura_timer: float = 0.0
@@ -62,7 +62,7 @@ var _cascade_armed: bool = false
 var _last_word_used: bool = false
 
 
-func bind(player: CharacterBody3D, weapon_manager: WeaponManager) -> void:
+func bind(player: PlayerController, weapon_manager: WeaponManager) -> void:
 	_player = player
 	_weapon_manager = weapon_manager
 
@@ -119,7 +119,7 @@ func reset() -> void:
 			f.free()
 	_familiars.clear()
 	if is_instance_valid(_player):
-		_player.set("familiar_count", 0)
+		_player.familiar_count = 0
 		_player.stats.remove_prefix("up:")
 		_player.damage_filters.erase(_incoming_filter)
 	var combat: Combat = Game.combat()
@@ -188,10 +188,12 @@ func _on_special_gained(special: StringName) -> void:
 			enemy_speed_bonus += 0.2
 			enemy_speed_bonus_changed.emit(enemy_speed_bonus)
 		&"brood_familiar":
-			_familiars.append(_make_familiar())
-			# the other players draw them from this (see player sync_flags)
-			if is_instance_valid(_player):
-				_player.set("familiar_count", _familiars.size())
+			# this manager is a plain node, so a familiar's position is a world position
+			var familiar: MeshInstance3D = make_familiar()
+			add_child(familiar)
+			_familiars.append(familiar)
+			# the other players draw them from this (see PlayerPuppet)
+			_player.familiar_count = _familiars.size()
 
 
 func _watch_incoming() -> void:
@@ -221,7 +223,7 @@ func _process(delta: float) -> void:
 				if e.has_method("apply_status"):
 					e.apply_status(&"slow", 0.6, 0.25, _player)
 
-	if has(&"razor_slide") and _player.get("is_sliding") == true:
+	if has(&"razor_slide") and _player.movement.is_sliding:
 		for key: Variant in _slide_hits.keys():
 			_slide_hits[key] -= delta
 			if _slide_hits[key] <= 0.0:
@@ -329,7 +331,7 @@ func on_enemy_killed(enemy: Node3D, info: DamageInfo) -> void:
 		_player.stats.set_mul(&"fire_rate", &"up:bloodlust", 1.0 + 0.04 * float(_lust_stacks))
 
 	if has(&"predator_reflex"):
-		_player.refund_dash(0.5)
+		_player.movement.refund_dash(0.5)
 
 	if has(&"combo_feast") and _combo_multiplier >= 3:
 		_player.heal(2)
@@ -338,7 +340,7 @@ func on_enemy_killed(enemy: Node3D, info: DamageInfo) -> void:
 		_kill_counter += 1
 		if _kill_counter >= DRUM_EVERY:
 			_kill_counter = 0
-			_player.refund_dash(10.0)
+			_player.movement.refund_dash(10.0)
 			_player.grant_invulnerability(1.5)
 			if _player.is_inside_tree():
 				Vfx.ring(_player.global_position, 5.0, STORM_COLOR, 0.35)
@@ -592,7 +594,7 @@ func _target_hook(target: Node, _info: DamageInfo, amount: float) -> float:
 
 # --- brood familiar -------------------------------------------------------------
 
-func _make_familiar() -> MeshInstance3D:
+static func make_familiar() -> MeshInstance3D:
 	var f: MeshInstance3D = MeshInstance3D.new()
 	var ball: SphereMesh = SphereMesh.new()
 	ball.radius = 0.07
@@ -606,8 +608,6 @@ func _make_familiar() -> MeshInstance3D:
 	f.material_override = mat
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.visible = false
-	# this manager is a plain node, so the spore's position is a world position
-	add_child(f)
 	return f
 
 

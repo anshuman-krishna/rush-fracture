@@ -42,7 +42,7 @@ var weak_ratio: float = 0.72
 var flying: bool = false
 
 var stats: StatBlock = StatBlock.new()
-var target: CharacterBody3D
+var target: PlayerController
 var is_dying: bool = false
 var is_elite: bool = false
 var affix: StringName = &""
@@ -344,9 +344,9 @@ func _find_target() -> void:
 	if not pm:
 		target = null
 		return
-	var best: CharacterBody3D = null
+	var best: PlayerController = null
 	var best_d: float = INF
-	for p: CharacterBody3D in pm.get_all_players():
+	for p: PlayerController in pm.get_all_players():
 		if not is_instance_valid(p) or p.get("is_dead") == true:
 			continue
 		var d: float = p.global_position.distance_squared_to(global_position)
@@ -498,7 +498,7 @@ func _tick_melee(delta: float) -> void:
 	Game.sfx_at(&"enemy_swing", global_position, -10.0, 0.15)
 
 
-func _hit_player(player: CharacterBody3D, amount: int, kind: StringName = DamageInfo.KIND_MELEE) -> void:
+func _hit_player(player: PlayerController, amount: int, kind: StringName = DamageInfo.KIND_MELEE) -> void:
 	if not is_instance_valid(player) or not player.has_method("take_damage"):
 		return
 	var info: DamageInfo = DamageInfo.make(amount, kind, self)
@@ -516,7 +516,7 @@ func _hit_players_in_radius(centre: Vector3, radius: float, amount: int, kind: S
 	var pm: PlayerManager = Game.players()
 	if not pm:
 		return 0
-	for p: CharacterBody3D in pm.get_all_players():
+	for p: PlayerController in pm.get_all_players():
 		if not is_instance_valid(p) or p.get("is_dead") == true:
 			continue
 		if Vector2(p.global_position.x - centre.x, p.global_position.z - centre.z).length() > radius + 0.4:
@@ -722,7 +722,7 @@ func _volatile_burst() -> void:
 		Game.sfx_at(&"explosion", at, -3.0, 0.1)
 		var pm: PlayerManager = Game.players()
 		if pm:
-			for p: CharacterBody3D in pm.get_all_players():
+			for p: PlayerController in pm.get_all_players():
 				if is_instance_valid(p) and p.global_position.distance_to(at) <= radius + 0.5:
 					p.take_damage(amount, DamageInfo.make(amount, DamageInfo.KIND_BLAST))
 	)

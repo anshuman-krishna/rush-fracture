@@ -36,7 +36,7 @@ const QUICK_RESTART_HOLD: float = 1.0
 @onready var summary_ui: RunSummaryUI = $"../UI/RunSummary"
 @onready var pause_menu: PauseMenu = $"../UI/PauseMenu"
 
-var player: CharacterBody3D
+var player: PlayerController
 var weapon_manager: WeaponManager
 var network_manager: NetworkManager
 var game_mode: GameModeManager
@@ -156,7 +156,7 @@ func _find_session() -> void:
 	connection_hold.leave_requested.connect(_leave_to_menu)
 	pause_menu.get_parent().add_child.call_deferred(connection_hold)
 	player_spawner.setup(get_parent(), network_manager)
-	var mine: CharacterBody3D = get_parent().get_node_or_null("Player") as CharacterBody3D
+	var mine: PlayerController = get_parent().get_node_or_null("Player") as PlayerController
 	if mine:
 		player_spawner.adopt_player(network_manager.local_peer_id, mine)
 	# this runs inside the scene's own setup, when nothing can be added to it

@@ -19,7 +19,7 @@ const WEAPON_VARIANTS: Dictionary = {
 }
 
 var _profile: PlayerProfile
-var _player: CharacterBody3D
+var _player: PlayerController
 var _weapons: WeaponManager
 var _head_start: float = 0.0
 var _scavenged: bool = false
@@ -36,7 +36,7 @@ func _ready() -> void:
 		_momentum_used = false)
 
 
-func bind(player: CharacterBody3D, weapons: WeaponManager) -> void:
+func bind(player: PlayerController, weapons: WeaponManager) -> void:
 	_player = player
 	_weapons = weapons
 

@@ -24,10 +24,10 @@ var combo_timer: float = 0.0
 var combo_window: float = COMBO_WINDOW
 var best_combo: int = 0
 
-var _player: CharacterBody3D
+var _player: PlayerController
 
 
-func bind(player: CharacterBody3D) -> void:
+func bind(player: PlayerController) -> void:
 	_player = player
 
 

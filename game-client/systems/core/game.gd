@@ -119,7 +119,7 @@ static func sfx_at(sound: StringName, world_pos: Vector3, volume_db: float = 0.0
 
 
 ## the local player, or null.
-static func local_player() -> CharacterBody3D:
+static func local_player() -> PlayerController:
 	var p: PlayerManager = players()
 	return p.get_primary_player() if p else null
 

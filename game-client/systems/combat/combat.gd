@@ -18,7 +18,7 @@ const COLOR_CRIT: Color = Color(1.0, 0.35, 0.2)
 const COLOR_DOT: Color = Color(0.7, 1.0, 0.5)
 const COLOR_SHIELD: Color = Color(0.5, 0.8, 1.0)
 
-var player: CharacterBody3D
+var player: PlayerController
 var pvp_manager: PvPManager
 ## callables (target, info, amount) -> float, run on every hit before it
 ## lands. for effects that depend on the target (execute thresholds, marks).
@@ -31,7 +31,7 @@ var weak_hits: int = 0
 var shots_landed: int = 0
 
 
-func bind(p_player: CharacterBody3D) -> void:
+func bind(p_player: PlayerController) -> void:
 	player = p_player
 
 
@@ -63,7 +63,7 @@ func deal(target: Node, base: float, opts: Dictionary = {}) -> DamageInfo:
 		return null
 
 	if target.is_in_group("player"):
-		_deal_pvp(target as CharacterBody3D, base)
+		_deal_pvp(target as PlayerController, base)
 		return null
 
 	var health: HealthComponent = target.get_node_or_null("HealthComponent") as HealthComponent
@@ -169,11 +169,11 @@ func blast(centre: Vector3, radius: float, base: float, opts: Dictionary = {}) -
 	if pvp_manager and pvp_manager.is_active():
 		# a duel has no enemies: explosions hurt the other players instead
 		for other: Node in get_tree().get_nodes_in_group("player"):
-			if other == player or not other is CharacterBody3D:
+			if other == player or not other is PlayerController:
 				continue
 			var gap: float = ((other as Node3D).global_position + Vector3(0, 0.9, 0)).distance_to(centre)
 			if gap <= radius:
-				_deal_pvp(other as CharacterBody3D, base * lerpf(1.0, min_ratio, clampf(gap / radius, 0.0, 1.0)))
+				_deal_pvp(other as PlayerController, base * lerpf(1.0, min_ratio, clampf(gap / radius, 0.0, 1.0)))
 				hits += 1
 	for enemy: Node3D in enemies_in_radius(get_tree(), centre, radius):
 		var d: float = _centre_of(enemy).distance_to(centre)
@@ -188,7 +188,7 @@ func blast(centre: Vector3, radius: float, base: float, opts: Dictionary = {}) -
 	return hits
 
 
-func _deal_pvp(target: CharacterBody3D, base: float) -> void:
+func _deal_pvp(target: PlayerController, base: float) -> void:
 	if not pvp_manager or not pvp_manager.is_active() or not is_instance_valid(player) or target == player:
 		return
 	var amount: float = base

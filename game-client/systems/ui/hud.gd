@@ -18,7 +18,7 @@ var crosshair_size: float = 1.0
 var crosshair_color: int = 0
 var show_fps: bool = false
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _weapons: WeaponManager
 var _run: RunManager
 var _combo: ComboTracker
@@ -51,7 +51,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func bind(player: CharacterBody3D, weapons: WeaponManager, run: RunManager, combo: ComboTracker, fracture: FractureManager) -> void:
+func bind(player: PlayerController, weapons: WeaponManager, run: RunManager, combo: ComboTracker, fracture: FractureManager) -> void:
 	_player = player
 	_weapons = weapons
 	_run = run
@@ -289,9 +289,9 @@ func _draw_vitals(anchor: Vector2, k: float) -> void:
 	_text(Vector2(anchor.x + hw + 8.0 * k, anchor.y - h - 10.0 * k), "/ %d" % max_hp, int(18 * k), Color(1, 1, 1, 0.55))
 
 	# dash charges: one diamond each, the next one filling as it recharges
-	var charges: int = _player.dash_charges()
-	var ready: int = _player.dash_charges_ready
-	var recharge: float = _player.dash_recharge_ratio()
+	var charges: int = _player.movement.dash_charges()
+	var ready: int = _player.movement.dash_charges_ready
+	var recharge: float = _player.movement.dash_recharge_ratio()
 	for i: int in charges:
 		var centre: Vector2 = Vector2(anchor.x + w + 28.0 * k + float(i) * 30.0 * k, anchor.y - h * 0.5)
 		var fill_ratio: float = 1.0 if i < ready else (recharge if i == ready else 0.0)

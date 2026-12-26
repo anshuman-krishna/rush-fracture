@@ -9,7 +9,7 @@ const HIT_SOUND_GAP: float = 0.05
 ## the slam shoves nearby enemies back, upgrade or not
 const SLAM_RADIUS: float = 4.0
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _modes: GameModeManager
 var _hit_sound_in: float = 0.0
 
@@ -41,18 +41,18 @@ func _ready() -> void:
 	_combo.combo_reset.connect(_upgrades.on_combo_reset)
 
 
-func bind(player: CharacterBody3D, modes: GameModeManager) -> void:
+func bind(player: PlayerController, modes: GameModeManager) -> void:
 	_player = player
 	_modes = modes
 	player.damaged.connect(_on_damaged)
-	player.dashed.connect(_on_dashed)
-	player.slammed.connect(_on_slammed)
+	player.movement.dashed.connect(_on_dashed)
+	player.movement.slammed.connect(_on_slammed)
 	player.death_defied.connect(_on_death_defied)
-	player.jumped.connect(func() -> void: Game.sfx(&"jump", -14.0, 0.1))
-	player.landed.connect(func(speed: float) -> void:
+	player.movement.jumped.connect(func() -> void: Game.sfx(&"jump", -14.0, 0.1))
+	player.movement.landed.connect(func(speed: float) -> void:
 		if speed > 8.0:
 			Game.sfx(&"land", -12.0, 0.1))
-	player.slide_started.connect(func() -> void: Game.sfx(&"slide", -10.0, 0.08))
+	player.movement.slide_started.connect(func() -> void: Game.sfx(&"slide", -10.0, 0.08))
 
 
 func _process(delta: float) -> void:

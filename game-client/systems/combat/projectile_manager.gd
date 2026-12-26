@@ -237,7 +237,7 @@ func _physics_process(delta: float) -> void:
 	if _shots.is_empty():
 		return
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var players: Array[CharacterBody3D] = []
+	var players: Array[PlayerController] = []
 	var pm: PlayerManager = Game.players()
 	if pm:
 		players = pm.get_all_players()
@@ -256,7 +256,7 @@ func _physics_process(delta: float) -> void:
 	_stepping = false
 
 
-func _step(s: Shot, delta: float, space: PhysicsDirectSpaceState3D, players: Array[CharacterBody3D]) -> void:
+func _step(s: Shot, delta: float, space: PhysicsDirectSpaceState3D, players: Array[PlayerController]) -> void:
 	s.life -= delta
 	if s.life <= 0.0:
 		_expire(s, s.position)
@@ -344,8 +344,8 @@ func _resolve_hit(s: Shot, hit: Dictionary) -> bool:
 	return false
 
 
-func _enemy_shot_vs_players(s: Shot, from: Vector3, to: Vector3, players: Array[CharacterBody3D]) -> bool:
-	for p: CharacterBody3D in players:
+func _enemy_shot_vs_players(s: Shot, from: Vector3, to: Vector3, players: Array[PlayerController]) -> bool:
+	for p: PlayerController in players:
 		if not is_instance_valid(p) or p.get("is_dead") == true:
 			continue
 		var centre: Vector3 = p.global_position
@@ -385,7 +385,7 @@ func _enemy_blast(s: Shot, at: Vector3) -> void:
 	Game.shake(4.0, at, 22.0)
 	var pm: PlayerManager = Game.players()
 	if pm:
-		for p: CharacterBody3D in pm.get_all_players():
+		for p: PlayerController in pm.get_all_players():
 			if not is_instance_valid(p) or not _is_owned_locally(p):
 				continue
 			var d: float = p.global_position.distance_to(at)
@@ -414,7 +414,7 @@ func _orient(s: Shot) -> void:
 		s.mesh.basis = Basis(x_axis, dir, z_axis).scaled(Vector3.ONE * s.radius)
 
 
-func _is_owned_locally(p: CharacterBody3D) -> bool:
+func _is_owned_locally(p: PlayerController) -> bool:
 	if not Game.is_online():
 		return true
 	return p.is_multiplayer_authority()

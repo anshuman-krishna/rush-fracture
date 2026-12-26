@@ -339,7 +339,7 @@ func _tick_charge(delta: float) -> void:
 	velocity.z = _charge.dir.z * _charge.speed
 	var pm: PlayerManager = Game.players()
 	if pm:
-		for p: CharacterBody3D in pm.get_all_players():
+		for p: PlayerController in pm.get_all_players():
 			if not is_instance_valid(p) or _charge.hit.has(p.get_instance_id()):
 				continue
 			if _flat_distance(p.global_position) <= _charge.reach + body_radius and absf(p.global_position.y - 0.9 - global_position.y) < body_height:
@@ -366,7 +366,7 @@ func _line_strike(from: Vector3, to: Vector3, width: float, windup: float, amoun
 		var pm: PlayerManager = Game.players()
 		if not pm:
 			return
-		for p: CharacterBody3D in pm.get_all_players():
+		for p: PlayerController in pm.get_all_players():
 			if not is_instance_valid(p) or p.get("is_dead") == true:
 				continue
 			var flat: Vector3 = Vector3(p.global_position.x, from.y, p.global_position.z)

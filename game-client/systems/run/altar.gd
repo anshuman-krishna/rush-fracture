@@ -23,13 +23,13 @@ const PACT_TITHE_ESSENCE: int = 45
 
 var items: Array[Dictionary] = []
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _run: RunManager
 var _upgrades: UpgradeManager
 var _mutations: MutationManager
 
 
-func _init(player: CharacterBody3D, run: RunManager, upgrades: UpgradeManager, mutations: MutationManager) -> void:
+func _init(player: PlayerController, run: RunManager, upgrades: UpgradeManager, mutations: MutationManager) -> void:
 	_player = player
 	_run = run
 	_upgrades = upgrades

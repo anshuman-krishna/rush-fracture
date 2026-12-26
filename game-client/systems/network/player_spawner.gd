@@ -11,7 +11,7 @@ var _player_scene: PackedScene
 var _spawn_root: Node
 var _network_manager: NetworkManager
 var _spawned_players: Dictionary = {}
-var _own: CharacterBody3D
+var _own: PlayerController
 var _replicating: bool = false
 
 
@@ -28,7 +28,7 @@ func setup(spawn_root: Node, network_manager: NetworkManager) -> void:
 
 ## registers a body that already exists in the scene (the local player) so it
 ## replicates like the spawned ones.
-func adopt_player(peer_id: int, player: CharacterBody3D) -> void:
+func adopt_player(peer_id: int, player: PlayerController) -> void:
 	# replication matches nodes by path, so a body has to be called the same
 	# thing on every peer: named after whoever owns it
 	player.name = "Player_%d" % peer_id
@@ -38,10 +38,10 @@ func adopt_player(peer_id: int, player: CharacterBody3D) -> void:
 	_own = player
 
 
-func spawn_for_peer(peer_id: int) -> CharacterBody3D:
+func spawn_for_peer(peer_id: int) -> PlayerController:
 	if peer_id in _spawned_players:
 		return _spawned_players[peer_id]
-	var instance: CharacterBody3D = _player_scene.instantiate() as CharacterBody3D
+	var instance: PlayerController = _player_scene.instantiate() as PlayerController
 	instance.name = "Player_%d" % peer_id
 	instance.set_multiplayer_authority(peer_id)
 
@@ -82,7 +82,7 @@ func _despawn_the_others() -> void:
 			_despawn(peer_id)
 
 
-func add_synchronizer(player: CharacterBody3D, peer_id: int) -> void:
+func add_synchronizer(player: PlayerController, peer_id: int) -> void:
 	if player.has_node("MultiplayerSync"):
 		return
 	var sync: MultiplayerSynchronizer = MultiplayerSynchronizer.new()
@@ -116,7 +116,7 @@ func _name_everyone() -> void:
 func _despawn(peer_id: int) -> void:
 	if peer_id not in _spawned_players:
 		return
-	var player: CharacterBody3D = _spawned_players[peer_id]
+	var player: PlayerController = _spawned_players[peer_id]
 	if is_instance_valid(player):
 		player.queue_free()
 	_spawned_players.erase(peer_id)

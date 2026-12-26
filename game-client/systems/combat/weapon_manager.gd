@@ -14,13 +14,13 @@ var weapons: Array[BaseWeapon] = []
 var active_index: int = 0
 var skin_id: StringName = &"default"
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _camera: Camera3D
 var _was_held: bool = false
 
 
 func _ready() -> void:
-	_player = get_parent().get_parent() as CharacterBody3D
+	_player = get_parent().get_parent() as PlayerController
 	_camera = get_node_or_null("../Camera3D") as Camera3D
 	if weapons.is_empty():
 		set_loadout(WeaponDefs.DEFAULT_LOADOUT)

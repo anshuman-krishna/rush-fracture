@@ -73,16 +73,13 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if not body.is_in_group("player") or not body.has_method("boost"):
+	var player: PlayerController = body as PlayerController
+	if not player or player.is_dead or (Game.is_online() and not player.is_multiplayer_authority()):
 		return
-	if Game.is_online() and not body.is_multiplayer_authority():
-		return
-	if body.get("is_dead") == true:
-		return
-	var id: int = body.get_instance_id()
+	var id: int = player.get_instance_id()
 	if _cool.has(id):
 		return
 	_cool[id] = COOLDOWN
-	body.boost(direction, BOOST_SPEED, HOLD)
-	Vfx.ring(body.global_position + Vector3(0, 0.2, 0), 1.8, color, 0.25, 0.6, 0.2)
+	player.movement.boost(direction, BOOST_SPEED, HOLD)
+	Vfx.ring(player.global_position + Vector3(0, 0.2, 0), 1.8, color, 0.25, 0.6, 0.2)
 	Game.sfx_at(&"jump_pad", global_position, -9.0, 0.15)

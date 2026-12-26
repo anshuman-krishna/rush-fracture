@@ -27,14 +27,9 @@ func start_pvp() -> void:
 	_eliminated.clear()
 	_pvp_health.clear()
 
-	# set pvp health for all players
-	var players: Array[CharacterBody3D] = _player_manager.get_all_players()
-	for p in players:
-		if p is CharacterBody3D:
-			var peer_id: int = _get_peer_id(p)
-			_pvp_health[peer_id] = _pvp_max_health
-			# reset player to full health for the encounter
-			p.health = p.max_health
+	for p: PlayerController in _player_manager.get_all_players():
+		_pvp_health[_get_peer_id(p)] = _pvp_max_health
+		p.health = p.max_health
 
 
 func stop_pvp() -> void:
@@ -45,7 +40,7 @@ func is_active() -> bool:
 	return _active
 
 
-func try_pvp_damage(attacker: CharacterBody3D, target: CharacterBody3D, base_damage: int) -> bool:
+func try_pvp_damage(attacker: PlayerController, target: PlayerController, base_damage: int) -> bool:
 	if not _active:
 		return false
 
@@ -100,7 +95,7 @@ func _apply_pvp_damage(target_peer: int, damage: int, attacker_peer: int) -> voi
 	# authority check every other peer's redundant forwarded RPC would land
 	# on top of the target's own direct application, multiplying the hit
 	# once per connected peer.
-	var target_player: CharacterBody3D = _find_player_by_peer(target_peer)
+	var target_player: PlayerController = _find_player_by_peer(target_peer)
 	if target_player and target_player.has_method("take_damage") and target_player.is_multiplayer_authority():
 		target_player.take_damage(ceili(damage / 3))
 
@@ -147,15 +142,14 @@ func get_pvp_max_health() -> int:
 	return _pvp_max_health
 
 
-func _find_player_by_peer(peer_id: int) -> CharacterBody3D:
-	var players: Array[CharacterBody3D] = _player_manager.get_all_players()
-	for p in players:
-		if p is CharacterBody3D and _get_peer_id(p) == peer_id:
+func _find_player_by_peer(peer_id: int) -> PlayerController:
+	for p: PlayerController in _player_manager.get_all_players():
+		if _get_peer_id(p) == peer_id:
 			return p
 	return null
 
 
-func _get_peer_id(player: CharacterBody3D) -> int:
+func _get_peer_id(player: PlayerController) -> int:
 	var mp: MultiplayerAPI = player.get_tree().get_multiplayer() if player.get_tree() else null
 	if not mp or not mp.has_multiplayer_peer():
 		return 1

@@ -1,3 +1,4 @@
+class_name PlayerCamera
 extends Camera3D
 
 # first-person camera feel: speed-driven fov, strafe and slide roll, landing
@@ -23,17 +24,16 @@ var _roll: float = 0.0
 var _dip: float = 0.0
 var _dip_velocity: float = 0.0
 var _head_y: float = 0.7
-var _player: CharacterBody3D
+var _player: PlayerController
 var _head: Node3D
 
 
 func _ready() -> void:
 	_head = get_parent() as Node3D
-	if _head:
-		_player = _head.get_parent() as CharacterBody3D
-		_head_y = _head.position.y
-	if _player and _player.has_signal("landed"):
-		_player.landed.connect(_on_landed)
+	_head_y = _head.position.y
+	_player = _head.get_parent() as PlayerController
+	_player.movement.landed.connect(_on_landed)
+	_player.movement.dashed.connect(_on_dashed)
 	fov = base_fov
 
 
@@ -52,21 +52,20 @@ func add_recoil(pitch_amount: float, yaw_amount: float = 0.0) -> void:
 	_recoil_yaw = clampf(_recoil_yaw + yaw_amount, -3.0, 3.0)
 
 
-func dash_kick() -> void:
+func _on_dashed() -> void:
 	_dash_fov_boost = 12.0
 	add_shake(2.5)
 
 
 func _process(delta: float) -> void:
-	if not current or not is_instance_valid(_player):
+	if not current:
 		return
 
 	var hvel: Vector3 = Vector3(_player.velocity.x, 0, _player.velocity.z)
-	var speed: float = hvel.length()
 
 	# fov widens with speed; reads the stat so effects can narrow or widen it
-	var bias: float = _player.stats.value(&"fov_bias") if "stats" in _player else 0.0
-	var speed_ratio: float = clampf((speed - 8.0) / 22.0, 0.0, 1.0)
+	var bias: float = _player.stats.value(&"fov_bias")
+	var speed_ratio: float = clampf((hvel.length() - 8.0) / 22.0, 0.0, 1.0)
 	_dash_fov_boost = lerpf(_dash_fov_boost, 0.0, clampf(9.0 * delta, 0.0, 1.0))
 	var target_fov: float = clampf(base_fov + max_fov_gain * speed_ratio + _dash_fov_boost + fov_offset + bias, 40.0, 140.0)
 	fov = lerpf(fov, target_fov, clampf(fov_lerp_speed * delta, 0.0, 1.0))
@@ -74,15 +73,13 @@ func _process(delta: float) -> void:
 	# roll into strafes, and harder into slides
 	var side: float = hvel.dot(_player.global_transform.basis.x) / 16.0
 	var target_roll: float = -clampf(side, -1.0, 1.0) * deg_to_rad(2.2)
-	var sliding: bool = _player.get("is_sliding") == true
-	if sliding:
+	if _player.movement.is_sliding:
 		target_roll += deg_to_rad(-3.5)
 	_roll = lerpf(_roll, target_roll, clampf(8.0 * delta, 0.0, 1.0))
 
 	# head height follows the slide crouch
-	if _head:
-		var target_y: float = 0.05 if sliding else _head_y
-		_head.position.y = lerpf(_head.position.y, target_y, clampf(14.0 * delta, 0.0, 1.0))
+	var target_y: float = 0.05 if _player.movement.is_sliding else _head_y
+	_head.position.y = lerpf(_head.position.y, target_y, clampf(14.0 * delta, 0.0, 1.0))
 
 	# landing dip: a damped spring
 	_dip_velocity += (-_dip * 120.0 - _dip_velocity * 14.0) * delta

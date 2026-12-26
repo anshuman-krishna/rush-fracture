@@ -20,7 +20,7 @@ func tick(delta: float) -> void:
 	if _look_in > 0.0:
 		return
 	_look_in = LOOK_EVERY
-	var players: Array[CharacterBody3D] = Game.players().get_living_players()
+	var players: Array[PlayerController] = Game.players().get_living_players()
 	if players.is_empty():
 		return
 	for enemy: EnemyBase in _rooms.brood.living():
@@ -36,7 +36,7 @@ func tick(delta: float) -> void:
 
 
 ## somewhere open, and in view of a player if one can be found.
-func _bring_back(enemy: EnemyBase, players: Array[CharacterBody3D]) -> void:
+func _bring_back(enemy: EnemyBase, players: Array[PlayerController]) -> void:
 	var to: Vector3 = _rooms.open_ground(enemy.type_id)
 	for attempt: int in 8:
 		if _is_seen(to + Vector3(0, 1.0, 0), players):
@@ -48,9 +48,9 @@ func _bring_back(enemy: EnemyBase, players: Array[CharacterBody3D]) -> void:
 	Game.sfx_at(&"warp", to, -6.0, 0.08)
 
 
-func _is_seen(point: Vector3, players: Array[CharacterBody3D]) -> bool:
+func _is_seen(point: Vector3, players: Array[PlayerController]) -> bool:
 	var space: PhysicsDirectSpaceState3D = _rooms.get_world_3d().direct_space_state
-	for p: CharacterBody3D in players:
+	for p: PlayerController in players:
 		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(point, p.global_position + Vector3(0, 0.5, 0))
 		query.collision_mask = Layers.WORLD
 		query.collide_with_areas = false

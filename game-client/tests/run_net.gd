@@ -206,6 +206,12 @@ func _on_finished(passed: bool, reason: String) -> void:
 	_quit_in = 4.0
 
 
+## what a player looks like here: how many familiars circle them, and their tag.
+func _drawn(player: PlayerController) -> Array:
+	var puppet: PlayerPuppet = player.get_node_or_null("Puppet") as PlayerPuppet
+	return puppet.seen() if puppet else [0, "-"]
+
+
 ## what this side saw, to compare against the other side's log.
 func _report() -> void:
 	var combat: Combat = Game.combat()
@@ -213,11 +219,11 @@ func _report() -> void:
 		print("[net] %s: dealt %d damage in %d hits" % [_role, combat.total_damage, combat.shots_landed])
 	var players: PlayerManager = Game.players()
 	if players:
-		for p: CharacterBody3D in players.get_all_players():
+		for p: PlayerController in players.get_all_players():
 			if is_instance_valid(p):
-				print("[net] %s: sees %s (owner %d) at %s hp %d familiars %d drawn %d tag \"%s\"" % [_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health,
-					(int(p.get("sync_flags")) >> 2) & 7, (p.get("_puppet_familiars") as Array).size(),
-					(p.get("_tag") as Label3D).text if p.get("_tag") else "-"])
+				print("[net] %s: sees %s (owner %d) at %s hp %d familiars %d drawn %d tag \"%s\"" % ([
+					_role, p.name, p.get_multiplayer_authority(), p.global_position.snappedf(0.1), p.health,
+					(p.sync_flags >> 2) & 7] + _drawn(p)))
 	var modes: GameModeManager = root.get_node_or_null("GameModeManager") as GameModeManager
 	if modes:
 		var summary: Dictionary = modes.get_score_summary()

@@ -40,7 +40,7 @@ var fire_volume: float = -6.0
 var special_name: String = ""
 var special_cooldown: float = 0.0
 
-var owner_player: CharacterBody3D
+var owner_player: PlayerController
 var camera: Camera3D
 var viewmodel: Node3D
 var model: Node3D
@@ -129,7 +129,7 @@ func _special_time() -> float:
 	return special_cooldown / clampf(sqrt(maxf(0.1, _stat(&"fire_rate"))), 1.0, 2.0)
 
 
-func setup(player: CharacterBody3D, cam: Camera3D) -> void:
+func setup(player: PlayerController, cam: Camera3D) -> void:
 	owner_player = player
 	camera = cam
 

@@ -51,7 +51,7 @@ var radius: float = 3.5
 
 var _tick: float = 0.0
 var _key: StringName = &""
-var _players: Array[CharacterBody3D] = []
+var _players: Array[PlayerController] = []
 var _rim: MeshInstance3D
 var _phase: float = 0.0
 
@@ -130,13 +130,13 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	for p: CharacterBody3D in _players:
+	for p: PlayerController in _players:
 		_release(p)
 	_players.clear()
 
 
 ## true while this peer's own player is standing in the field.
-func holds(player: CharacterBody3D) -> bool:
+func holds(player: PlayerController) -> bool:
 	return _players.has(player)
 
 
@@ -152,26 +152,26 @@ func _physics_process(delta: float) -> void:
 	_tick = TICK
 
 	var def: Dictionary = KINDS[kind]
-	var inside: Array[CharacterBody3D] = []
+	var inside: Array[PlayerController] = []
 	for body: Node3D in get_overlapping_bodies():
 		if body.is_in_group("player"):
 			if body.get("is_dead") == true or (Game.is_online() and not body.is_multiplayer_authority()):
 				continue
-			inside.append(body as CharacterBody3D)
+			inside.append(body as PlayerController)
 		elif body is EnemyBase and Game.is_host_or_solo():
 			_affect_enemy(body as EnemyBase, def)
 
-	for p: CharacterBody3D in inside:
+	for p: PlayerController in inside:
 		if not _players.has(p):
 			_players.append(p)
 		_affect_player(p, def)
-	for p: CharacterBody3D in _players.duplicate():
+	for p: PlayerController in _players.duplicate():
 		if not inside.has(p):
 			_players.erase(p)
 			_release(p)
 
 
-func _affect_player(p: CharacterBody3D, def: Dictionary) -> void:
+func _affect_player(p: PlayerController, def: Dictionary) -> void:
 	if not "stats" in p:
 		return
 	if def.has("stat"):
@@ -190,7 +190,7 @@ static func player_factor(def: Dictionary, stats: StatBlock) -> float:
 	return maxf(0.1, 1.0 + (factor - 1.0) * strength)
 
 
-func _release(p: CharacterBody3D) -> void:
+func _release(p: PlayerController) -> void:
 	if is_instance_valid(p) and "stats" in p:
 		p.stats.remove_key(_key)
 

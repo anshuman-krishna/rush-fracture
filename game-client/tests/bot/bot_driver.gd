@@ -30,7 +30,7 @@ var skill: float = 1.0
 var results: Array[Dictionary] = []
 
 var _input: InputProvider
-var _bound_player: Node
+var _bound_player: PlayerController
 var _sim_time: float = 0.0
 var _runs_done: int = 0
 var _stall_time: float = 0.0
@@ -46,7 +46,7 @@ var _special_by: Dictionary = {}
 ## speed strips ridden this run, and the fastest the bot went along the ground
 var _strips: int = 0
 var _top_speed: float = 0.0
-var _strip_source: Node = null
+var _strip_source: PlayerController = null
 var _special_source: WeaponManager = null
 var _jump_timer: float = 2.0
 var _slide_timer: float = 3.0
@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	if not gm or not is_instance_valid(gm.player):
 		return
 
-	var player: CharacterBody3D = gm.player
+	var player: PlayerController = gm.player
 	_bind(player)
 	_continue_cooldown = maxf(0.0, _continue_cooldown - delta)
 	_panel_delay = maxf(0.0, _panel_delay - delta)
@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 		gm.party.fail_run()
 
 
-func _trace(delta: float, player: CharacterBody3D, data: RunData) -> void:
+func _trace(delta: float, player: PlayerController, data: RunData) -> void:
 	var state: Array = [_checksum, player.global_position, player.velocity, player.health, data.essence, data.total_enemies_killed]
 	for e: Node in get_tree().get_nodes_in_group("enemies"):
 		state.append_array([String(e.name), (e as Node3D).global_position, e.health.current_health])
@@ -211,7 +211,7 @@ func _trace(delta: float, player: CharacterBody3D, data: RunData) -> void:
 	_room_clock = 0.0
 
 
-func _bind(player: CharacterBody3D) -> void:
+func _bind(player: PlayerController) -> void:
 	if player == _bound_player:
 		return
 	_bound_player = player
@@ -223,7 +223,7 @@ func _bind(player: CharacterBody3D) -> void:
 
 
 ## keeps the last few hits, so a death can say what caused it.
-func _on_player_damaged(amount: int, info: DamageInfo, player: CharacterBody3D) -> void:
+func _on_player_damaged(amount: int, info: DamageInfo, player: PlayerController) -> void:
 	var from: String = "?"
 	if info and is_instance_valid(info.source):
 		from = String(info.source.get("type_id")) if info.source.get("type_id") != null else String(info.source.name)
@@ -233,7 +233,7 @@ func _on_player_damaged(amount: int, info: DamageInfo, player: CharacterBody3D) 
 		_recent_hits.pop_front()
 
 
-func _on_player_died(player: CharacterBody3D) -> void:
+func _on_player_died(player: PlayerController) -> void:
 	print("[bot] died at %.1fs pos=%s max_health=%d, last hits: %s" % [
 		_sim_time, player.global_position.snappedf(0.1), player.max_health, " | ".join(_recent_hits)])
 
@@ -411,7 +411,7 @@ func _handle_transition(gm: GameManager) -> void:
 		Input.parse_input_event(ev)
 
 
-func _drive_combat(delta: float, player: CharacterBody3D) -> void:
+func _drive_combat(delta: float, player: PlayerController) -> void:
 	var enemy: Node3D = _nearest_enemy(player)
 	_input.shoot = enemy != null and not player.is_dead
 
@@ -451,9 +451,9 @@ func _drive_combat(delta: float, player: CharacterBody3D) -> void:
 		wm.special_used.connect(func(w: BaseWeapon) -> void:
 			_specials += 1
 			_special_by[w.weapon_id] = int(_special_by.get(w.weapon_id, 0)) + 1)
-	if player != _strip_source and player.has_signal(&"boosted"):
+	if player != _strip_source:
 		_strip_source = player
-		player.connect(&"boosted", func() -> void: _strips += 1)
+		player.movement.boosted.connect(func() -> void: _strips += 1)
 	_top_speed = maxf(_top_speed, Vector2(player.velocity.x, player.velocity.z).length())
 	_special_timer -= delta
 	if _special_timer <= 0.0 and enemy:
@@ -486,7 +486,7 @@ func _drive_combat(delta: float, player: CharacterBody3D) -> void:
 			_input.queue_weapon(_weapon_slot)
 
 
-func _nearest_enemy(player: CharacterBody3D) -> Node3D:
+func _nearest_enemy(player: PlayerController) -> Node3D:
 	var best: Node3D = null
 	var best_d: float = INF
 	if _in_duel:
@@ -518,7 +518,7 @@ func _aim_point(enemy: Node3D) -> Vector3:
 	return enemy.global_position + Vector3(0, 0.8, 0)
 
 
-func _aim_at(player: CharacterBody3D, point: Vector3, delta: float) -> void:
+func _aim_at(player: PlayerController, point: Vector3, delta: float) -> void:
 	var head: Node3D = player.get_node_or_null("Head") as Node3D
 	if not head:
 		return
@@ -580,8 +580,8 @@ func _dump_state(gm: GameManager) -> void:
 		rc.room_active, rc.enemies_alive, rc.waves.index, rc.waves.total])
 	if is_instance_valid(_bound_player):
 		print("[bot] player pos=%s hp=%s dead=%s sliding=%s on_floor=%s velocity=%s" % [
-			_bound_player.global_position, _bound_player.get("health"), _bound_player.get("is_dead"),
-			_bound_player.get("is_sliding"), (_bound_player as CharacterBody3D).is_on_floor(), (_bound_player as CharacterBody3D).velocity.snappedf(0.1)])
+			_bound_player.global_position, _bound_player.health, _bound_player.is_dead,
+			_bound_player.movement.is_sliding, _bound_player.is_on_floor(), _bound_player.velocity.snappedf(0.1)])
 	for e: Node in get_tree().get_nodes_in_group("enemies"):
 		if e is Node3D:
 			var hc: Node = e.get_node_or_null("HealthComponent")

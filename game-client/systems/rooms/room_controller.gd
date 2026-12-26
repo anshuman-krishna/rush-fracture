@@ -242,7 +242,7 @@ func duel_spawn_point(slot: int, count: int) -> Vector3:
 
 ## somewhere an enemy of this kind can stand, away from the players.
 func open_ground(type_id: StringName) -> Vector3:
-	var players: Array[CharacterBody3D] = Game.players().get_all_players()
+	var players: Array[PlayerController] = Game.players().get_all_players()
 	var best: Vector3 = Vector3.ZERO
 	for attempt: int in 16:
 		var p: Vector3 = arena.shape.random_point(dice, 3.0)
@@ -250,7 +250,7 @@ func open_ground(type_id: StringName) -> Vector3:
 			continue
 		best = p
 		var far_enough: float = ELBOW_ROOM if attempt < 10 else ELBOW_ROOM_AT_WORST
-		if players.all(func(pl: CharacterBody3D) -> bool:
+		if players.all(func(pl: PlayerController) -> bool:
 				return Vector2(pl.global_position.x - p.x, pl.global_position.z - p.z).length() >= far_enough):
 			break
 	best.y = 4.5 if EnemyTypes.is_flying(type_id) else 0.15

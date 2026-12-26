@@ -45,7 +45,7 @@ func flash_heavy() -> void:
 func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - fade_speed * delta * maxf(_flash, 0.25))
 	var low: float = 0.0
-	var player: CharacterBody3D = Game.local_player()
+	var player: PlayerController = Game.local_player()
 	if is_instance_valid(player) and player.get("is_dead") != true:
 		var ratio: float = float(player.health) / float(maxi(player.max_health, 1))
 		if ratio <= 0.3:

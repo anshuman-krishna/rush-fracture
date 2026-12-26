@@ -126,12 +126,12 @@ class PadDriver extends Node:
 				best = e
 		return best
 
-	func _aim_error(player: CharacterBody3D, enemy: EnemyBase) -> float:
+	func _aim_error(player: PlayerController, enemy: EnemyBase) -> float:
 		var head: Node3D = player.get_node("Head") as Node3D
 		return AimAssist.forward(player.global_rotation.y, head.rotation.x).angle_to(enemy.aim_point() - head.global_position)
 
 	## turns the player to look `offset` radians to the side of an enemy.
-	func _face(player: CharacterBody3D, enemy: EnemyBase, offset: float) -> void:
+	func _face(player: PlayerController, enemy: EnemyBase, offset: float) -> void:
 		var head: Node3D = player.get_node("Head") as Node3D
 		var want: Vector2 = AimAssist.angles_to(head.global_position, enemy.aim_point())
 		player.global_rotation.y = want.x + offset
@@ -153,12 +153,12 @@ class PadDriver extends Node:
 		var gm: GameManager = main.get_node_or_null("GameManager") as GameManager if main else null
 		if not gm or not gm.player:
 			return
-		var player: CharacterBody3D = gm.player
+		var player: PlayerController = gm.player
 		var head: Node3D = player.get_node("Head") as Node3D
 		if not _wired:
 			_wired = true
-			player.jumped.connect(func() -> void: _jumped = true)
-			player.dashed.connect(func() -> void: _dashed = true)
+			player.movement.jumped.connect(func() -> void: _jumped = true)
+			player.movement.dashed.connect(func() -> void: _dashed = true)
 		# this is a test of the controls, not of survival
 		if not player.is_dead:
 			player.health = player.max_health

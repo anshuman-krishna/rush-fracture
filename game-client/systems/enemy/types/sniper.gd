@@ -74,7 +74,7 @@ func _fire() -> void:
 	var pm: PlayerManager = Game.players()
 	if not pm:
 		return
-	for p: CharacterBody3D in pm.get_all_players():
+	for p: PlayerController in pm.get_all_players():
 		if not is_instance_valid(p) or p.get("is_dead") == true:
 			continue
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(p.global_position, _aim_from, end)

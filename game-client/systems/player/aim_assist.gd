@@ -33,6 +33,47 @@ static func valid(level: int) -> int:
 	return clampi(level, OFF, STRONG)
 
 
+## what to do to this player's view this frame: how much to slow the stick
+## ("slow"), how far to turn it ("yaw", "pitch"), and toward whom ("target").
+## nothing at all unless they are on a pad.
+static func help(player: PlayerController, look: Vector2, delta: float) -> Dictionary:
+	var none: Dictionary = {"yaw": 0.0, "pitch": 0.0, "slow": 1.0, "target": null}
+	var level: int = valid(player.aim_assist)
+	if level == OFF or not InputSetup.pad_active or player.controls_locked:
+		return none
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
+		# a panel is open
+		return none
+	var origin: Vector3 = player.head.global_position
+	var yaw: float = player.global_rotation.y
+	var pitch: float = player.head.rotation.x
+	var targets: Array = _in_reach(player.get_tree(), origin, float(LEVELS[level].reach))
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	# the nearest to the crosshair that can actually be seen; three tries
+	var skip: Array = []
+	for attempt: int in 3:
+		var index: int = pick(origin, yaw, pitch, targets, level, skip)
+		if index < 0:
+			return none
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, targets[index].point, Layers.WORLD)
+		if space.intersect_ray(query).is_empty():
+			var engaged: bool = look != Vector2.ZERO or player.input.is_shoot_held() or player.input.get_move_vector() != Vector2.ZERO
+			return steer(origin, yaw, pitch, targets[index], level, delta, engaged).merged({"target": targets[index].enemy})
+		skip.append(index)
+	return none
+
+
+static func _in_reach(tree: SceneTree, origin: Vector3, reach: float) -> Array:
+	var out: Array = []
+	for enemy: EnemyBase in tree.get_nodes_in_group("enemies"):
+		if enemy.is_dying or not enemy.health or not enemy.health.is_alive():
+			continue
+		var point: Vector3 = enemy.aim_point()
+		if origin.distance_squared_to(point) <= reach * reach:
+			out.append({"point": point, "radius": maxf(0.35, enemy.body_radius), "enemy": enemy, "velocity": enemy.velocity})
+	return out
+
+
 ## the direction a view with this yaw and pitch looks along.
 static func forward(yaw: float, pitch: float) -> Vector3:
 	return Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3.FORWARD

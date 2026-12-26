@@ -141,7 +141,7 @@ func test_the_fallen_wait_for_the_hosts_own_to_fall() -> void:
 func test_a_player_who_is_away_is_out_of_reach() -> void:
 	var players: PlayerManager = PlayerManager.new()
 	Game.register(null, players, null, null, null, null, null, null)
-	var player: CharacterBody3D = (load("res://scenes/player.tscn") as PackedScene).instantiate()
+	var player: PlayerController = (load("res://scenes/player.tscn") as PackedScene).instantiate()
 	tree().root.add_child(player)
 	eq(players.get_nearest_player(Vector3.ZERO), player, "there to be shot at")
 	player.set_away(true)

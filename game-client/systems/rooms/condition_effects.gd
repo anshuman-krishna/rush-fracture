@@ -50,10 +50,10 @@ func _regrow() -> void:
 func _strike() -> void:
 	var dice: RandomNumberGenerator = _rooms.dice
 	var at: Vector3 = _rooms.arena.shape.random_point(dice, 3.0)
-	var living: Array[CharacterBody3D] = Game.players().get_living_players()
+	var living: Array[PlayerController] = Game.players().get_living_players()
 	if not living.is_empty() and dice.randf() < 0.6:
 		# near someone, not on them: stand still and it finds you
-		var who: CharacterBody3D = living[dice.randi() % living.size()]
+		var who: PlayerController = living[dice.randi() % living.size()]
 		var off: float = dice.randf() * TAU
 		at = _rooms.clamp_to_arena(who.global_position + Vector3(cos(off), 0, sin(off)) * dice.randf_range(0.0, 4.0), 1.0)
 	at.y = 0.0
@@ -85,7 +85,7 @@ func _hit_later(at: Vector3, radius: float, delay: float, player_damage: int, en
 			return
 		flash.call()
 		Game.sfx_at(&"explosion_small", at, -4.0, 0.15)
-		for p: CharacterBody3D in Game.players().get_living_players():
+		for p: PlayerController in Game.players().get_living_players():
 			if Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() <= radius + 0.4 and p.global_position.y < 3.5:
 				var info: DamageInfo = DamageInfo.make(player_damage, DamageInfo.KIND_HAZARD)
 				info.position = at

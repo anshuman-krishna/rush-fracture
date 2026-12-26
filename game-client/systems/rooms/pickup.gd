@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 	_spin += delta * 3.0
 	_mesh.rotation.y = _spin
 
-	var player: CharacterBody3D = Game.local_player()
+	var player: PlayerController = Game.local_player()
 	if is_instance_valid(player) and player.get("is_dead") != true and _age > 0.35:
 		var to_player: Vector3 = player.global_position - global_position
 		var dist: float = to_player.length()

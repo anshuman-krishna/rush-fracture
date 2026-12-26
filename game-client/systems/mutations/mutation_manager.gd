@@ -11,7 +11,7 @@ const T: Dictionary = MutationDefinitions.MutationType
 
 var active_mutations: Array[Dictionary] = []
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _weapon_manager: WeaponManager
 var _types: Dictionary = {}
 var _drain_timer: float = 0.0
@@ -20,7 +20,7 @@ var _volatile_cooldown: float = 0.0
 var _shield_filter: Callable
 
 
-func bind(player: CharacterBody3D, weapon_manager: WeaponManager) -> void:
+func bind(player: PlayerController, weapon_manager: WeaponManager) -> void:
 	_player = player
 	_weapon_manager = weapon_manager
 	_shield_filter = _momentum_filter

@@ -49,7 +49,7 @@ func _tick_always(delta: float) -> void:
 		_pull -= delta
 		var pm: PlayerManager = Game.players()
 		if pm:
-			for p: CharacterBody3D in pm.get_all_players():
+			for p: PlayerController in pm.get_all_players():
 				if is_instance_valid(p) and p.has_method("apply_impulse"):
 					var to_core: Vector3 = global_position - p.global_position
 					to_core.y = 0.0

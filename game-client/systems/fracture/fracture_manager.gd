@@ -19,7 +19,7 @@ var active_fracture: int = -1
 var fracture_timer: float = 0.0
 var is_active: bool = false
 
-var _player: CharacterBody3D
+var _player: PlayerController
 var _chance_in: float = -1.0
 var _explosion_timer: float = 0.0
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 	_rooms.enemy_killed.connect(_on_enemy_killed)
 
 
-func bind(player: CharacterBody3D) -> void:
+func bind(player: PlayerController) -> void:
 	_player = player
 
 
@@ -170,7 +170,7 @@ func _spawn_eruption() -> void:
 	var radius: float = 3.6
 	var color: Color = Color(1.0, 0.45, 0.1)
 	Vfx.telegraph_circle(at, radius, 0.9, color)
-	var player: CharacterBody3D = _player
+	var player: PlayerController = _player
 	var token: int = rooms.room_token if rooms else 0
 	get_tree().create_timer(0.9).timeout.connect(func() -> void:
 		if is_instance_valid(rooms) and rooms.room_token != token:

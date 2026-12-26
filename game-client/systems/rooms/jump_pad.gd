@@ -45,16 +45,15 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if not body.is_in_group("player") or not body.has_method("launch"):
+	var player: PlayerController = body as PlayerController
+	if not player or (Game.is_online() and not player.is_multiplayer_authority()):
 		return
-	if Game.is_online() and not body.is_multiplayer_authority():
-		return
-	var id: int = body.get_instance_id()
+	var id: int = player.get_instance_id()
 	if _cool.has(id):
 		return
 	_cool[id] = COOLDOWN
 	# keep some of the speed they came in with, so pads chain into movement
-	var carry: Vector3 = Vector3(body.velocity.x, 0, body.velocity.z) * 0.6
-	body.launch(launch_velocity + carry, 0.15)
+	var carry: Vector3 = Vector3(player.velocity.x, 0, player.velocity.z) * 0.6
+	player.movement.launch(launch_velocity + carry, 0.15)
 	Vfx.ring(global_position + Vector3(0, 0.2, 0), 2.6, color, 0.3, 0.8, 0.25)
 	Game.sfx_at(&"jump_pad", global_position, -5.0, 0.08)

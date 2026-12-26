@@ -28,7 +28,7 @@ func _ready() -> void:
 			_bosses_killed.append((enemy as BossBase).boss_id))
 
 
-func bind(player: CharacterBody3D) -> void:
+func bind(player: PlayerController) -> void:
 	player.damaged.connect(func(amount: int, _info: DamageInfo) -> void:
 		if amount > 0:
 			_room_flawless = false)
