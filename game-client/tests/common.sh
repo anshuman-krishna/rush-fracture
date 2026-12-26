@@ -42,16 +42,19 @@ trim() { sed -E 's/^ +| +$//g' <<< "$1"; }
 # one line if all is well. if not, enough to find the reason without the log.
 judge() {
   local name="$1" code="$2" log="$3" why
-  why="$(grep -m1 -A1 -E "$4" "$log" | tr -s ' \t\r\n' ' ')"
+  why="$(grep -m3 -A1 -E "$4" "$log")"
   if [ "$code" = 0 ] && [ -z "$why" ]; then
     echo "ok    $name$(grep -E '^\[[a-z]+\] (run [0-9]+ |.* checks|[a-z]+: PASS)' "$log" | tail -3 | sed -E 's/^\[[a-z]+\]/;/; s/ specials .*//' | tr -d '\r\n')"
     return 0
   fi
-  [ -n "$why" ] || why="$(grep "FAIL" "$log" | tail -1)"
+  # which test it was, and the line after it, which says what it found
+  [ -n "$why" ] || why="$(grep -A1 -E "FAIL.*[a-z]" "$log" | head -20)"
   [ -n "$why" ] || why="ended with $code, and the last it said was: $(tail -1 "$log")"
   [ "$code" = 124 ] && why="did not end in time. $why"
+  why="$(tr -d '\r' <<< "$why")"
   if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    echo "::error title=$(sed 's/%/%25/g; s/:/%3A/g; s/,/%2C/g' <<< "$name")::$(sed 's/%/%25/g' <<< "$why")"
+    local said="${why//%/%25}"
+    echo "::error title=$(sed 's/%/%25/g; s/:/%3A/g; s/,/%2C/g' <<< "$name")::${said//$'\n'/%0A}"
   fi
   echo "FAIL  $name: $why"
   { grep -E -A2 "FAIL|$4" "$log" | head -40; echo "..."; tail -25 "$log"; } | sed 's/^/      /'
