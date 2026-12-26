@@ -1,3 +1,4 @@
+class_name MutationSelectionUI
 extends UiModal
 
 # offer a mutation: a strong upside with a real cost, both written on the

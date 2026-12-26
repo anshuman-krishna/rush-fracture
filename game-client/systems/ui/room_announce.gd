@@ -1,3 +1,4 @@
+class_name RoomAnnounce
 extends Control
 
 # big centre-screen announcements: room names, clears, boss intros, fracture

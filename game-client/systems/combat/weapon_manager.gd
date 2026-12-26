@@ -103,6 +103,13 @@ func switch_to(index: int) -> void:
 	weapon_switched.emit(weapons[active_index])
 
 
+func ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for w: BaseWeapon in weapons:
+		out.append(w.weapon_id)
+	return out
+
+
 func get_active_weapon() -> BaseWeapon:
 	if weapons.is_empty():
 		return null

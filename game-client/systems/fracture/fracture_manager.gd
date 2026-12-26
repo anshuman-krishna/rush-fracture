@@ -5,21 +5,30 @@ extends Node
 # the "fracture" key, so starting and ending an event can never clobber a
 # change some other system made in the meantime.
 #
-# in multiplayer the host rolls and broadcasts the event; each peer then
-# applies it to its own player.
+# every fight gets one chance of an event, a few seconds in. online the host
+# rolls for everybody, and each peer applies the event to its own player.
 
 signal fracture_started(type: int)
 signal fracture_ended(type: int)
 
 const KEY: StringName = &"fracture"
 const T: Dictionary = FractureDefinitions.FractureType
+const DUPLICATION_CHANCE: float = 0.3
 
 var active_fracture: int = -1
 var fracture_timer: float = 0.0
 var is_active: bool = false
 
 var _player: CharacterBody3D
+var _chance_in: float = -1.0
 var _explosion_timer: float = 0.0
+
+@onready var _run: RunManager = $"../RunManager"
+@onready var _rooms: RoomController = $"../RoomController"
+
+
+func _ready() -> void:
+	_rooms.enemy_killed.connect(_on_enemy_killed)
 
 
 func bind(player: CharacterBody3D) -> void:
@@ -28,6 +37,10 @@ func bind(player: CharacterBody3D) -> void:
 
 func _process(delta: float) -> void:
 	if not is_active:
+		if _chance_in >= 0.0 and _run.is_active:
+			_chance_in -= delta
+			if _chance_in < 0.0:
+				_try_trigger()
 		return
 	fracture_timer -= delta
 	if fracture_timer <= 0.0:
@@ -40,18 +53,27 @@ func _process(delta: float) -> void:
 			_spawn_eruption()
 
 
-## rolls for an event and starts it if the roll succeeds. returns the type, or
-## -1. only the host (or a solo player) should call this.
-func try_trigger(room_difficulty: float) -> int:
-	if is_active:
-		return -1
-	var chance: float = clampf(0.1 + (room_difficulty - 1.0) * 0.07, 0.0, 0.3)
+## a fight began.
+func expect() -> void:
+	_chance_in = randf_range(4.0, 8.0)
+
+
+func _try_trigger() -> void:
+	if not Game.is_host_or_solo() or not _rooms.room_active or is_active:
+		return
+	var chance: float = clampf(0.1 + (_run.data.current_room().difficulty - 1.0) * 0.07, 0.0, 0.3)
 	if randf() > chance:
-		return -1
+		return
 	var types: Array = FractureDefinitions.EVENTS.keys()
 	var type: int = types[randi() % types.size()]
 	start_fracture(type)
-	return type
+	if Game.is_online():
+		_rpc_start.rpc(type)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_start(type: int) -> void:
+	start_fracture(type)
 
 
 func start_fracture(type: int) -> void:
@@ -64,7 +86,9 @@ func start_fracture(type: int) -> void:
 	fracture_started.emit(type)
 
 
+## ends the event, or the chance of one.
 func end_fracture() -> void:
+	_chance_in = -1.0
 	if not is_active:
 		return
 	var ended: int = active_fracture
@@ -123,6 +147,13 @@ func _revert() -> void:
 		rooms.set_enemy_speed_mod(KEY, 1.0)
 	if is_instance_valid(_player):
 		_player.stats.remove_key(KEY)
+
+
+func _on_enemy_killed(enemy: Node3D, _info: DamageInfo) -> void:
+	if not is_active or active_fracture != T.ENEMY_DUPLICATION or not Game.is_host_or_solo():
+		return
+	if enemy.get("counts_for_room") == true and randf() < DUPLICATION_CHANCE:
+		_rooms.spawn_duplicate_enemy()
 
 
 ## a marked circle near the player that goes off a moment later. it hurts

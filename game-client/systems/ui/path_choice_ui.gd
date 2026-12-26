@@ -1,3 +1,4 @@
+class_name PathChoiceUI
 extends UiModal
 
 # between rooms: choose where to go next. each card shows what kind of room

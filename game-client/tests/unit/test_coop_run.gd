@@ -1,131 +1,100 @@
-extends "res://tests/unit/test_case.gd"
+extends "res://tests/unit/run_case.gd"
 
-# an online run, seen by its host. the test is the other player: it says who a
-# message comes from, and nothing goes over a network.
-
-const GUEST: int = 7
-
-var _company: Company
-var _before: MultiplayerAPI
-var _net: NetworkManager
-var _modes: GameModeManager
-var _main: Node
-var _run: RunManager
-var _hud: Hud
+# an online run, seen by its host.
 
 
-class Company extends MultiplayerAPIExtension:
-	var sender: int = 0
-	var _peer: MultiplayerPeer = RelayPeer.new()
-
-	func _poll() -> Error:
-		return OK
-
-	func _set_multiplayer_peer(peer: MultiplayerPeer) -> void:
-		_peer = peer
-
-	func _get_multiplayer_peer() -> MultiplayerPeer:
-		return _peer
-
-	func _get_unique_id() -> int:
-		return 1
-
-	func _get_peer_ids() -> PackedInt32Array:
-		return PackedInt32Array([GUEST])
-
-	func _rpc(_to: int, _object: Object, _method: StringName, _args: Array) -> Error:
-		return OK
-
-	func _get_remote_sender_id() -> int:
-		return sender
-
-	func _object_configuration_add(_object: Object, _configuration: Variant) -> Error:
-		return OK
-
-	func _object_configuration_remove(_object: Object, _configuration: Variant) -> Error:
-		return OK
+func _init() -> void:
+	online = true
 
 
-func before_each() -> void:
-	var settings: GameSettings = GameSettings.new()
-	settings.has_seen_onboarding = true
-	settings.save()
-	_before = tree().get_multiplayer()
-	_company = Company.new()
-	tree().set_multiplayer(_company)
-	_net = NetworkManager.new()
-	_net.name = "NetworkManager"
-	tree().root.add_child(_net)
-	_net.set_process(false)
-	_net.state = NetworkManager.State.HOSTING
-	_net.local_peer_id = 1
-	_net.connected_peers = [1, GUEST]
-	_modes = GameModeManager.new()
-	_modes.name = "GameModeManager"
-	_modes.run_mode = RunData.MODE_SPRINT
-	_modes.custom_seed = 5
-	tree().root.add_child(_modes)
-	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	tree().root.add_child(_main)
-	_run = _main.get_node("RunManager")
-	_hud = _main.get_node("UI/Hud")
+func test_the_run_waits_for_whoever_is_loading() -> void:
+	await tree().process_frame
+	check(not run.is_active, "one of two is there")
+	guest_says(&"_rpc_loaded")
+	check(run.is_active, "both are")
 
 
-func after_each() -> void:
-	_main.free()
-	_modes.free()
-	_net.free()
-	tree().set_multiplayer(_before)
-
-
-func _guest_says(what: String) -> void:
-	_company.sender = GUEST
-	_main.get_node("GameManager").call(what)
-	_company.sender = 0
-
-
-## the host takes what is on the screen, until nothing is.
-func _choose_everything() -> void:
-	var cards: UiModal = _main.get_node("UI/UpgradeSelection")
-	var mutations: UiModal = _main.get_node("UI/MutationSelection")
-	var altar: UiModal = _main.get_node("UI/Shop")
-	for step: int in 10:
-		if cards.is_open():
-			cards.call("_on_choice", (cards.get("choices") as Array)[0])
-		elif mutations.is_open():
-			mutations.call("_on_skip")
-		elif altar.is_open():
-			altar.call("_close")
-		else:
-			return
-	check(false, "ten panels in a row")
+func test_but_not_for_long() -> void:
+	await tree().process_frame
+	game.party._process(Party.LOADING_PATIENCE + 0.1)
+	check(run.is_active, "the others get the run once they have loaded")
 
 
 func test_the_last_to_choose_comes_along_to_the_next_room() -> void:
-	await tree().process_frame
-	check(not _run.is_active, "the run waits for whoever is loading")
-	_guest_says("_rpc_client_ready")
-	check(_run.is_active, "and begins once everybody is there")
-
+	await start()
 	# every room has something to choose, and every other one a single way on
-	var door: UiModal = _main.get_node("UI/PathChoice")
+	var door: PathChoiceUI = game.get_node("../UI/PathChoice")
 	var doors: int = 0
-	for room: int in _run.data.total_rooms() - 1:
-		_run.data.current_room().reward = RoomDefinitions.REWARD_UPGRADE
-		var ways: Array = _run.data.floors[room + 1]
+	for room: int in run.data.total_rooms() - 1:
+		run.data.current_room().reward = RoomDefinitions.REWARD_UPGRADE
+		var ways: Array = run.data.floors[room + 1]
 		if room % 2 == 0:
 			ways.resize(1)
-		_run.on_room_enemies_cleared()
-		_guest_says("_rpc_rewards_done")
-		_guest_says("_rpc_request_advance_room")
-		eq(_run.data.current_room_index, room, "the host is still choosing")
-		_choose_everything()
+		run.on_room_enemies_cleared()
+		guest_says(&"_rpc_done_choosing")
+		guest_says(&"_rpc_ask_for_door")
+		eq(run.data.current_room_index, room, "the host is still choosing")
+		choose_everything()
 		if ways.size() > 1:
 			doors += 1
 			check(door.is_open(), "where there is a choice it is the host's")
 			door.call("_choose", 0)
-		eq(_run.data.current_room_index, room + 1, "on to the next room")
-		eq(_hud.get("_prompt"), "", "with nothing left on the screen from the last one")
+		eq(run.data.current_room_index, room + 1, "on to the next room")
+		eq(prompt(), "", "with nothing left on the screen from the last one")
 		check(not door.is_open(), "and no door")
 	check(doors > 0, "there were doors to choose from")
-	check(_run.is_active and _run.data.current_room().is_boss(), "the boss is still there to be fought")
+	check(run.is_active and run.data.current_room().is_boss(), "the boss is still there to be fought")
+
+
+func test_the_door_waits_for_who_is_still_choosing() -> void:
+	await start()
+	run.on_room_enemies_cleared()
+	choose_everything()
+	game.party.take_door(0)
+	eq(run.data.current_room_index, 0, "the guest has not chosen")
+	check(prompt().contains("waiting"), "and the host is told")
+	game.party._process(Party.CHOOSING_PATIENCE - 1.0)
+	eq(run.data.current_room_index, 0, "still not")
+	game.party._process(1.1)
+	eq(run.data.current_room_index, 1, "nobody waits forever")
+
+	run.on_room_enemies_cleared()
+	choose_everything()
+	game.party.take_door(0)
+	guest_leaves()
+	await tree().process_frame
+	eq(run.data.current_room_index, 2, "or for somebody who left")
+
+
+func test_the_run_goes_on_while_somebody_stands() -> void:
+	await start()
+	game.party.report_down()
+	check(run.is_active, "the guest is up")
+	guest_says(&"_rpc_down")
+	check(not run.is_active, "nobody is")
+
+
+func test_a_fallen_guest_who_leaves_ends_nothing() -> void:
+	await start()
+	guest_says(&"_rpc_down")
+	guest_leaves()
+	check(run.is_active, "the host is up")
+
+
+func test_curses_add_up() -> void:
+	await start()
+	game.party.set_curse(0.1)
+	guest_says(&"_rpc_curse", [0.25])
+	near(game.party.curse(), 0.35, "both count")
+	guest_says(&"_rpc_curse", [900.0])
+	near(game.party.curse(), 2.1, "a message can only claim so much")
+	guest_says(&"_rpc_curse", [-5.0])
+	near(game.party.curse(), 0.1, "and nothing below nothing")
+
+
+func test_a_guest_ends_no_match() -> void:
+	await start()
+	guest_says(&"_rpc_ask_to_complete")
+	check(run.is_active, "there are rooms left")
+	guest_says(&"_rpc_ask_for_door")
+	eq(run.data.current_room_index, 0, "and this one is not cleared")

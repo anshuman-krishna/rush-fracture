@@ -1,3 +1,4 @@
+class_name PauseMenu
 extends UiModal
 
 # escape menu. solo it pauses the game; in multiplayer the world keeps

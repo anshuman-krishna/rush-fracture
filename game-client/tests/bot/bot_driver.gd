@@ -150,8 +150,8 @@ func _physics_process(delta: float) -> void:
 	var main: Node = get_tree().root.get_node_or_null("Main")
 	if not main:
 		return
-	var gm: Node = main.get_node_or_null("GameManager")
-	if not gm or not is_instance_valid(gm.get("player")):
+	var gm: GameManager = main.get_node_or_null("GameManager") as GameManager
+	if not gm or not is_instance_valid(gm.player):
 		return
 
 	var player: CharacterBody3D = gm.player
@@ -181,7 +181,7 @@ func _physics_process(delta: float) -> void:
 
 	_handle_panels(main, gm)
 	_handle_transition(gm)
-	_in_duel = gm.get("_pvp_active") == true
+	_in_duel = gm.versus.in_duel
 	_drive_combat(delta, player)
 	_track_progress(delta, gm)
 	if trace and gm.run_manager.data:
@@ -193,9 +193,7 @@ func _physics_process(delta: float) -> void:
 	if room_limit > 0 and gm.run_manager.data and gm.run_manager.is_active \
 			and gm.run_manager.data.rooms_cleared >= room_limit:
 		_log("room limit reached, ending run")
-		gm.run_manager.fail_run()
-		if Game.is_online():
-			gm._rpc_fail_run.rpc(gm.run_manager.data.elapsed_time)
+		gm.party.fail_run()
 
 
 func _trace(delta: float, player: CharacterBody3D, data: RunData) -> void:
@@ -240,7 +238,7 @@ func _on_player_died(player: CharacterBody3D) -> void:
 		_sim_time, player.global_position.snappedf(0.1), player.max_health, " | ".join(_recent_hits)])
 
 
-func _handle_onboarding(gm: Node) -> bool:
+func _handle_onboarding(gm: GameManager) -> bool:
 	var overlay: Variant = gm.get("_onboarding")
 	if overlay == null or not is_instance_valid(overlay) or not overlay.get("_active"):
 		return false
@@ -251,7 +249,7 @@ func _handle_onboarding(gm: Node) -> bool:
 	return true
 
 
-func _handle_summary(main: Node, gm: Node) -> bool:
+func _handle_summary(main: Node, gm: GameManager) -> bool:
 	var summary: Control = main.get_node_or_null("UI/RunSummary") as Control
 	if not summary or not summary.visible:
 		return false
@@ -300,7 +298,7 @@ func _handle_summary(main: Node, gm: Node) -> bool:
 	return true
 
 
-func _force_conditions(gm: Node) -> void:
+func _force_conditions(gm: GameManager) -> void:
 	var ids: Array = RoomConditions.DEFS.keys()
 	var next: int = 0
 	for options: Array in gm.run_manager.data.floors:
@@ -312,7 +310,7 @@ func _force_conditions(gm: Node) -> void:
 	print("[bot] forced condition '%s' on %d rooms" % [force_condition, next])
 
 
-func _grant(gm: Node) -> void:
+func _grant(gm: GameManager) -> void:
 	var count: int = 0
 	for u: Dictionary in UpgradeDefinitions.CATALOG:
 		if grant_upgrades.has("all") or grant_upgrades.has(String(u.id)):
@@ -323,17 +321,18 @@ func _grant(gm: Node) -> void:
 	print("[bot] granted %d upgrades" % count)
 
 
-func _handle_panels(main: Node, gm: Node) -> void:
-	# which panel is up. the clock restarts whenever that changes, so each
-	# panel gets its own thinking time even when one follows another directly
-	var which: String = "%s%s%s%s" % [gm.get("awaiting_upgrade"), gm.get("awaiting_mutation"), gm.get("awaiting_shop"), gm.get("awaiting_path")]
+func _handle_panels(main: Node, gm: GameManager) -> void:
+	# the clock restarts whenever another panel comes up, so each gets its own
+	# thinking time even when one follows another directly
+	var offer: Rewards.Offer = gm.rewards.offer
+	var which: String = "%d %d" % [offer, gm.doors.way]
 	if which != _panel_which:
 		_panel_which = which
 		_panel_seen = 0.0
 	_panel_seen += get_process_delta_time()
 	if _panel_delay > 0.0 or _panel_seen < panel_think:
 		return
-	if gm.get("awaiting_upgrade"):
+	if offer == Rewards.Offer.UPGRADE:
 		var ui: Control = main.get_node_or_null("UI/UpgradeSelection") as Control
 		if ui and ui.get("_active") and ui.choices.size() > 0:
 			if int(ui.get("_rerolls")) > 0 and randf() < 0.25:
@@ -346,7 +345,7 @@ func _handle_panels(main: Node, gm: Node) -> void:
 			_panel_delay = 0.2
 			ui._on_choice(pick)
 			return
-	if gm.get("awaiting_mutation"):
+	if offer == Rewards.Offer.MUTATION:
 		var mui: Control = main.get_node_or_null("UI/MutationSelection") as Control
 		if mui and mui.get("_active") and not mui.get("_chosen"):
 			_panel_delay = 0.2
@@ -358,10 +357,10 @@ func _handle_panels(main: Node, gm: Node) -> void:
 				_log("mutation: skipped")
 				mui._on_skip()
 			return
-	if gm.get("awaiting_shop") and gm.get("_bargain") == true:
+	if offer == Rewards.Offer.BARGAIN:
 		var bargain: Control = main.get_node_or_null("UI/Shop") as Control
 		if bargain and bargain.get("_active"):
-			var items: Array = gm.get("_shop_items")
+			var items: Array[Dictionary] = gm.rewards.altar.items
 			_panel_delay = 0.2
 			var can: Array = []
 			for i: int in items.size():
@@ -377,7 +376,7 @@ func _handle_panels(main: Node, gm: Node) -> void:
 				print("[bot] bargain: walked away")
 				bargain._close()
 			return
-	if gm.get("awaiting_shop"):
+	if offer == Rewards.Offer.ALTAR:
 		var shop: Control = main.get_node_or_null("UI/Shop") as Control
 		if shop and shop.get("_active"):
 			_panel_delay = 0.2
@@ -392,7 +391,7 @@ func _handle_panels(main: Node, gm: Node) -> void:
 			_log("shop: leave")
 			shop._close()
 			return
-	if gm.get("awaiting_path"):
+	if gm.doors.way == Doors.Way.SEVERAL:
 		var path: Control = main.get_node_or_null("UI/PathChoice") as Control
 		if path and path.get("_active") and path.options.size() > 0:
 			var idx: int = randi() % path.options.size()
@@ -401,8 +400,8 @@ func _handle_panels(main: Node, gm: Node) -> void:
 			path._choose(idx)
 
 
-func _handle_transition(gm: Node) -> void:
-	if no_continue or not gm.get("awaiting_transition") or _continue_cooldown > 0.0:
+func _handle_transition(gm: GameManager) -> void:
+	if no_continue or gm.doors.way != Doors.Way.ONE or _continue_cooldown > 0.0:
 		return
 	_continue_cooldown = 0.5
 	for pressed: bool in [true, false]:
@@ -539,16 +538,15 @@ func _aim_at(player: CharacterBody3D, point: Vector3, delta: float) -> void:
 	head.rotation.x = lerpf(head.rotation.x, want_pitch, rate)
 
 
-func _track_progress(delta: float, gm: Node) -> void:
+func _track_progress(delta: float, gm: GameManager) -> void:
 	var data: Variant = gm.run_manager.data
 	if not data:
 		return
 	var alive: int = get_tree().get_nodes_in_group("enemies").size()
 	var key: String = "%d|%d|%d|%s|%d" % [data.current_room_index, data.total_enemies_killed, alive, data.status, data.rooms_cleared]
 	if _in_duel:
-		var duel: Node = gm.get("pvp_manager")
 		for other: Node in get_tree().get_nodes_in_group("player"):
-			key += "|%d" % duel.get_pvp_health(other.get_multiplayer_authority())
+			key += "|%d" % gm.versus.pvp.get_pvp_health(other.get_multiplayer_authority())
 	if data.current_room_index != _last_room_index:
 		_last_room_index = data.current_room_index
 		var room: Variant = data.current_room()
@@ -573,15 +571,13 @@ func _track_progress(delta: float, gm: Node) -> void:
 		_finish(false, "no progress for %.0f sim seconds (key %s)" % [STALL_SECONDS, key])
 
 
-func _dump_state(gm: Node) -> void:
+func _dump_state(gm: GameManager) -> void:
 	print("[bot] --- stall dump ---")
-	print("[bot] awaiting upgrade=%s mutation=%s transition=%s path=%s shop=%s paused=%s time_scale=%.2f" % [
-		gm.get("awaiting_upgrade"), gm.get("awaiting_mutation"), gm.get("awaiting_transition"),
-		gm.get("awaiting_path"), gm.get("awaiting_shop"), get_tree().paused, Engine.time_scale])
-	var rc: Node = gm.get("room_controller")
-	if rc:
-		print("[bot] room_active=%s enemies_alive=%s waves=%s/%s" % [
-			rc.get("room_active"), rc.get("enemies_alive"), rc.get("_wave_index"), (rc.get("_waves") as Array).size()])
+	print("[bot] panel=%s way=%s paused=%s time_scale=%.2f" % [
+		Rewards.Offer.find_key(gm.rewards.offer), Doors.Way.find_key(gm.doors.way), get_tree().paused, Engine.time_scale])
+	var rc: RoomController = gm.room_controller
+	print("[bot] room_active=%s enemies_alive=%s waves=%s/%s" % [
+		rc.room_active, rc.enemies_alive, rc.get("_wave_index"), (rc.get("_waves") as Array).size()])
 	if is_instance_valid(_bound_player):
 		print("[bot] player pos=%s hp=%s dead=%s sliding=%s on_floor=%s velocity=%s" % [
 			_bound_player.global_position, _bound_player.get("health"), _bound_player.get("is_dead"),

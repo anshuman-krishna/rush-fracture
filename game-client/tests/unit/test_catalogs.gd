@@ -147,7 +147,7 @@ func test_mutations() -> void:
 
 
 func test_fracture_events() -> void:
-	var src: String = _source("res://systems/fracture/fracture_manager.gd") + _source("res://scripts/game_manager.gd")
+	var src: String = _source("res://systems/fracture/fracture_manager.gd")
 	for type: int in FractureDefinitions.EVENTS:
 		var key: String = FractureDefinitions.FractureType.find_key(type)
 		check(FractureDefinitions.get_event_name(type).length() > 0, "%s has a name" % key)
@@ -213,7 +213,7 @@ func test_bosses() -> void:
 
 
 func test_every_unlock_is_implemented() -> void:
-	var src: String = _source("res://scripts/game_manager.gd")
+	var src: String = _source("res://systems/progression/perks.gd")
 	var seen: Dictionary = {}
 	for entry: Dictionary in MetaProgression.unlock_catalog:
 		var id: String = entry.id

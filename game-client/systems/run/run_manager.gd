@@ -2,8 +2,8 @@ class_name RunManager
 extends Node
 
 # owns the current RunData and moves the run from floor to floor. it knows
-# nothing about combat; game_manager tells it when a room is cleared and
-# which path was chosen.
+# nothing about combat; Party tells it when a room is cleared and which path
+# was chosen.
 
 signal run_started(data: RunData)
 signal room_entered(room: RunData.RoomData)

@@ -26,6 +26,7 @@ var _fracture: FractureManager
 var _upgrades: UpgradeManager
 var _fields: Array[StringName] = []
 var _network: NetworkManager
+var _deadline: Deadline
 var _pvp: PvPManager
 var _boss: BossBase
 
@@ -64,6 +65,10 @@ func bind_upgrades(manager: UpgradeManager) -> void:
 
 func bind_network(manager: NetworkManager) -> void:
 	_network = manager
+
+
+func bind_deadline(deadline: Deadline) -> void:
+	_deadline = deadline
 
 
 func bind_pvp(manager: PvPManager) -> void:
@@ -378,9 +383,8 @@ func _draw_top(c: Vector2, k: float) -> void:
 		_text(c + Vector2(0, -22 * k), RoomConditions.display_name(condition), int(15 * k), RoomConditions.color(condition), HORIZONTAL_ALIGNMENT_CENTER, true)
 
 	# deadline mode: the clock, large, turning red as it runs down
-	var gm: Node = Game.manager()
-	if gm and gm.has_method("deadline_left") and gm.deadline_left() >= 0.0:
-		var left: float = gm.deadline_left()
+	if _deadline and _deadline.left >= 0.0:
+		var left: float = _deadline.left
 		var urgent: bool = left < 15.0
 		var tint: Color = Color(1.0, 0.3, 0.22) if urgent else Color(1.0, 0.86, 0.5)
 		if urgent:

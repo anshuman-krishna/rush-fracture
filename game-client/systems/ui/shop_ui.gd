@@ -1,8 +1,8 @@
+class_name ShopUI
 extends UiModal
 
 # the tithe altar: spend essence on healing and upgrades. it only displays
-# what game_manager gives it and reports what was clicked; prices and effects
-# live there.
+# what Altar has for sale and reports what was clicked.
 
 signal buy_requested(index: int)
 signal closed

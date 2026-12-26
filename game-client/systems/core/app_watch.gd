@@ -98,9 +98,6 @@ func _notification(what: int) -> void:
 func _pause_solo_run() -> void:
 	if Game.is_online():
 		return
-	var gm: Node = Game.manager()
-	if not gm:
-		return
-	var menu: Node = gm.get("pause_menu")
-	if menu and menu.has_method("open_if_allowed"):
-		menu.open_if_allowed()
+	var gm: GameManager = Game.manager()
+	if gm:
+		gm.pause_menu.open_if_allowed()

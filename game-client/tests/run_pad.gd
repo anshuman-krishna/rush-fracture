@@ -150,8 +150,8 @@ class PadDriver extends Node:
 			return
 
 		var main: Node = get_tree().root.get_node_or_null("Main")
-		var gm: Node = main.get_node_or_null("GameManager") if main else null
-		if not gm or not gm.get("player"):
+		var gm: GameManager = main.get_node_or_null("GameManager") as GameManager if main else null
+		if not gm or not gm.player:
 			return
 		var player: CharacterBody3D = gm.player
 		var head: Node3D = player.get_node("Head") as Node3D
@@ -351,10 +351,10 @@ class PadDriver extends Node:
 					var e: EnemyBase = node as EnemyBase
 					if e and not e.is_dying and e.health and e.health.is_alive():
 						e.health.kill()
-				if gm.get("awaiting_upgrade"):
+				if gm.rewards.offer == Rewards.Offer.UPGRADE:
 					_memo["wait"] = 0
 					_next()
-				elif gm.get("awaiting_transition") or gm.get("awaiting_path"):
+				elif gm.doors.way != Doors.Way.NONE:
 					# this room paid no upgrade
 					_step = 18
 					_step_frame = 0
@@ -374,25 +374,25 @@ class PadDriver extends Node:
 					_check(not _jumped, "the A that took the card was not also a jump")
 					_next()
 			17:  # any further cards (a second reward, a mutation) the same way
-				if gm.get("awaiting_upgrade") or gm.get("awaiting_mutation"):
+				if gm.rewards.offer != Rewards.Offer.NONE:
 					if _step_frame % 40 == 30:
 						_button(JOY_BUTTON_A, true)
 					elif _step_frame % 40 == 33:
 						_button(JOY_BUTTON_A, false)
 					return
-				if gm.get("awaiting_transition") or gm.get("awaiting_path"):
+				if gm.doors.way != Doors.Way.NONE:
 					_next()
 			18:  # on to the next room with the pad
 				if _step_frame == 20:
 					_memo["room"] = gm.run_manager.data.current_room_index
-					if gm.get("awaiting_transition"):
+					if gm.doors.way == Doors.Way.ONE:
 						var prompt: String = String(gm.hud.get("_prompt"))
 						var want: String = InputSetup.pad_label("jump").to_lower()
 						_check(prompt.contains(want), "the prompt names the pad button ('%s')" % prompt)
 					_button(JOY_BUTTON_A, true)
 				elif _step_frame == 23:
 					_button(JOY_BUTTON_A, false)
-				elif _step_frame > 23 and _step_frame % 40 == 0 and gm.get("awaiting_path"):
+				elif _step_frame > 23 and _step_frame % 40 == 0 and gm.doors.way == Doors.Way.SEVERAL:
 					# a path choice: the first card is focused, A takes it
 					_button(JOY_BUTTON_A, true)
 				elif _step_frame > 23 and _step_frame % 40 == 3:

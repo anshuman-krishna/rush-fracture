@@ -1,3 +1,4 @@
+class_name DamageVignette
 extends ColorRect
 
 # red edge-of-screen flash when the player is hit, plus a steady pulse while

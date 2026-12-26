@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3 uid="uid://main"]
+[gd_scene load_steps=35 format=3 uid="uid://main"]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" path="res://systems/player/player_manager.gd" id="s_pm"]
@@ -26,6 +26,14 @@
 [ext_resource type="Script" path="res://systems/ui/pause_menu.gd" id="s_pause"]
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="s_gm"]
 [ext_resource type="Script" path="res://systems/core/game_clock.gd" id="s_clock"]
+[ext_resource type="Script" path="res://systems/run/party.gd" id="s_party"]
+[ext_resource type="Script" path="res://systems/run/rewards.gd" id="s_rewards"]
+[ext_resource type="Script" path="res://systems/run/doors.gd" id="s_doors"]
+[ext_resource type="Script" path="res://systems/run/run_results.gd" id="s_results"]
+[ext_resource type="Script" path="res://systems/progression/perks.gd" id="s_perks"]
+[ext_resource type="Script" path="res://systems/combat/reactions.gd" id="s_react"]
+[ext_resource type="Script" path="res://systems/modes/versus.gd" id="s_versus"]
+[ext_resource type="Script" path="res://systems/modes/deadline.gd" id="s_deadline"]
 
 [node name="Main" type="Node3D"]
 
@@ -113,6 +121,30 @@ script = ExtResource("s_sum")
 
 [node name="PauseMenu" type="Control" parent="UI"]
 script = ExtResource("s_pause")
+
+[node name="Party" type="Node" parent="."]
+script = ExtResource("s_party")
+
+[node name="Versus" type="Node" parent="."]
+script = ExtResource("s_versus")
+
+[node name="Deadline" type="Node" parent="."]
+script = ExtResource("s_deadline")
+
+[node name="Perks" type="Node" parent="."]
+script = ExtResource("s_perks")
+
+[node name="Reactions" type="Node" parent="."]
+script = ExtResource("s_react")
+
+[node name="Rewards" type="Node" parent="."]
+script = ExtResource("s_rewards")
+
+[node name="Doors" type="Node" parent="."]
+script = ExtResource("s_doors")
+
+[node name="RunResults" type="Node" parent="."]
+script = ExtResource("s_results")
 
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("s_gm")

@@ -245,10 +245,10 @@ func _process(_delta: float) -> bool:
 		_rejoin_in -= delta
 		if _rejoin_in < 0.0:
 			_join()
-	var manager: Node = Game.manager()
+	var manager: GameManager = Game.manager()
 	if manager and manager.run_manager.is_active:
 		_in_run += delta
-		if manager.get("_pvp_active") == true:
+		if manager.versus.in_duel:
 			_in_duel += delta
 		_cut_lines(delta)
 	if _quit_in < 0.0:

@@ -37,8 +37,9 @@ func get_mutation_names() -> PackedStringArray:
 	return names
 
 
-func owned_types() -> Array:
-	return _types.keys()
+## what this player could be offered now.
+func deal() -> Array[Dictionary]:
+	return MutationDefinitions.pick_choices(2, _types.keys())
 
 
 func reset() -> void:

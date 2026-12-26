@@ -1,3 +1,4 @@
+class_name RunSummaryUI
 extends UiModal
 
 # the end-of-run screen: outcome, the numbers, the build that got there,

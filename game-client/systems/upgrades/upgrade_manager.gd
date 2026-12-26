@@ -67,6 +67,11 @@ func bind(player: CharacterBody3D, weapon_manager: WeaponManager) -> void:
 	_weapon_manager = weapon_manager
 
 
+## cards this player could be offered now, for the weapons they carry.
+func deal(rare_only: bool, except: Array = []) -> Array[Dictionary]:
+	return UpgradeDefinitions.pick_choices(3, owned, _weapon_manager.ids(), rare_only, null, except)
+
+
 func has(special: StringName) -> bool:
 	return _specials.get(special, 0) > 0
 
@@ -304,7 +309,7 @@ func _tick_conditions() -> void:
 		stats.set_mul(&"damage", &"up:gilded", 1.0 + minf(0.3, floorf(float(essence) / 5.0) * 0.01))
 
 
-# --- event hooks (wired by game_manager) --------------------------------------
+# --- event hooks (see Reactions) ----------------------------------------------
 
 func on_enemy_killed(enemy: Node3D, info: DamageInfo) -> void:
 	if not is_instance_valid(_player):

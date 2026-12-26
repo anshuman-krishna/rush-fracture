@@ -3,7 +3,7 @@ extends RefCounted
 
 # registry of the live game scene's shared systems.
 #
-# game_manager fills this in when the run scene loads and clears it on exit,
+# GameManager fills this in when the run scene loads and clears it on exit,
 # so any script can reach "the audio manager" or "the room controller"
 # without a hard-coded node path. every accessor returns null when the
 # system is not there (menus, tests that build a partial scene), and callers
@@ -62,8 +62,8 @@ static func clear() -> void:
 	_projectiles = null
 
 
-static func manager() -> Node:
-	return _manager if is_instance_valid(_manager) else null
+static func manager() -> GameManager:
+	return _manager as GameManager if is_instance_valid(_manager) else null
 
 
 static func players() -> PlayerManager:
@@ -153,3 +153,8 @@ static func is_host_or_solo() -> bool:
 	if not is_online():
 		return true
 	return (Engine.get_main_loop() as SceneTree).get_multiplayer().is_server()
+
+
+## 1 for the host, and for somebody playing alone.
+static func peer_id() -> int:
+	return (Engine.get_main_loop() as SceneTree).get_multiplayer().get_unique_id() if is_online() else 1

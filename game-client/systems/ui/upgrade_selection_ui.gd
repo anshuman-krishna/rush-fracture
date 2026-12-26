@@ -1,3 +1,4 @@
+class_name UpgradeSelectionUI
 extends UiModal
 
 # pick one of a few upgrades: three cards side by side. number keys, mouse,
