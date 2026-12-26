@@ -44,8 +44,7 @@ func _ready() -> void:
 
 	_column.add_child(HSeparator.new())
 	_column.add_child(UiKit.label("how many times round", 15, UiKit.TEXT_DIM))
-	var levels: HBoxContainer = HBoxContainer.new()
-	levels.add_theme_constant_override("separation", 10)
+	var levels: HBoxContainer = UiKit.row()
 	_column.add_child(levels)
 	for i: int in RoomGenerator.RUSH_LEVELS:
 		var b: Button = UiKit.button("", 17, Vector2(0, 44))

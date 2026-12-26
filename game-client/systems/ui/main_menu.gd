@@ -150,8 +150,7 @@ func _build() -> void:
 	_stats_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	purse.add_child(_stats_label)
 
-	var start_row: HBoxContainer = HBoxContainer.new()
-	start_row.add_theme_constant_override("separation", 10)
+	var start_row: HBoxContainer = UiKit.row()
 	col.add_child(start_row)
 	_start_button = UiKit.button("start run", 26, Vector2(400, 62))
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -182,7 +181,7 @@ func _build() -> void:
 		grid.add_child(tab)
 		_mode_tabs.append(tab)
 
-	var mode_row: HBoxContainer = HBoxContainer.new()
+	var mode_row: HBoxContainer = UiKit.row(4)
 	col.add_child(mode_row)
 	_mode_name = UiKit.label("", 24, UiKit.BONE)
 	_mode_name.add_theme_font_override("font", UiKit.font_title())
@@ -210,8 +209,7 @@ func _build() -> void:
 	_mode_blurb.custom_minimum_size = Vector2(0, 40)
 	col.add_child(_mode_blurb)
 
-	var diff_row: HBoxContainer = HBoxContainer.new()
-	diff_row.add_theme_constant_override("separation", 8)
+	var diff_row: HBoxContainer = UiKit.row(8)
 	col.add_child(diff_row)
 	for id: StringName in Difficulty.ORDER:
 		var b: Button = UiKit.button(Difficulty.DEFS[id].name, 16, Vector2(0, 36))
@@ -229,8 +227,7 @@ func _build() -> void:
 	_difficulty_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_difficulty_blurb)
 
-	var tune_row: HBoxContainer = HBoxContainer.new()
-	tune_row.add_theme_constant_override("separation", 8)
+	var tune_row: HBoxContainer = UiKit.row(8)
 	col.add_child(tune_row)
 	_ascension_box = HBoxContainer.new()
 	_ascension_box.add_theme_constant_override("separation", 6)
@@ -250,17 +247,14 @@ func _build() -> void:
 	gap.custom_minimum_size = Vector2(16, 0)
 	_ascension_box.add_child(gap)
 	tune_row.add_child(UiKit.label("seed", 15, UiKit.TEXT_DIM))
-	_seed_input = LineEdit.new()
-	_seed_input.placeholder_text = "random"
+	_seed_input = UiKit.field("random", Vector2(150, 34))
 	_seed_input.max_length = str(GameModeManager.MAX_SEED).length()
-	_seed_input.custom_minimum_size = Vector2(150, 34)
 	tune_row.add_child(_seed_input)
 	_ascension_blurb = UiKit.label("", 14, UiKit.TEXT_DIM)
 	_ascension_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_ascension_blurb)
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: HBoxContainer = UiKit.row()
 	col.add_child(row)
 	_small_button(row, "armory", _open_armory)
 	_small_button(row, "progression", _open_progression)

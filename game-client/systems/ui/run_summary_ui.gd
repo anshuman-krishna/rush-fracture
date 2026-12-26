@@ -119,10 +119,7 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	_over_line = _note("", UiKit.WARN, 16)
 	_over_line.visible = false
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 18)
-	_content.add_child(row)
+	var row: HBoxContainer = _card_row(18)
 	restart_button = UiKit.button("run it back", 19, Vector2(220, 50))
 	restart_button.pressed.connect(func() -> void:
 		hide_panel()

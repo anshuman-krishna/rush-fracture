@@ -31,8 +31,7 @@ func _ready() -> void:
 	if not _server.exists():
 		_said = _line("no server set. the boards are optional: add the address of one under settings, online, and claim a name there.")
 		return
-	var top: HBoxContainer = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	var top: HBoxContainer = UiKit.row(12)
 	add_child(top)
 	_mode_button = _button(top, 280.0, func() -> void: _mode = (_mode + 1) % MODES.size())
 	_team_button = _button(top, 150.0, func() -> void: _team = not _team)

@@ -74,6 +74,53 @@ func test_a_controller_finds_its_way_through_the_armory() -> void:
 	eq(_selected(), way_in, "back where it was opened")
 
 
+func test_left_and_right_stay_in_a_row() -> void:
+	var above: Button = UiKit.button("above", 16, Vector2(400, 40))
+	var row: HBoxContainer = UiKit.row()
+	var buttons: Array[Button] = []
+	for i: int in 3:
+		buttons.append(UiKit.button(str(i), 16, Vector2(80, 40)))
+		row.add_child(buttons[i])
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_child(above)
+	column.add_child(row)
+	tree().root.add_child(column)
+	for i: int in 2:
+		await tree().process_frame
+	eq(buttons[0].find_valid_focus_neighbor(SIDE_RIGHT), buttons[1], "the row above is nearer, and wider")
+	eq(buttons[1].find_valid_focus_neighbor(SIDE_LEFT), buttons[0])
+	eq(buttons[0].find_valid_focus_neighbor(SIDE_LEFT), buttons[0], "nothing further to the left")
+	eq(buttons[1].find_valid_focus_neighbor(SIDE_TOP), above, "up is up")
+	buttons[1].hide()
+	for i: int in 2:
+		await tree().process_frame
+	eq(buttons[0].find_valid_focus_neighbor(SIDE_RIGHT), buttons[2], "past what is hidden")
+	buttons[1].show()
+	buttons[2].free()
+	for i: int in 2:
+		await tree().process_frame
+	eq(buttons[0].find_valid_focus_neighbor(SIDE_RIGHT), buttons[1], "and back to it")
+	eq(buttons[1].find_valid_focus_neighbor(SIDE_RIGHT), buttons[1], "which is the last one now")
+	column.free()
+
+
+func test_a_controller_can_type_a_room_code() -> void:
+	for i: int in 2:
+		await tree().process_frame
+	var row: Array[Control] = UiKit.stops((_menu.get("_lobby") as LobbyBox).get("_code_row"))
+	eq(row.size(), 4, "the code, paste, the address, join")
+	var code: LineEdit = row[0] as LineEdit
+	row[-1].grab_focus()
+	for stop: Control in [row[2], row[1], code, code]:
+		await _pad(JOY_BUTTON_DPAD_LEFT)
+		eq(_selected(), stop)
+	check(not code.is_editing(), "only passing by")
+	await _pad(JOY_BUTTON_A)
+	check(code.is_editing(), "A begins to type")
+	await _pad(JOY_BUTTON_DPAD_RIGHT)
+	eq(_selected(), row[1], "and it is no trap")
+
+
 func test_a_long_list_turns_by_the_page() -> void:
 	_menu.call("_open_settings")
 	for i: int in 3:

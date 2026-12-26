@@ -145,15 +145,39 @@ static func ask_twice(b: Button, act: Callable) -> void:
 				withdraw.call()))
 
 
+## what stands side by side. left to itself the engine moves the focus to whatever is nearest,
+## which is as often the row above as the next button, so left and right are told where to go.
+static func row(separation: int = 10) -> HBoxContainer:
+	var side_by_side: HBoxContainer = HBoxContainer.new()
+	side_by_side.add_theme_constant_override("separation", separation)
+	side_by_side.sort_children.connect(func() -> void:
+		var found: Array[Control] = stops(side_by_side)
+		for i: int in found.size():
+			found[i].focus_neighbor_left = found[i].get_path_to(found[maxi(0, i - 1)])
+			found[i].focus_neighbor_right = found[i].get_path_to(found[mini(i + 1, found.size() - 1)]))
+	return side_by_side
+
+
 ## a line of the settings: what it is on the left, room for the control after it.
 static func setting_row(list: Container, text: String) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	var line: HBoxContainer = row(14)
 	var l: Label = label(text, 17, TEXT)
 	l.custom_minimum_size = Vector2(260, 0)
-	row.add_child(l)
-	list.add_child(row)
-	return row
+	line.add_child(l)
+	list.add_child(line)
+	return line
+
+
+## somewhere to type. enter begins that if the arrow keys led here, and a controller has no enter.
+static func field(hint: String, min_size: Vector2) -> LineEdit:
+	var edit: LineEdit = LineEdit.new()
+	edit.placeholder_text = hint
+	edit.custom_minimum_size = min_size
+	edit.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventJoypadButton and event.is_action_pressed("ui_accept"):
+			edit.accept_event()
+			edit.edit())
+	return edit
 
 
 ## a key drawn as a small plate, for "press this" hints.

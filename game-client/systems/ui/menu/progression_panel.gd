@@ -28,8 +28,7 @@ func _ready() -> void:
 	_build_frame("progression", 860.0)
 	_shards_label = UiKit.label("", 20, UiKit.ACCENT, true)
 	_head.add_child(_shards_label)
-	_tab_row = HBoxContainer.new()
-	_tab_row.add_theme_constant_override("separation", 8)
+	_tab_row = UiKit.row(8)
 	_column.add_child(_tab_row)
 	_list = _add_list()
 	_add_way_out()
@@ -168,9 +167,7 @@ func _build_history() -> void:
 func _build_codex() -> void:
 	_list.add_child(UiKit.label(tr("%d upgrades can turn up in a run. a weapon's own upgrades only appear while you carry it.") % UpgradeDefinitions.CATALOG.size(), 16, UiKit.TEXT_DIM))
 	# narrows the list as you type: name, description or weapon
-	var search: LineEdit = LineEdit.new()
-	search.placeholder_text = "search: a name, a word, a weapon..."
-	search.custom_minimum_size = Vector2(0, 38)
+	var search: LineEdit = UiKit.field("search: a name, a word, a weapon...", Vector2(0, 38))
 	search.add_theme_font_size_override("font_size", 16)
 	search.text_changed.connect(_filter_codex)
 	_list.add_child(search)

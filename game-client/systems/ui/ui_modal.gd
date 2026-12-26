@@ -233,9 +233,8 @@ func _heading(text: String, color: Color = UiKit.BONE, sub: String = "") -> void
 
 ## the row a stage's cards stand in.
 func _card_row(separation: int = 26) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
+	var row: HBoxContainer = UiKit.row(separation)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", separation)
 	_content.add_child(row)
 	return row
 

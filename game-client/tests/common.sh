@@ -47,8 +47,12 @@ judge() {
     echo "ok    $name$(grep -E '^\[[a-z]+\] (run [0-9]+ |.* checks|[a-z]+: PASS)' "$log" | tail -3 | sed -E 's/^\[[a-z]+\]/;/; s/ specials .*//' | tr -d '\r\n')"
     return 0
   fi
-  # which test it was, and the line after it, which says what it found
-  [ -n "$why" ] || why="$(grep -A1 -E "FAIL.*[a-z]" "$log" | head -20)"
+  # which test it was, and the line after it, which says what it found. where that
+  # is cut off, the last line still has the number of them all
+  if [ -z "$why" ]; then
+    why="$(grep -A1 -E "FAIL.*[a-z]" "$log")"
+    [ "$(wc -l <<< "$why")" -gt 20 ] && why="$(head -20 <<< "$why")"$'\n'"... $(grep -E '^\[[a-z]+\] .*[0-9]' "$log" | tail -1)"
+  fi
   [ -n "$why" ] || why="ended with $code, and the last it said was: $(tail -1 "$log")"
   [ "$code" = 124 ] && why="did not end in time. $why"
   why="$(tr -d '\r' <<< "$why")"

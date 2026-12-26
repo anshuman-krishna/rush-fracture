@@ -87,8 +87,7 @@ func _ready() -> void:
 		col.add_child(t)
 	col.add_child(HSeparator.new())
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row: HBoxContainer = UiKit.row(12)
 	col.add_child(row)
 	_back = UiKit.button("back", 18, Vector2(160, 44))
 	_back.pressed.connect(_close)

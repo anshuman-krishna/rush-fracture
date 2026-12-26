@@ -22,6 +22,7 @@ var _language: String = "en"
 var _check_only: bool = false
 var _untranslated: Dictionary[String, String] = {}
 var _out_of_reach: PackedStringArray = PackedStringArray()
+var _missed: int = 0
 var _marked: RegEx = RegEx.create_from_string("‹[^‹›]*›")
 var _server: Node
 
@@ -70,8 +71,8 @@ func _run() -> void:
 			print("[screens] FAIL %s: nobody translates \"%s\"" % [_untranslated[text], text])
 		for what: String in _out_of_reach:
 			print("[screens] FAIL %s" % what)
-		print("[screens] %d seen, %d texts to translate, %d buttons out of reach" % [taken, _untranslated.size(), _out_of_reach.size()])
-		quit(0 if taken > 0 and _untranslated.is_empty() and _out_of_reach.is_empty() else 1)
+		print("[screens] %d seen, %d texts to translate, %d buttons out of reach" % [taken, _untranslated.size(), _missed])
+		quit(0 if taken > 0 and _untranslated.is_empty() and _missed == 0 else 1)
 		return
 	print("[screens] %d taken" % taken)
 	quit()
@@ -135,18 +136,26 @@ func _go_round(screen: String) -> void:
 	var reached: Array[Control] = ahead.duplicate()
 	while not ahead.is_empty():
 		var from: Control = ahead.pop_back()
-		var sides: Array[Side] = [SIDE_TOP, SIDE_BOTTOM]
-		# what can be dragged or typed in has its own use for left and right
-		if not from is Slider and not from is LineEdit:
-			sides.append_array([SIDE_LEFT, SIDE_RIGHT])
-		for side: Side in sides:
+		# a slider has its own use for left and right. so has a field, but only while somebody types
+		for side: Side in ([SIDE_TOP, SIDE_BOTTOM] if from is Slider else [SIDE_TOP, SIDE_BOTTOM, SIDE_LEFT, SIDE_RIGHT]):
 			var next: Control = from.find_valid_focus_neighbor(side)
 			if next and not next in reached:
 				reached.append(next)
 				ahead.append(next)
+	var missed: PackedStringArray = PackedStringArray()
 	for stop: Control in stops:
 		if not stop in reached:
-			_out_of_reach.append("%s: no arrow key gets to %s \"%s\"" % [screen, stop.get_class(), stop.get("text")])
+			missed.append("\"%s\"" % _what_it_says(stop))
+	if not missed.is_empty():
+		_missed += missed.size()
+		_out_of_reach.append("%s: the arrow keys do not get to %s" % [screen, ", ".join(missed)])
+
+
+func _what_it_says(stop: Control) -> String:
+	for part: String in ["text", "title", "caption", "placeholder_text"]:
+		if stop.get(part):
+			return str(stop.get(part))
+	return stop.get_class()
 
 
 ## a fresh player, and nothing on the tree from the screen before.

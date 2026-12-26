@@ -164,11 +164,9 @@ func _button(row: HBoxContainer, text: String) -> Button:
 
 
 func _field(row: HBoxContainer, value: String, hint: String, max_len: int) -> LineEdit:
-	var edit: LineEdit = LineEdit.new()
+	var edit: LineEdit = UiKit.field(hint, Vector2(320, 36))
 	edit.text = value
-	edit.placeholder_text = hint
 	edit.max_length = max_len
-	edit.custom_minimum_size = Vector2(320, 36)
 	edit.add_theme_font_size_override("font_size", 16)
 	row.add_child(edit)
 	return edit

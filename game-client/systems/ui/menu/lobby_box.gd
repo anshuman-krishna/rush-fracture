@@ -118,8 +118,7 @@ func _build() -> void:
 
 
 func _add_row(list: Container) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: HBoxContainer = UiKit.row()
 	list.add_child(row)
 	return row
 
@@ -132,9 +131,7 @@ func _button(row: Container, text: String, size: int, min_size: Vector2, act: Ca
 
 
 func _field(hint: String, width: float) -> LineEdit:
-	var edit: LineEdit = LineEdit.new()
-	edit.placeholder_text = hint
-	edit.custom_minimum_size = Vector2(width, 40)
+	var edit: LineEdit = UiKit.field(hint, Vector2(width, 40))
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_row.add_child(edit)
 	return edit
