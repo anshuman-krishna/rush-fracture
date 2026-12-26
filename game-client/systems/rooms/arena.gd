@@ -20,8 +20,13 @@ func claim(centre: Vector3, half_x: float, half_z: float, margin: float = 1.2) -
 	for existing: Rect2 in _taken:
 		if existing.intersects(r):
 			return false
-	_taken.append(Rect2(centre.x - half_x, centre.z - half_z, half_x * 2.0, half_z * 2.0))
+	take(centre, half_x, half_z)
 	return true
+
+
+## reserves a footprint without asking, for what will stand there in any case.
+func take(centre: Vector3, half_x: float, half_z: float) -> void:
+	_taken.append(Rect2(centre.x - half_x, centre.z - half_z, half_x * 2.0, half_z * 2.0))
 
 
 func is_blocked(x: float, z: float, margin: float = 0.8) -> bool:

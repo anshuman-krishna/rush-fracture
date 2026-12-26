@@ -48,10 +48,12 @@ func _bring_back(enemy: EnemyBase, players: Array[PlayerController]) -> void:
 	_rooms.hazards.sound_all(&"warp", to, -6.0, 0.08)
 
 
+## the ray has to come from the player: one that starts inside a block does not
+## notice that block, and an enemy stuck in there would count as seen.
 func _is_seen(point: Vector3, players: Array[PlayerController]) -> bool:
 	var space: PhysicsDirectSpaceState3D = _rooms.get_world_3d().direct_space_state
 	for p: PlayerController in players:
-		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(point, p.global_position + Vector3(0, 0.5, 0))
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 0.5, 0), point)
 		query.collision_mask = Layers.WORLD
 		query.collide_with_areas = false
 		if space.intersect_ray(query).is_empty():

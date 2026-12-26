@@ -32,8 +32,8 @@ func _warden() -> void:
 	_arena.shape = ArenaShape.disc(32.0)
 	_arena.player_spawn = Vector3(0, 2, 18.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -12.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 5.0, 5.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 5.0, 5.0)
 	for i: int in 8:
 		var a: float = TAU * float(i) / 8.0 + PI / 8.0
 		_cover.low_wall(Vector3(cos(a), 0, sin(a)) * 15.0, -a)
@@ -48,8 +48,8 @@ func _matriarch() -> void:
 	_arena.shape = ArenaShape.disc(36.0)
 	_arena.player_spawn = Vector3(0, 2, 22.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -14.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 8.0, 8.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 8.0, 8.0)
 	for i: int in 6:
 		var a: float = TAU * float(i) / 6.0 + PI / 6.0
 		_cover.breakable_wall(Vector3(cos(a), 0, sin(a)) * 19.0, -a)
@@ -64,8 +64,8 @@ func _stalker() -> void:
 	_arena.shape = ArenaShape.rect(28.0, 22.0)
 	_arena.player_spawn = Vector3(0, 2, 14.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -12.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 4.0, 4.0)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			_cover.tall_pillar(Vector3(sx * 13.0, 0, sz * 10.0))
@@ -76,8 +76,8 @@ func _titan() -> void:
 	_arena.shape = ArenaShape.disc(36.0)
 	_arena.player_spawn = Vector3(0, 2, 22.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -14.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 7.0, 7.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 7.0, 7.0)
 	for i: int in 6:
 		var a: float = TAU * float(i) / 6.0
 		_cover.trunk(Vector3(cos(a), 0, sin(a)) * 24.0, 1.6)
@@ -90,8 +90,8 @@ func _core() -> void:
 	_arena.shape = ArenaShape.disc(34.0)
 	_arena.player_spawn = Vector3(0, 2, 24.0)
 	_arena.boss_spawn = Vector3(0, 0.2, 0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 6.0, 6.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 6.0, 6.0)
 	for i: int in 6:
 		var a: float = TAU * float(i) / 6.0 + PI / 6.0
 		_cover.barrier_arc(Vector3(cos(a), 0, sin(a)) * 17.0, atan2(-cos(a), -sin(a)))
@@ -105,8 +105,8 @@ func _harrower() -> void:
 	_arena.shape = ArenaShape.disc(38.0)
 	_arena.player_spawn = Vector3(0, 2, 24.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -16.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 7.0, 7.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 7.0, 7.0)
 	for i: int in 5:
 		var a: float = TAU * float(i) / 5.0 + PI * 0.1
 		_cover.trunk(Vector3(cos(a), 0, sin(a)) * 19.0, 1.5)
@@ -120,8 +120,8 @@ func _choir() -> void:
 	_arena.shape = ArenaShape.disc(36.0)
 	_arena.player_spawn = Vector3(0, 2, 24.0)
 	_arena.boss_spawn = Vector3(0, 0.2, -8.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
-	_arena.claim(_arena.boss_spawn, 7.0, 7.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.boss_spawn, 7.0, 7.0)
 	for i: int in 5:
 		var a: float = TAU * float(i) / 5.0 + PI * 0.3
 		_cover.barrier_arc(Vector3(cos(a), 0, sin(a)) * 21.0, atan2(-cos(a), -sin(a)))

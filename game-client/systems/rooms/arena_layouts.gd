@@ -44,7 +44,7 @@ func lay_out(layout: StringName) -> void:
 func _open() -> void:
 	_arena.shape = ArenaShape.disc(34.0)
 	_arena.player_spawn = Vector3(0, 2, 0)
-	_arena.claim(Vector3.ZERO, 4.0, 4.0)
+	_arena.take(Vector3.ZERO, 4.0, 4.0)
 	var pads: int = 3
 	for i: int in pads:
 		var a: float = TAU * float(i) / float(pads) + _rng.randf() * 0.6
@@ -78,7 +78,7 @@ func _hall() -> void:
 	# a long hall with raised galleries down both sides
 	_arena.shape = ArenaShape.rect(32.0, 19.0)
 	_arena.player_spawn = Vector3(-24.0, 2, 0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
 	for s: float in [-1.0, 1.0]:
 		_parts.deck(Vector3(0, 0, s * 15.0), Vector3(40.0, DECK, 6.0), [0, 1])
 		_parts.jump_pad(Vector3(0, 0, s * 9.5), Vector3(0, 17, s * 6.0))
@@ -93,7 +93,7 @@ func _junction() -> void:
 	# four arms meeting at a hub
 	_arena.shape = ArenaShape.cross(9.5, 31.0)
 	_arena.player_spawn = Vector3(0, 2, 0)
-	_arena.claim(Vector3.ZERO, 4.0, 4.0)
+	_arena.take(Vector3.ZERO, 4.0, 4.0)
 	for i: int in 4:
 		var dir: Vector3 = Vector3(1, 0, 0).rotated(Vector3.UP, PI * 0.5 * float(i))
 		# a deck at the end of each arm, ramp facing the hub
@@ -107,7 +107,7 @@ func _orbit() -> void:
 	# a ring around a mass that blocks every sightline through the middle
 	_arena.shape = ArenaShape.ring(34.0, 9.0)
 	_arena.player_spawn = Vector3(0, 2, 21.0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
 	_parts.central_mass(9.0)
 	for i: int in 4:
 		var a: float = TAU * float(i) / 4.0 + PI * 0.25
@@ -126,7 +126,7 @@ func _lanes() -> void:
 	# gauntlet: a long room of staggered barriers
 	_arena.shape = ArenaShape.rect(34.0, 14.0)
 	_arena.player_spawn = Vector3(-28.0, 2, 0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
 	for i: int in 6:
 		var x: float = -20.0 + float(i) * 8.0
 		var z: float = (-5.5 if i % 2 == 0 else 5.5) + _rng.randf_range(-1.5, 1.5)
@@ -147,7 +147,7 @@ func _grove() -> void:
 	# a forest of trunks and spires: nothing has a long sightline, and everything is cover
 	_arena.shape = ArenaShape.disc(33.0)
 	_arena.player_spawn = Vector3(0, 2, 0)
-	_arena.claim(Vector3.ZERO, 4.0, 4.0)
+	_arena.take(Vector3.ZERO, 4.0, 4.0)
 	for ring: Array in [[9.5, 5], [17.0, 8], [25.5, 11]]:
 		var turn: float = _rng.randf() * TAU
 		var count: int = ring[1]
@@ -168,7 +168,7 @@ func _bridges() -> void:
 	# two galleries and a crossing between them: the floor is two pits with high ground on three sides
 	_arena.shape = ArenaShape.rect(31.0, 21.0)
 	_arena.player_spawn = Vector3(-25.0, 2, 0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
 	for s: float in [-1.0, 1.0]:
 		_parts.deck(Vector3(0, 0, s * 16.5), Vector3(38.0, DECK, 6.0), [0, 1])
 		_parts.jump_pad(Vector3(s * 14.0, 0, s * 9.0), Vector3(0, 17, s * 6.5))
@@ -183,7 +183,7 @@ func _colosseum() -> void:
 	# a pit ringed with stands: fight in the open, or take a stand and hold its ramp
 	_arena.shape = ArenaShape.disc(35.0)
 	_arena.player_spawn = Vector3(0, 2, 0)
-	_arena.claim(Vector3.ZERO, 4.0, 4.0)
+	_arena.take(Vector3.ZERO, 4.0, 4.0)
 	var stands: int = 6
 	var turn: float = _rng.randf() * TAU
 	for i: int in stands:
@@ -202,7 +202,7 @@ func _warren() -> void:
 	# a grid of low walls: lanes to run, corners to break line of sight, nothing tall
 	_arena.shape = ArenaShape.rect(31.0, 21.0)
 	_arena.player_spawn = Vector3(-26.0, 2, 0)
-	_arena.claim(_arena.player_spawn, 4.0, 4.0)
+	_arena.take(_arena.player_spawn, 4.0, 4.0)
 	for gx: int in range(-2, 3):
 		for gz: int in range(-1, 2):
 			var at: Vector3 = Vector3(float(gx) * 10.5 + _rng.randf_range(-1.5, 1.5), 0, float(gz) * 12.0 + _rng.randf_range(-1.5, 1.5))
@@ -221,7 +221,7 @@ func _spires() -> void:
 	# five platforms climbing in a circle, each a step higher than the last
 	_arena.shape = ArenaShape.disc(34.0)
 	_arena.player_spawn = Vector3(0, 2, 0)
-	_arena.claim(Vector3.ZERO, 4.0, 4.0)
+	_arena.take(Vector3.ZERO, 4.0, 4.0)
 	var steps: int = 5
 	var turn: float = _rng.randf() * TAU
 	for i: int in steps:
@@ -241,8 +241,8 @@ func _sanctum() -> void:
 	_arena.shape = ArenaShape.disc(17.0)
 	_arena.player_spawn = Vector3(0, 2, 9.0)
 	_arena.focus_point = Vector3(0, 0, -6.0)
-	_arena.claim(_arena.focus_point, 3.0, 3.0)
-	_arena.claim(_arena.player_spawn, 3.0, 3.0)
+	_arena.take(_arena.focus_point, 3.0, 3.0)
+	_arena.take(_arena.player_spawn, 3.0, 3.0)
 	for i: int in 6:
 		var a: float = TAU * float(i) / 6.0 + PI / 6.0
 		_cover.tall_pillar(Vector3(cos(a), 0, sin(a)) * 13.0)

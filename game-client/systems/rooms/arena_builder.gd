@@ -102,7 +102,7 @@ func _decorate() -> void:
 		prop.position = Vector3(p.x, 0.1, p.z)
 		prop.rotation.y = atan2(-dir.x, -dir.z) + _rng.randf_range(-0.4, 0.4)
 		_parts.root.add_child(prop)
-		_arena.claim(p, 1.0, 1.0, 0.0)
+		_arena.take(p, 1.0, 1.0)
 		if prop_name == "lamp_stalk":
 			_parts.lamp(prop.position + Vector3(0, 2.7 * s, 0), 15.0, 2.4)
 

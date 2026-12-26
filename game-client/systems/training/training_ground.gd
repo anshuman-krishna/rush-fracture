@@ -19,7 +19,7 @@ static func lay_out(parts: ArenaParts, cover: ArenaCover) -> void:
 	var arena: Arena = parts.arena
 	arena.shape = ArenaShape.rect(HALF.x, HALF.y)
 	arena.player_spawn = SPAWN
-	arena.claim(Vector3(0, 0, -2.0), RANGE_HALF_WIDTH, HALF.y - 2.0, 0.0)
+	arena.take(Vector3(0, 0, -2.0), RANGE_HALF_WIDTH, HALF.y - 2.0)
 
 	parts.speed_strip(Vector3(-18.0, 0, 6.0), Vector3(0, 0, -1), 12.0)
 	parts.jump_pad(Vector3(-24.0, 0, 14.0), Vector3(0, 18, -11))

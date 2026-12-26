@@ -155,7 +155,7 @@ func raise_walls() -> void:
 
 
 func central_mass(radius: float) -> void:
-	arena.claim(Vector3.ZERO, radius, radius, 0.0)
+	arena.take(Vector3.ZERO, radius, radius)
 	var body: StaticBody3D = solid()
 	var col: CollisionShape3D = CollisionShape3D.new()
 	var shape3d: CylinderShape3D = CylinderShape3D.new()
@@ -248,7 +248,7 @@ func _ramp(edge: Vector3, dir_out: Vector3, width: float, height: float) -> void
 	var run: float = height / tan(RAMP_ANGLE)
 	var slope: float = sqrt(run * run + height * height)
 	var centre: Vector3 = edge + dir_out * run * 0.5
-	arena.claim(centre, (run * 0.5 if absf(dir_out.x) > 0.5 else width * 0.5), (run * 0.5 if absf(dir_out.z) > 0.5 else width * 0.5), 0.0)
+	arena.take(centre, (run * 0.5 if absf(dir_out.x) > 0.5 else width * 0.5), (run * 0.5 if absf(dir_out.z) > 0.5 else width * 0.5))
 
 	var body: StaticBody3D = solid()
 	body.position = Vector3(centre.x, height * 0.5 - 0.14, centre.z)
