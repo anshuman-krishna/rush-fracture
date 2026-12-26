@@ -42,7 +42,11 @@ trim() { sed -E 's/^ +| +$//g' <<< "$1"; }
 # one line if all is well. if not, enough to find the reason without the log.
 judge() {
   local name="$1" code="$2" log="$3" why
-  why="$(grep -m3 -A1 -E "$4" "$log")"
+  # an error of the engine says where it comes from in the indented lines under it
+  why="$(awk -v what="$4" '
+    $0 ~ what { if (++found > 3) exit; print; left = 12; next }
+    left-- > 0 && /^[ \t]/ { print; next }
+    { left = 0 }' "$log")"
   if [ "$code" = 0 ] && [ -z "$why" ]; then
     echo "ok    $name$(grep -E '^\[[a-z]+\] (run [0-9]+ |.* checks|[a-z]+: PASS)' "$log" | tail -3 | sed -E 's/^\[[a-z]+\]/;/; s/ specials .*//' | tr -d '\r\n')"
     return 0

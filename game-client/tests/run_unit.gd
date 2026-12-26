@@ -16,10 +16,13 @@ class ErrorCatcher extends Logger:
 	var errors: PackedStringArray = PackedStringArray()
 	var _lock: Mutex = Mutex.new()
 
-	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, backtraces: Array[ScriptBacktrace]) -> void:
 		if error_type == ERROR_TYPE_WARNING:
 			return
 		var text: String = "%s (%s:%d %s)" % [rationale if not rationale.is_empty() else code, file.get_file(), line, function]
+		for trace: ScriptBacktrace in backtraces:
+			for i: int in mini(5, trace.get_frame_count()):
+				text += " < %s:%d" % [trace.get_frame_file(i).get_file(), trace.get_frame_line(i)]
 		_lock.lock()
 		errors.append(text)
 		_lock.unlock()
