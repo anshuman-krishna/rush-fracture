@@ -56,15 +56,18 @@ func on_room_cleared() -> bool:
 	_standings.share.call_deferred()
 	if not _modes.should_start_encounter() and not _run.data.is_final_room():
 		return false
-	# the host opens the duel for everyone; a client just waits for it
+	# the host opens the duel for everyone; a client just waits for it. not right now: the
+	# blow that emptied the room is still being dealt, and the duel takes the bodies away
 	if Game.is_host_or_solo():
-		_open_duel()
+		_open_duel.call_deferred()
 	return true
 
 
 # --- the duel ---------------------------------------------------------------------
 
 func _open_duel() -> void:
+	if not _run.is_active:
+		return
 	if not Game.is_online():
 		# nobody to fight: the gauntlet was all of it
 		_fractures.end_fracture()
@@ -85,8 +88,7 @@ func _begin_duel() -> void:
 	in_duel = true
 	_fractures.end_fracture()
 	_rooms.clear_for_duel()
-	# deferred: the kill that ended the room is still being counted
-	_standings.share.call_deferred()
+	_standings.share()
 	duel_began.emit()
 	_announce.show_fracture("pvp encounter", "last one standing")
 	_audio.set_music_state(AudioManager.MusicState.BOSS)

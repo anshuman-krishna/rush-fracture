@@ -59,6 +59,30 @@ func test_whoever_is_out_hits_nobody() -> void:
 	eq(game.standings.of(1).pvp_kills, 1, "and that was the host")
 
 
+func test_the_last_blow_of_the_gauntlet_is_dealt_in_full() -> void:
+	_modes.set_mode(GameModeManager.GameMode.RACE)
+	_modes.register_race_peer(1)
+	_modes.race_rooms_before_encounter = 1
+	await start()
+	var rooms: RoomController = game.room_controller
+	rooms.set("_spawn_in", -1.0)
+	rooms.room_active = true
+	# one that the room waits for, and one that was only summoned
+	rooms.call("_spawn", &"tank", null)
+	rooms.summon(&"swarmling", Vector3.ZERO)
+	for enemy: EnemyBase in rooms.brood.living():
+		enemy.global_position = Vector3(0, 0.15, 0)
+		enemy.health.invulnerable = false
+	eq(rooms.brood.living().size(), 2)
+	game.combat.blast(Vector3.ZERO, 6.0, 9999.0)
+	eq(game.standings.of(1).enemy_kills, 1, "the kill that ends it counts")
+	check(not game.versus.in_duel, "nobody is taken away while the blow is dealt")
+	await tree().process_frame
+	await tree().process_frame
+	check(game.versus.in_duel, "then it begins")
+	eq(rooms.brood.get_child_count(), 0, "between the two of them alone")
+
+
 func test_whoever_leaves_has_lost() -> void:
 	await start()
 	_duel.start_pvp()

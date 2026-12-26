@@ -347,10 +347,8 @@ func on_enemy_killed(enemy: Node3D, info: DamageInfo) -> void:
 				Vfx.ring(_player.global_position, 5.0, STORM_COLOR, 0.35)
 				Game.sfx(&"shield_block", -6.0, 0.1)
 
-	# the kill that empties a room can take the body out of the scene before
-	# this runs, and then it has no position to explode or throw shards from
 	var combat: Combat = Game.combat()
-	if not combat or not _in_scene(enemy):
+	if not combat:
 		return
 	var at: Vector3 = enemy.aim_point() if enemy.has_method("aim_point") else enemy.global_position
 
