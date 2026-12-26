@@ -201,14 +201,29 @@ func test_a_reason_after_a_game_ends_it_for_good() -> void:
 	check(_events.has("left 1") and not _events.has("broke"), "no second try: %s" % _events)
 
 
+func test_a_server_that_says_nothing() -> void:
+	_peer.join(_server(), "K7Q2MX")
+	if not _until(_says("join"), "the hello"):
+		return
+	_peer.poll()
+	eq(_peer.get_connection_status(), MultiplayerPeer.CONNECTION_CONNECTING, "still hoping for an answer")
+	_peer.set("_dialed_ms", Time.get_ticks_msec() - RelayPeer.HELLO_TIMEOUT_MS - 1)
+	_peer.poll()
+	eq(_events, PackedStringArray(["ended unreachable"]), "until it has taken too long")
+
+
 func test_nobody_there() -> void:
 	var server: ServerAddress = _server()
 	_tcp.stop()
 	_peer.join(server, "K7Q2MX")
-	_peer.poll()
-	eq(_peer.get_connection_status(), MultiplayerPeer.CONNECTION_CONNECTING, "still hoping")
+	# linux says at once that nobody listens on a port, windows keeps trying for
+	# seconds, and the player waits no longer than for an answer
+	for i: int in 10:
+		_peer.poll()
+		OS.delay_msec(5)
 	_peer.set("_dialed_ms", Time.get_ticks_msec() - RelayPeer.HELLO_TIMEOUT_MS - 1)
 	_until(_saw("ended unreachable"), "it to give up")
+	eq(_events.size(), 1, "and it says so once: %s" % _events)
 
 
 func test_a_broken_line_picks_up_where_it_stopped() -> void:
