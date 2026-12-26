@@ -3,7 +3,7 @@
 
 a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend carries online play by room code (no ip addresses shared, no ports opened) and an optional leaderboard; the game only talks to it when a server address is set.
 
-![looking down the carbine across an arena full of ribs and pylons, blue all over. it is the first of six rooms, there are 78 seconds left on the clock, and a fracture has just made everything faster](docs/fight.jpg)
+![the hive matriarch has just arrived: a spider twice as tall as the player, close enough to touch, with green rings spreading over the floor under it. the carbine is firing into its side](docs/fight.jpg)
 
 ---
 
