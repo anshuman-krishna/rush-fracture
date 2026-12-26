@@ -49,9 +49,15 @@ before="${1:-HEAD^}"
 git cat-file -e "$before^{commit}" 2> /dev/null || before=HEAD^
 label="$(git log -1 --format='%h %s' "$before")"
 export BEFORE="$work/old/game-client" ROOMS="$work/rooms"
-mkdir -p "$work/old" "$ROOMS"
-git archive "$before" game-client | tar -x -C "$work/old"
-for _ in 1 2; do PROJECT="$BEFORE" engine import --import > /dev/null 2>&1; done
+mkdir -p "$ROOMS"
+for _ in 1 2 3; do
+  rm -rf "$work/old"; mkdir "$work/old"
+  git archive "$before" game-client | tar -x -C "$work/old"
+  import_project "$BEFORE"; code=$?
+  [ $code = 0 ] && break
+done
+# without the older copy there is nothing to compare with
+judge "import of $label" $code "$work/log" "SCRIPT ERROR|Parse Error" || exit 1
 
 play_part; bad=$?
 rooms="$(cat "$ROOMS"/*.now | grep -c trace)"

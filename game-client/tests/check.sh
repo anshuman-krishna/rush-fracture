@@ -16,9 +16,8 @@ check() {
   judge "$name" $? "$work/log" "SCRIPT ERROR|Parse Error" || failed=1
 }
 
-# in a fresh copy the first import does not know the classes yet, and complains
-engine save --import > /dev/null 2>&1
-check "import" --import
+for _ in 1 2 3; do import_project game-client; code=$?; [ $code = 0 ] && break; done
+judge "import" $code "$work/log" "SCRIPT ERROR|Parse Error" || failed=1
 [ "${1:-}" = import ] && exit $failed
 check "unit tests" -s res://tests/run_unit.gd
 check "every screen" -s res://tests/run_screens.gd -- --check

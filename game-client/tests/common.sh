@@ -18,6 +18,33 @@ engine() {
     "$GODOT" --headless --audio-driver Dummy --path "${PROJECT:-game-client}" "$@" < /dev/null
 }
 
+# not_imported <project>: the files there that the engine has made nothing of
+not_imported() {
+  local file made
+  find "$1" -name .godot -prune -o -type f \( -name '*.glb' -o -name '*.ttf' -o -name '*.png' \) -print |
+    while read -r file; do
+      # an import that failed says valid=false where this line would be
+      made="$(sed -nE '/^path/{s#.*"res://(.*)".*#\1#p;q}' "$file.import" 2> /dev/null)"
+      [ -n "$made" ] && [ -f "$1/$made" ] || echo "${file#"$1"/}"
+    done
+}
+
+# import_project <project>: now and then the engine leaves a font out, and in the
+# next import too. such a file is forgotten here, so that it is new to the engine
+# when this is called once more.
+import_project() {
+  local code file left
+  # in a fresh copy the first import does not know the classes yet, and complains
+  PROJECT="$1" engine import --import > /dev/null 2>&1
+  PROJECT="$1" engine import --import > "$work/log" 2>&1; code=$?
+  left="$(not_imported "$1")"
+  [ -z "$left" ] && return $code
+  while read -r file; do rm -f "$1/$file.import"; done <<< "$left"
+  rm -f "$1"/.godot/editor/filesystem_cache*
+  echo "[import] FAIL the engine left out $(tr '\n' ' ' <<< "$left")" >> "$work/log"
+  return 1
+}
+
 build_server() {
   export SERVER="$work/server.exe"
   (cd backend && "$GO" build -o "$SERVER" ./cmd) || exit 1
