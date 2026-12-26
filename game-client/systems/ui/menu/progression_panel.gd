@@ -127,7 +127,6 @@ func _build_upgrades() -> void:
 		var footer: PackedStringArray = [tr("level %d / %d") % [level, max_level]]
 		footer.append(tr("maxed") if maxed else tr("next: %d shards") % cost)
 		var card: Button = UiKit.card(entry.name, entry.description, UiKit.WARN if maxed else UiKit.ACCENT, "   ·   ".join(footer))
-		card.custom_minimum_size = Vector2(0, 84)
 		card.disabled = not MetaProgression.can_purchase(_profile, entry.id)
 		var id: String = entry.id
 		card.pressed.connect(func() -> void:
@@ -153,7 +152,6 @@ func _build_unlocks() -> void:
 		if not owned:
 			footer.append_array(MetaProgression.still_needed(_profile, entry.id))
 		var card: Button = UiKit.card(entry.name, entry.description, UiKit.WARN if owned else UiKit.ACCENT, "   ·   ".join(footer))
-		card.custom_minimum_size = Vector2(0, 84)
 		card.disabled = owned or not MetaProgression.can_unlock(_profile, entry.id)
 		var id: String = entry.id
 		card.pressed.connect(func() -> void:
@@ -174,7 +172,6 @@ func _build_achievements() -> void:
 		var done: bool = _profile.achievements.has(a.id)
 		var card: Button = UiKit.card(a.name, a.description, UiKit.WARN if done else UiKit.TEXT_DIM,
 			tr("earned") if done else tr("reward: %d shards") % a.reward)
-		card.custom_minimum_size = Vector2(0, 78)
 		card.disabled = true
 		_list.add_child(card)
 
@@ -210,7 +207,6 @@ func _build_history() -> void:
 			body.append(", ".join(extra))
 		var card: Button = UiKit.card(title, "   ·   ".join(body), UiKit.GOOD if entry.won else UiKit.TEXT_DIM,
 			"%s   ·   %s" % [entry.date, tr("seed %d") % entry.seed])
-		card.custom_minimum_size = Vector2(0, 78)
 		var seed_text: String = str(entry.seed)
 		card.pressed.connect(func() -> void:
 			DisplayServer.clipboard_set(seed_text)
@@ -256,7 +252,6 @@ func _build_codex() -> void:
 func _codex_card(title: String, body: String, edge: Color, footer: String) -> Button:
 	var card: Button = UiKit.card(title, body, edge, footer)
 	card.set_meta("search", ("%s %s %s" % [tr(title), tr(body), footer]).to_lower())
-	card.custom_minimum_size = Vector2(0, 74 if footer.is_empty() else 92)
 	card.focus_mode = Control.FOCUS_NONE
 	return card
 

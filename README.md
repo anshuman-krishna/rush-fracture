@@ -215,7 +215,7 @@ sound is synthesised, not recorded. `sound_synth.gd` renders about sixty layered
 
 the interface is drawn in code as well. choices (upgrades, mutations, the path, the altar) are cards with a cut plate, a frame that grows with rarity and an icon; the icons are drawn from lines and polygons by `ui_glyphs.gd`, one per stat, effect, weapon, room type and mode. there are no image files in the ui.
 
-there is no game icon, custom font or marketing art yet.
+the typeface is [Barlow](https://github.com/jpt/barlow), under the SIL open font license, which lies next to it in `game-client/assets/fonts/`.
 
 ---
 
@@ -428,7 +428,7 @@ a few rules the code follows:
 
 - balance has only been tuned against a bot; no structured playtest with people yet
 - sound is synthesised at runtime and has not been through real sound design
-- no store assets (screenshots, trailer, capsule art); the interface uses the system's fonts rather than a bundled one
+- no store assets (trailer, capsule art)
 - online play needs someone to run the backend (it carries the relay). strangers find each other through a list of open rooms, there is no matchmaking. there is no host migration either: when the host leaves for good, the room ends
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
 - the french has not been read by a native speaker yet, and there are no colour-blind modes beyond the colour of floor warnings

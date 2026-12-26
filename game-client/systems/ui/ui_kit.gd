@@ -23,45 +23,27 @@ const GOOD: Color = Color(0.45, 1.0, 0.5)
 const GOLD: Color = Color(1.0, 0.82, 0.42)
 
 const CUT: int = 12
-const FACES: PackedStringArray = ["Bahnschrift", "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans", "Arial"]
 
-static var _font: Font
-static var _font_bold: Font
 static var _font_title: Font
 static var _font_tag: Font
 static var _theme: Theme
 
 
-## body font. a system font where one is available, the engine default otherwise.
+## the game's own face is Barlow, under the open font license next to it. a letter
+## it does not have, in somebody's name, comes from a font of the system.
 static func font() -> Font:
-	if not _font:
-		var f: SystemFont = SystemFont.new()
-		f.font_names = FACES
-		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		_font = f
-	return _font
+	return preload("res://assets/fonts/Barlow-Medium.ttf")
 
 
 static func font_bold() -> Font:
-	if not _font_bold:
-		var f: SystemFont = SystemFont.new()
-		f.font_names = FACES
-		f.font_weight = 700
-		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		_font_bold = f
-	return _font_bold
+	return preload("res://assets/fonts/Barlow-Bold.ttf")
 
 
 ## names and headings: the bold face, narrower, with a little air between letters.
 static func font_title() -> Font:
 	if not _font_title:
-		var f: SystemFont = SystemFont.new()
-		f.font_names = FACES
-		f.font_weight = 700
-		f.font_stretch = 82
-		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 		var spaced: FontVariation = FontVariation.new()
-		spaced.base_font = f
+		spaced.base_font = preload("res://assets/fonts/BarlowSemiCondensed-Bold.ttf")
 		spaced.spacing_glyph = 1
 		_font_title = spaced
 	return _font_title
@@ -210,7 +192,6 @@ static func centered_panel(width: float) -> PanelContainer:
 ## codex); choices made mid-run use ChoiceCard instead.
 static func card(title: String, body: String, edge: Color, footer: String = "", hotkey: String = "") -> Button:
 	var b: Button = Button.new()
-	b.custom_minimum_size = Vector2(0, 104)
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_stylebox_override("normal", _card_box(CARD, edge, false))
 	b.add_theme_stylebox_override("hover", _card_box(CARD_HOVER, edge, true))
@@ -226,6 +207,8 @@ static func card(title: String, body: String, edge: Color, footer: String = "", 
 	margin.add_theme_constant_override("margin_top", 10)
 	margin.add_theme_constant_override("margin_bottom", 10)
 	b.add_child(margin)
+	# a button does not grow with what is inside it
+	margin.minimum_size_changed.connect(func() -> void: b.custom_minimum_size.y = margin.get_combined_minimum_size().y)
 
 	var col: VBoxContainer = VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE

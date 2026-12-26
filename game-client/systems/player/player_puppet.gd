@@ -26,6 +26,7 @@ func _init(player: PlayerController) -> void:
 	add_child(_model)
 
 	_tag = Label3D.new()
+	_tag.font = UiKit.font_bold()
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.no_depth_test = true
 	_tag.fixed_size = true

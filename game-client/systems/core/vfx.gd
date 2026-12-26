@@ -266,6 +266,7 @@ func _build_pools() -> void:
 
 	for i: int in NUMBER_POOL:
 		var label: Label3D = Label3D.new()
+		label.font = UiKit.font_bold()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.no_depth_test = true
 		label.fixed_size = true

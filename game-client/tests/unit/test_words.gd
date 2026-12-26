@@ -12,8 +12,7 @@ const SOURCES: Array[String] = ["res://scripts", "res://systems"]
 const SHOWN: Array[String] = ["name", "names", "description", "text", "upside", "downside", "blurb", "say", "why", "role", "special",
 		"special_text", "intro", "label", "tagline"]
 ## sentences by the look of them, for machines
-const NOT_SHOWN: Array[String] = ["Authorization: Bearer ", "Content-Type: application/json", "Segoe UI", "Noto Sans", "DejaVu Sans",
-		"wireless controller", "pro controller", "RUSH FRACTURE", "sound effects"]
+const NOT_SHOWN: Array[String] = ["Authorization: Bearer ", "Content-Type: application/json", "wireless controller", "pro controller", "RUSH FRACTURE", "sound effects"]
 ## words the languages share
 const THE_SAME: Dictionary[String, Array] = {"fr": ["ascension", "ascension %d", "ascendant", "berserker", "boss", "boss rush", "%d boss", "cascade", "charge",
 		"codex", "combat", "combo", "cyan", "essence", "extinction", "magenta", "menu",

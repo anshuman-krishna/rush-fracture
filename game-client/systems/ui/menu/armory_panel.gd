@@ -140,7 +140,6 @@ func _weapon_card(id: StringName) -> Control:
 		footer.append_array(MetaProgression.still_needed(_profile, String(id)))
 	var body: String = tr(def.description) + "\n" + Words.about(tr(def.special), tr(def.special_text))
 	var card: Button = UiKit.card(def.name, body, edge, "   ·   ".join(footer))
-	card.custom_minimum_size = Vector2(0, 110)
 	card.mouse_entered.connect(func() -> void: _preview(id))
 	card.focus_entered.connect(func() -> void: _preview(id))
 	if owned:
