@@ -1,11 +1,10 @@
 class_name ArmoryPanel
-extends Control
+extends MenuPanel
 
 # the armory: choose the three weapons you carry and the skin you wear.
 # weapons and skins you don't own yet can be bought here with shards once
 # their requirement is met.
 
-signal closed
 signal preview_requested(model_path: String, skin: StringName)
 signal profile_changed
 
@@ -19,92 +18,37 @@ var _detail: Label
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiKit.theme()
-	visible = false
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 70)
-	margin.add_theme_constant_override("margin_top", 60)
-	margin.add_theme_constant_override("margin_bottom", 60)
-	margin.add_theme_constant_override("margin_right", 70)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(820, 0)
-	margin.add_child(panel)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-
-	var head: HBoxContainer = HBoxContainer.new()
-	col.add_child(head)
-	var title: Label = UiKit.label("armory", 34, UiKit.ACCENT, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	_build_frame("armory", 820.0)
 	_shards_label = UiKit.label("", 20, UiKit.ACCENT, true)
-	head.add_child(_shards_label)
-
-	col.add_child(UiKit.label("loadout: pick a slot, then pick a weapon for it", 15, UiKit.TEXT_DIM))
+	_head.add_child(_shards_label)
+	_column.add_child(UiKit.label("loadout: pick a slot, then pick a weapon for it", 15, UiKit.TEXT_DIM))
 	_slots_row = HBoxContainer.new()
 	_slots_row.add_theme_constant_override("separation", 10)
-	col.add_child(_slots_row)
-
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 430)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_weapon_list = VBoxContainer.new()
-	_weapon_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_weapon_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_weapon_list)
-
-	col.add_child(UiKit.label("skin", 15, UiKit.TEXT_DIM))
+	_column.add_child(_slots_row)
+	_weapon_list = _add_list()
+	_column.add_child(UiKit.label("skin", 15, UiKit.TEXT_DIM))
 	_skin_row = HFlowContainer.new()
 	_skin_row.add_theme_constant_override("h_separation", 8)
 	_skin_row.add_theme_constant_override("v_separation", 8)
-	col.add_child(_skin_row)
-
+	_column.add_child(_skin_row)
 	_detail = UiKit.label("", 15, UiKit.TEXT_DIM)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_detail)
-
-	var back: Button = UiKit.button("back", 18, Vector2(180, 44))
-	back.pressed.connect(_close)
-	col.add_child(back)
+	_column.add_child(_detail)
+	_add_way_out()
 
 
 func open(profile: PlayerProfile) -> void:
 	_profile = profile
 	_selected_slot = 0
-	visible = true
+	_appear()
 	_rebuild()
 	_preview(_profile.loadout[_selected_slot])
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
-
-
-func _close() -> void:
-	visible = false
-	closed.emit()
-
-
 func _rebuild() -> void:
 	_shards_label.text = tr_n("%d shard", "%d shards", _profile.fracture_shards) % _profile.fracture_shards
-	for child: Node in _slots_row.get_children():
-		child.queue_free()
-	for child: Node in _weapon_list.get_children():
-		child.queue_free()
-	for child: Node in _skin_row.get_children():
-		child.queue_free()
+	for row: Container in [_slots_row, _weapon_list, _skin_row]:
+		UiKit.empty(row)
 
 	for i: int in WeaponDefs.LOADOUT_SIZE:
 		var id: StringName = _profile.loadout[i]
@@ -170,14 +114,16 @@ func _skin_button(id: StringName) -> Control:
 	b.add_theme_color_override("font_color", swatch if owned else UiKit.TEXT_DIM)
 	if _profile.skin == id:
 		b.add_theme_stylebox_override("normal", UiKit.box(Color(0.12, 0.14, 0.14), swatch, 2, 6))
-	b.mouse_entered.connect(func() -> void:
+	var show: Callable = func() -> void:
 		_preview(_profile.loadout[_selected_slot], id)
 		if not owned:
 			var about: PackedStringArray = [tr(entry.description)]
 			about.append_array(MetaProgression.still_needed(_profile, entry.id))
 			_detail.text = Words.about(Skins.display_name(id), "   ·   ".join(about))
 		else:
-			_detail.text = "")
+			_detail.text = ""
+	b.mouse_entered.connect(show)
+	b.focus_entered.connect(show)
 	if owned:
 		b.pressed.connect(func() -> void:
 			_profile.skin = id

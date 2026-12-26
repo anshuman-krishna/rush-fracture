@@ -44,6 +44,7 @@ var _armory: ArmoryPanel
 var _progression: ProgressionPanel
 var _settings_panel: SettingsPanel
 var _controls_panel: ControlsPanel
+var _left_at: Control
 var _rush_panel: BossRushPanel
 var _rooms_panel: OpenRoomsPanel
 
@@ -273,9 +274,7 @@ func _build() -> void:
 	col.add_child(_tag("multiplayer"))
 	_lobby = LobbyBox.new(_network)
 	_lobby.changed.connect(_refresh)
-	_lobby.list_requested.connect(func() -> void:
-		_root_panel.visible = false
-		_rooms_panel.open(ServerAddress.from_settings(GameSettings.load_settings())))
+	_lobby.list_requested.connect(_open_rooms)
 	col.add_child(_lobby)
 
 	_armory = ArmoryPanel.new()
@@ -464,28 +463,38 @@ func _begin(mode: StringName, raced_seed: int = 0) -> void:
 # --- panels ---------------------------------------------------------------------
 
 func _open_armory() -> void:
-	_root_panel.visible = false
+	_make_way()
 	_armory.open(_profile)
 
 
 func _open_progression() -> void:
-	_root_panel.visible = false
+	_make_way()
 	_progression.open(_profile)
 
 
 func _open_settings() -> void:
-	_root_panel.visible = false
+	_make_way()
 	_settings_panel.open()
 
 
 func _open_rush() -> void:
-	_root_panel.visible = false
+	_make_way()
 	_rush_panel.open(_profile)
 
 
 func _open_controls() -> void:
-	_root_panel.visible = false
+	_make_way()
 	_controls_panel.open()
+
+
+func _open_rooms() -> void:
+	_make_way()
+	_rooms_panel.open(ServerAddress.from_settings(GameSettings.load_settings()))
+
+
+func _make_way() -> void:
+	_left_at = get_viewport().gui_get_focus_owner()
+	_root_panel.visible = false
 
 
 func _on_panel_closed() -> void:
@@ -495,4 +504,6 @@ func _on_panel_closed() -> void:
 	_backdrop.set_tint(Skins.accent(_profile.skin))
 	_backdrop.show_random_boss()
 	_refresh()
-	_start_button.grab_focus.call_deferred()
+	# back to the button that opened it, if the lobby still has it
+	var back: Control = _left_at if is_instance_valid(_left_at) and _left_at.is_visible_in_tree() else _start_button
+	back.grab_focus.call_deferred()

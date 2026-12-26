@@ -273,7 +273,7 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 
 ### another language
 
-the english text is the key, and stands in the code. a language is one file: copy `game-client/locale/fr.po`, translate it, and add a line for it in `project.godot` and in `systems/core/words.gd`. the unit tests then list every text that is missing, still in english, or has lost something that gets filled in, and `run_screens.gd -- --words` goes through every screen looking for text that no file has.
+the english text is the key, and stands in the code. a language is one file: copy `game-client/locale/fr.po`, translate it, and add a line for it in `project.godot` and in `systems/core/words.gd`. the unit tests then list every text that is missing, still in english, or has lost something that gets filled in, and `run_screens.gd -- --check` goes through every screen looking for text that no file has.
 
 ---
 
@@ -303,7 +303,7 @@ five scripts in `game-client/tests/` play the game without a window or sound, wi
 
 | script | what it does |
 |--------|--------------|
-| `check.sh` | the import, the unit tests, the words on every screen, the training room, and a bot that plays a sprint |
+| `check.sh` | the import, the unit tests, the words and buttons on every screen, the training room, and a bot that plays a sprint |
 | `solo.sh` | the bot in every mode, on every difficulty, with every weapon, upgrade, condition, layout and boss: 53 sessions, or every sixth of them with `2/6` |
 | `online.sh` | 35 sessions of two to five bots through the relay, over a direct connection and from the menu, with lines that break, hosts that crash and guests that leave |
 | `server.sh` | the game's side of the backend against a real one, new and on an old file |
@@ -323,7 +323,7 @@ five scripts in `game-client/tests/` play the game without a window or sound, wi
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
 | screenshots of the fights | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
 | screenshots of every screen | `godot -s res://tests/run_screens.gd -- --out=some/dir` (`--language=fr` for the french ones) |
-| text on a screen that nobody translated | `godot --headless -s res://tests/run_screens.gd -- --words` |
+| text nobody translated, and buttons the arrow keys do not get to | `godot --headless -s res://tests/run_screens.gd -- --check` |
 
 the bot plays real runs through the same input and menus a player uses: it aims, moves, dashes, slides, picks rewards, rerolls, shops, chooses paths and restarts. options cover mode, difficulty, seed, ascension, loadout, skill level and whether it can die. it can also be told to start with chosen upgrades (`--upgrades=all`), to put a room condition on every fight (`--condition=all`) or to build every room in one layout (`--layout=spires`), so one run can exercise a whole system. each script documents its own options at the top.
 

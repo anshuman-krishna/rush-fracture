@@ -1,11 +1,10 @@
 class_name ProgressionPanel
-extends Control
+extends MenuPanel
 
 # the shard shop and record book: permanent upgrades, unlocks (weapon
 # variants, perks, cosmetics), achievements, lifetime stats, and a codex of
 # everything a run can offer.
 
-signal closed
 signal profile_changed
 
 ## the kinds of unlock sold here. weapons and skins are bought in the armory
@@ -26,77 +25,26 @@ var _shards_label: Label
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiKit.theme()
-	visible = false
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 70)
-	margin.add_theme_constant_override("margin_top", 60)
-	margin.add_theme_constant_override("margin_bottom", 60)
-	margin.add_theme_constant_override("margin_right", 70)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(860, 0)
-	margin.add_child(panel)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-
-	var head: HBoxContainer = HBoxContainer.new()
-	col.add_child(head)
-	var title: Label = UiKit.label("progression", 34, UiKit.ACCENT, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	_build_frame("progression", 860.0)
 	_shards_label = UiKit.label("", 20, UiKit.ACCENT, true)
-	head.add_child(_shards_label)
-
+	_head.add_child(_shards_label)
 	_tab_row = HBoxContainer.new()
 	_tab_row.add_theme_constant_override("separation", 8)
-	col.add_child(_tab_row)
-
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 560)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-
-	var back: Button = UiKit.button("back", 18, Vector2(180, 44))
-	back.pressed.connect(_close)
-	col.add_child(back)
+	_column.add_child(_tab_row)
+	_list = _add_list()
+	_add_way_out()
 
 
 func open(profile: PlayerProfile) -> void:
 	_profile = profile
-	visible = true
+	_appear()
 	_rebuild()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
-
-
-func _close() -> void:
-	visible = false
-	closed.emit()
 
 
 func _rebuild() -> void:
 	_shards_label.text = tr_n("%d shard", "%d shards", _profile.fracture_shards) % _profile.fracture_shards
-	for child: Node in _tab_row.get_children():
-		child.queue_free()
-	for child: Node in _list.get_children():
-		child.queue_free()
+	UiKit.empty(_tab_row)
+	UiKit.empty(_list)
 
 	for name: String in TABS:
 		var b: Button = UiKit.button(name, 16, Vector2(126, 42))
@@ -252,7 +200,6 @@ func _build_codex() -> void:
 func _codex_card(title: String, body: String, edge: Color, footer: String) -> Button:
 	var card: Button = UiKit.card(title, body, edge, footer)
 	card.set_meta("search", ("%s %s %s" % [tr(title), tr(body), footer]).to_lower())
-	card.focus_mode = Control.FOCUS_NONE
 	return card
 
 

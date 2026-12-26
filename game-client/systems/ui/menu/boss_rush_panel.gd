@@ -1,10 +1,9 @@
 class_name BossRushPanel
-extends Control
+extends MenuPanel
 
 # sets up a boss rush: which bosses to fight, and how many times round.
 # the choice is kept in the profile, so it is there next time.
 
-signal closed
 signal preview_requested(model_path: String)
 
 var _profile: PlayerProfile
@@ -16,42 +15,17 @@ var _tiles: Dictionary = {}
 var _level_buttons: Array[Button] = []
 var _level_text: Label
 var _summary: Label
-var _back: Button
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiKit.theme()
-	visible = false
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 70)
-	margin.add_theme_constant_override("margin_top", 60)
-	margin.add_theme_constant_override("margin_bottom", 60)
-	margin.add_theme_constant_override("margin_right", 70)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(820, 0)
-	margin.add_child(panel)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-
-	var title: Label = UiKit.label("boss rush", 34, UiKit.ACCENT, true)
-	title.add_theme_font_override("font", UiKit.font_title())
-	col.add_child(title)
-	col.add_child(UiKit.label("choose who you fight. they come in this order, each one harder than the last.", 15, UiKit.TEXT_DIM))
+	_build_frame("boss rush", 820.0)
+	_column.add_child(UiKit.label("choose who you fight. they come in this order, each one harder than the last.", 15, UiKit.TEXT_DIM))
 
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
-	col.add_child(grid)
+	_column.add_child(grid)
 	for id: StringName in RoomGenerator.RUSH_BOSSES:
 		var tile: BossTile = BossTile.new()
 		tile.boss_id = id
@@ -68,11 +42,11 @@ func _ready() -> void:
 		_changed())
 	grid.add_child(everyone)
 
-	col.add_child(HSeparator.new())
-	col.add_child(UiKit.label("how many times round", 15, UiKit.TEXT_DIM))
+	_column.add_child(HSeparator.new())
+	_column.add_child(UiKit.label("how many times round", 15, UiKit.TEXT_DIM))
 	var levels: HBoxContainer = HBoxContainer.new()
 	levels.add_theme_constant_override("separation", 10)
-	col.add_child(levels)
+	_column.add_child(levels)
 	for i: int in RoomGenerator.RUSH_LEVELS:
 		var b: Button = UiKit.button("", 17, Vector2(0, 44))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -86,17 +60,14 @@ func _ready() -> void:
 	_level_text = UiKit.label("", 15, UiKit.TEXT)
 	_level_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_text.custom_minimum_size = Vector2(0, 66)
-	col.add_child(_level_text)
+	_column.add_child(_level_text)
 
-	col.add_child(HSeparator.new())
+	_column.add_child(HSeparator.new())
 	_summary = UiKit.label("", 17, UiKit.GOLD, true)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_summary)
+	_column.add_child(_summary)
 
-	_back = UiKit.button("done", 18, Vector2(180, 44))
-	_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_back.pressed.connect(_close)
-	col.add_child(_back)
+	_add_way_out("done")
 
 
 func open(profile: PlayerProfile) -> void:
@@ -105,20 +76,8 @@ func open(profile: PlayerProfile) -> void:
 	for id: StringName in RoomGenerator.rush_lineup(profile.rush_lineup):
 		_chosen[id] = true
 	_level = RoomGenerator.rush_level(profile.rush_level)
-	visible = true
+	_appear()
 	_refresh()
-	_back.grab_focus.call_deferred()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
-
-
-func _close() -> void:
-	visible = false
-	closed.emit()
 
 
 ## the chosen bosses in the order they will be fought.

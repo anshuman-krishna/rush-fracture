@@ -14,6 +14,7 @@ signal settings_changed
 var _buttons: VBoxContainer
 var _settings_panel: SettingsPanel
 var _controls_panel: ControlsPanel
+var _left_at: Control
 
 
 func _ready() -> void:
@@ -90,7 +91,7 @@ func _show() -> void:
 	if not Game.is_online():
 		get_tree().paused = true
 	_open()
-	_focus_first(_buttons)
+	(_buttons.get_child(0) as Button).grab_focus.call_deferred()
 
 
 func _add(text: String, callback: Callable) -> Button:
@@ -119,15 +120,13 @@ func _open_settings() -> void:
 		_settings_panel = SettingsPanel.new()
 		add_child(_settings_panel)
 		_settings_panel.closed.connect(_on_settings_closed)
-	_panel.visible = false
+	_make_way()
 	_settings_panel.open()
 
 
 func _on_settings_closed() -> void:
-	_panel.visible = true
 	settings_changed.emit()
-	if _active:
-		_focus_first(_buttons)
+	_come_back()
 
 
 ## the controls card: what every key and button does, with the bindings as
@@ -137,12 +136,21 @@ func _open_controls() -> void:
 		_controls_panel = ControlsPanel.new()
 		_controls_panel.dim = 0.0
 		add_child(_controls_panel)
-		_controls_panel.closed.connect(func() -> void:
-			_panel.visible = true
-			if _active:
-				_focus_first(_buttons))
-	_panel.visible = false
+		_controls_panel.closed.connect(_come_back)
+	_make_way()
 	_controls_panel.open()
+
+
+## for a panel over this one. the focus comes back to the button that opened it.
+func _make_way() -> void:
+	_left_at = get_viewport().gui_get_focus_owner()
+	_panel.visible = false
+
+
+func _come_back() -> void:
+	_panel.visible = true
+	if _active and _left_at:
+		_left_at.grab_focus.call_deferred()
 
 
 func _resume() -> void:

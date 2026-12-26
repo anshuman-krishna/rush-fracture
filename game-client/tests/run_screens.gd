@@ -6,8 +6,8 @@ extends SceneTree
 #   godot --resolution 1280x720 --path game-client -s res://tests/run_screens.gd -- --out=C:/some/dir
 #
 # also: --only=part,of,names and --language=fr. this needs a real renderer. with
-# --words it takes no pictures, works headless, and fails if a screen shows a
-# text that no catalogue has.
+# --check it takes no pictures, works headless, and fails if a screen shows a
+# text that no catalogue has, or a button that the arrow keys do not get to.
 # the names, scores and rooms in them are made up here.
 
 const HttpStub: Script = preload("res://tests/unit/http_stub.gd")
@@ -19,8 +19,9 @@ const NAMES: Array[String] = ["RUSH FRACTURE", "magpie", "rook", "wren", "corvid
 var _out: String = "user://screens"
 var _only: PackedStringArray = PackedStringArray()
 var _language: String = "en"
-var _words_only: bool = false
+var _check_only: bool = false
 var _untranslated: Dictionary[String, String] = {}
+var _out_of_reach: PackedStringArray = PackedStringArray()
 var _marked: RegEx = RegEx.create_from_string("‹[^‹›]*›")
 var _server: Node
 
@@ -33,8 +34,8 @@ func _initialize() -> void:
 			_only = arg.get_slice("=", 1).split(",")
 		elif arg.begins_with("--language="):
 			_language = arg.get_slice("=", 1)
-		elif arg == "--words":
-			_words_only = true
+		elif arg == "--check":
+			_check_only = true
 	PlayerProfile.save_path = "user://screens_profile.cfg"
 	GameSettings.save_path = "user://screens_settings.cfg"
 	OnlineAccount.save_path = "user://screens_online.cfg"
@@ -44,7 +45,7 @@ func _initialize() -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	InputSetup.ensure()
-	if _words_only:
+	if _check_only:
 		_speak_in_marks()
 	var taken: int = 0
 	for method: Dictionary in get_script().get_script_method_list():
@@ -54,8 +55,9 @@ func _run() -> void:
 		_start_over()
 		await call(screen)
 		await create_timer(0.8).timeout
-		if _words_only:
+		if _check_only:
 			_read(root, screen.trim_prefix("screen_"))
+			await _go_round(screen.trim_prefix("screen_"))
 			taken += 1
 			continue
 		await RenderingServer.frame_post_draw
@@ -63,11 +65,13 @@ func _run() -> void:
 		if root.get_texture().get_image().save_png(path) == OK:
 			taken += 1
 			print("[screens] %s" % path)
-	if _words_only:
+	if _check_only:
 		for text: String in _untranslated:
 			print("[screens] FAIL %s: nobody translates \"%s\"" % [_untranslated[text], text])
-		print("[screens] %d read, %d texts to translate" % [taken, _untranslated.size()])
-		quit(1 if taken == 0 or not _untranslated.is_empty() else 0)
+		for what: String in _out_of_reach:
+			print("[screens] FAIL %s" % what)
+		print("[screens] %d seen, %d texts to translate, %d buttons out of reach" % [taken, _untranslated.size(), _out_of_reach.size()])
+		quit(0 if taken > 0 and _untranslated.is_empty() and _out_of_reach.is_empty() else 1)
 		return
 	print("[screens] %d taken" % taken)
 	quit()
@@ -110,6 +114,39 @@ func _read(node: Node, screen: String) -> void:
 		_untranslated[text] = screen
 	for child: Node in node.get_children():
 		_read(child, screen)
+
+
+# --- without a mouse --------------------------------------------------------------------
+
+## from wherever the first press of an arrow key ends up, to everything it can get to.
+func _go_round(screen: String) -> void:
+	var stops: Array[Control] = UiKit.stops(root).filter(func(stop: Control) -> bool: return stop.is_visible_in_tree())
+	for i: int in 5:
+		if stops.is_empty() or root.gui_get_focus_owner():
+			break
+		var press: InputEventAction = InputEventAction.new()
+		press.action = &"ui_down"
+		press.pressed = true
+		Input.parse_input_event(press)
+		await create_timer(0.4).timeout
+	var ahead: Array[Control] = []
+	if root.gui_get_focus_owner():
+		ahead.append(root.gui_get_focus_owner())
+	var reached: Array[Control] = ahead.duplicate()
+	while not ahead.is_empty():
+		var from: Control = ahead.pop_back()
+		var sides: Array[Side] = [SIDE_TOP, SIDE_BOTTOM]
+		# what can be dragged or typed in has its own use for left and right
+		if not from is Slider and not from is LineEdit:
+			sides.append_array([SIDE_LEFT, SIDE_RIGHT])
+		for side: Side in sides:
+			var next: Control = from.find_valid_focus_neighbor(side)
+			if next and not next in reached:
+				reached.append(next)
+				ahead.append(next)
+	for stop: Control in stops:
+		if not stop in reached:
+			_out_of_reach.append("%s: no arrow key gets to %s \"%s\"" % [screen, stop.get_class(), stop.get("text")])
 
 
 ## a fresh player, and nothing on the tree from the screen before.

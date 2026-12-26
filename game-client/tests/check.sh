@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # what there is to know after a few minutes: that the project imports, the unit
-# tests, the words on every screen, the training room, and a bot that plays a
-# sprint.
+# tests, the words and the buttons on every screen, the training room, and a bot
+# that plays a sprint.
 #
 #   GODOT=path/to/godot game-client/tests/check.sh [import]
 #
@@ -21,7 +21,7 @@ engine save --import > /dev/null 2>&1
 check "import" --import
 [ "${1:-}" = import ] && exit $failed
 check "unit tests" -s res://tests/run_unit.gd
-check "every screen" -s res://tests/run_screens.gd -- --words
+check "every screen" -s res://tests/run_screens.gd -- --check
 check "the training room" --fixed-fps 60 -s res://tests/run_training.gd
 check "a sprint" --fixed-fps 60 -s res://tests/run_smoke.gd -- --mode=sprint --seed=221 --god=1
 exit $failed

@@ -1,9 +1,8 @@
 class_name OpenRoomsPanel
-extends Control
+extends MenuPanel
 
 # the rooms whose hosts let anybody in, as the server lists them.
 
-signal closed
 signal room_picked(code: String)
 
 const REFRESH_EVERY: float = 5.0
@@ -16,39 +15,12 @@ var _asking: bool = false
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiKit.theme()
-	visible = false
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 70)
-	for side: String in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 60)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(860, 0)
-	margin.add_child(panel)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-	col.add_child(UiKit.label("rooms anyone can join", 34, UiKit.ACCENT, true))
+	_build_frame("rooms anyone can join", 860.0)
 	_said = UiKit.label("", 16, UiKit.TEXT_DIM)
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_said)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-	var back: Button = UiKit.button("back", 18, Vector2(180, 44))
-	back.pressed.connect(close)
-	col.add_child(back)
+	_column.add_child(_said)
+	_list = _add_list()
+	_add_way_out()
 	_timer = Timer.new()
 	_timer.wait_time = REFRESH_EVERY
 	_timer.timeout.connect(_refresh)
@@ -57,7 +29,7 @@ func _ready() -> void:
 
 func open(server: ServerAddress) -> void:
 	_server = server
-	visible = true
+	_appear()
 	_show([])
 	_said.text = "asking the server ..."
 	_timer.start()
@@ -66,14 +38,7 @@ func open(server: ServerAddress) -> void:
 
 func close() -> void:
 	_timer.stop()
-	visible = false
-	closed.emit()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close()
+	super()
 
 
 func _refresh() -> void:
@@ -95,9 +60,7 @@ func _show(rooms: Array) -> void:
 	# keep the pick of somebody going through the list with the keys or a pad
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var picked: String = str(focused.get_meta(&"code", "")) if focused and _list.is_ancestor_of(focused) else ""
-	for child: Node in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	UiKit.empty(_list)
 	for room: Variant in rooms:
 		if room is Dictionary:
 			var card: Button = _card(room)

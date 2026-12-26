@@ -143,9 +143,21 @@ func _exit_tree() -> void:
 
 
 func _clear_content() -> void:
-	for child: Node in _content.get_children():
-		_content.remove_child(child)
-		child.queue_free()
+	UiKit.empty(_content)
+
+
+## with a mouse nothing starts out selected, so no card looks chosen already.
+## the first arrow key selects something, and the next ones move from there.
+func _input(event: InputEvent) -> void:
+	if not _active or get_viewport().gui_get_focus_owner():
+		return
+	for direction: StringName in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_focus_next"]:
+		if event.is_action_pressed(direction):
+			get_viewport().set_input_as_handled()
+			var stops: Array[Control] = UiKit.stops(_content)
+			if not stops.is_empty():
+				stops[0].grab_focus()
+			return
 
 
 func _open() -> void:
@@ -265,8 +277,7 @@ func _card_key(index: int) -> String:
 	return "" if InputSetup.pad_active else str(index + 1)
 
 
-## gives the first button the focus, for someone playing on a pad. with a
-## mouse nothing starts out selected, so no card looks already chosen.
+## gives the first button the focus, for someone playing on a pad.
 func _focus_first(container: Node) -> void:
 	if Input.get_connected_joypads().is_empty() and not InputSetup.pad_active:
 		return

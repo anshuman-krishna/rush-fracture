@@ -1,10 +1,8 @@
 class_name SettingsPanel
-extends Control
+extends MenuPanel
 
 # settings: audio, controls, display, feel, and key rebinding. every change
 # is applied and saved immediately.
-
-signal closed
 
 const ACTION_LABELS: Dictionary = {
 	"move_forward": "move forward", "move_backward": "move backward",
@@ -23,78 +21,40 @@ var _key_buttons: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	theme = UiKit.theme()
-	visible = false
-	process_mode = Node.PROCESS_MODE_ALWAYS
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 70)
-	margin.add_theme_constant_override("margin_top", 60)
-	margin.add_theme_constant_override("margin_bottom", 60)
-	margin.add_theme_constant_override("margin_right", 70)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(margin)
-
-	var panel: PanelContainer = PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(760, 0)
-	margin.add_child(panel)
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	panel.add_child(col)
-	col.add_child(UiKit.label("settings", 34, UiKit.ACCENT, true))
-
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 640)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-
-	var back: Button = UiKit.button("back", 18, Vector2(180, 44))
-	back.pressed.connect(_close)
-	col.add_child(back)
+	_build_frame("settings", 760.0)
+	_list = _add_list()
+	_add_way_out()
 
 
 func open() -> void:
 	_settings = GameSettings.load_settings()
 	_listening_action = ""
-	visible = true
+	_appear()
 	_rebuild()
 
 
-func _close() -> void:
+func close() -> void:
 	_listening_action = ""
-	visible = false
-	closed.emit()
+	super()
 
 
+## the key for an action that waits for one. it must not do anything else.
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _listening_action.is_empty() or not event.is_pressed() or event.is_echo():
 		return
-	if not _listening_action.is_empty():
-		if event is InputEventKey and event.pressed and not event.echo:
-			get_viewport().set_input_as_handled()
-			var key: InputEventKey = event as InputEventKey
-			if key.keycode != KEY_ESCAPE:
-				var code: int = key.physical_keycode if key.physical_keycode != 0 else key.keycode
-				_settings.set_key_for_action(_listening_action, code)
-			_listening_action = ""
-			_refresh_keys()
+	if event is InputEventKey:
+		var key: InputEventKey = event as InputEventKey
+		if key.keycode != KEY_ESCAPE:
+			_settings.set_key_for_action(_listening_action, key.physical_keycode if key.physical_keycode != 0 else key.keycode)
+	elif not event is InputEventJoypadButton:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
+	get_viewport().set_input_as_handled()
+	_listening_action = ""
+	_refresh_keys()
 
 
 func _rebuild() -> void:
-	for child: Node in _list.get_children():
-		child.queue_free()
+	UiKit.empty(_list)
 	_key_buttons.clear()
 
 	var languages: Array = Words.LANGUAGES.keys()

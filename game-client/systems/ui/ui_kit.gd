@@ -168,6 +168,25 @@ static func keycap(text: String) -> PanelContainer:
 	return p
 
 
+## what can have the focus under a node, in the order it is read.
+static func stops(under: Node) -> Array[Control]:
+	var found: Array[Control] = []
+	for child: Node in under.get_children():
+		if child is Control and not (child as Control).visible:
+			continue
+		if child is Control and (child as Control).focus_mode == Control.FOCUS_ALL:
+			found.append(child as Control)
+		found.append_array(stops(child))
+	return found
+
+
+## out of the tree at once, so that nothing finds the old ones among the new.
+static func empty(list: Node) -> void:
+	for child: Node in list.get_children():
+		list.remove_child(child)
+		child.queue_free()
+
+
 ## a dim full-screen backdrop behind a modal panel.
 static func backdrop(alpha: float = 0.62) -> ColorRect:
 	var r: ColorRect = ColorRect.new()
