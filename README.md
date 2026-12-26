@@ -187,6 +187,8 @@ a host and up to four others, two ways:
 
 **when a connection breaks** in an online game, the relay keeps that player's seat for 45 seconds, the game reconnects by itself, and what was missed is sent again. while the host is away everybody waits, with a countdown. while somebody else is away the others play on, and the missing player stands there out of reach of everything until they are back; only a duel waits for them. when a session does end, the game says why, and a run in progress goes to its summary with everything it earned. on a local network a broken connection ends the session there and then.
 
+a game that is still loading is waited for, twenty seconds at most. whoever comes in later lands in the room the others are in, and is really in the fight from the next one on.
+
 online sessions of two to five players and direct ones of two to four have been played through by bots on one machine, with connections cut on purpose on either side.
 
 - **co-op**: one shared run. enemies scale with the number of players, each player picks their own upgrades, and the run only ends when everyone is down in the same room.

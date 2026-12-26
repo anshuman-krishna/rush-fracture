@@ -19,6 +19,8 @@ var _modes: GameModeManager
 
 class Company extends MultiplayerAPIExtension:
 	var sender: int = 0
+	## what this game told the other player: [method, arguments]
+	var told: Array[Array] = []
 	var _peer: MultiplayerPeer = RelayPeer.new()
 
 	func _poll() -> Error:
@@ -36,7 +38,8 @@ class Company extends MultiplayerAPIExtension:
 	func _get_peer_ids() -> PackedInt32Array:
 		return PackedInt32Array([GUEST])
 
-	func _rpc(_to: int, _object: Object, _method: StringName, _args: Array) -> Error:
+	func _rpc(_to: int, _object: Object, method: StringName, args: Array) -> Error:
+		told.append([method, args])
 		return OK
 
 	func _get_remote_sender_id() -> int:
@@ -92,6 +95,11 @@ func guest_says(what: StringName, args: Array = []) -> void:
 	_company.sender = GUEST
 	game.party.callv(what, args)
 	_company.sender = 0
+
+
+## the last messages to the other player: [method, arguments]
+func told(how_many: int) -> Array[Array]:
+	return _company.told.slice(-how_many)
 
 
 func guest_leaves() -> void:

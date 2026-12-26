@@ -43,6 +43,10 @@ func start_run_with_floors(floors: Array, cfg: Dictionary = {}) -> void:
 	data.room_sequence.clear()
 	for options: Array in floors:
 		data.room_sequence.append(options[0] as RunData.RoomData)
+	# whoever comes in late is where the others are by now
+	for option: int in cfg.get("doors", []):
+		data.choose_next(option)
+		data.advance_room()
 	data.status = RunData.RunStatus.ACTIVE
 	is_active = true
 	run_started.emit(data)

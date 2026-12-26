@@ -20,6 +20,27 @@ func test_but_not_for_long() -> void:
 	check(run.is_active, "the others get the run once they have loaded")
 
 
+func test_whoever_loads_late_lands_where_the_others_are() -> void:
+	await tree().process_frame
+	check(prompt().contains("loading"), "the host reads what it waits for")
+	game.party._process(Party.LOADING_PATIENCE + 0.1)
+	eq(prompt(), "", "until it does not any more")
+	for room: int in 2:
+		run.on_room_enemies_cleared()
+		choose_everything()
+		game.party.take_door(1)
+	eq(run.data.current_room_index, 2, "who is not there yet has nothing to choose")
+	run.on_room_enemies_cleared()
+	guest_says(&"_rpc_loaded")
+	var messages: Array[Array] = told(2)
+	eq([messages[0][0], messages[1][0]], [&"_rpc_run", &"_rpc_room_cleared"], "the run, and that this room is won")
+	var theirs: RunManager = RunManager.new()
+	theirs.start_run(messages[0][1][0])
+	eq(theirs.data.current_room_index, 2, "the same room")
+	eq(theirs.data.current_room().seed_value, run.data.current_room().seed_value, "behind the same doors")
+	theirs.free()
+
+
 func test_the_last_to_choose_comes_along_to_the_next_room() -> void:
 	await start()
 	# every room has something to choose, and every other one a single way on

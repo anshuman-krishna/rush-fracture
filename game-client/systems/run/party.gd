@@ -13,6 +13,8 @@ extends Node
 
 ## host or alone: start the run now
 signal start_due
+## this game is ready, and somebody else's is still loading
+signal kept_waiting
 ## the others: the host started this one
 signal run_received(cfg: Dictionary)
 ## host: a door is picked, and waits for whoever is still choosing
@@ -20,7 +22,7 @@ signal held_up
 ## host: the curses everybody took add up to something else
 signal curse_changed
 
-const LOADING_PATIENCE: float = 8.0
+const LOADING_PATIENCE: float = 20.0
 const CHOOSING_PATIENCE: float = 20.0
 
 var _net: NetworkManager
@@ -29,6 +31,8 @@ var _loading_left: float = -1.0
 ## the door the host picked, until everyone is through it (-1 = none)
 var _door: int = -1
 var _choosing_left: float = 0.0
+## the doors taken so far, for whoever is still loading
+var _way: Array[int] = []
 
 # all by peer id
 var _loaded: Dictionary = {}
@@ -42,6 +46,7 @@ var _curses: Dictionary = {}
 
 func _ready() -> void:
 	_run.run_started.connect(func(_data: RunData) -> void:
+		_way.clear()
 		_curses.clear()
 		curse_changed.emit())
 	_run.room_entered.connect(func(_room: RunData.RoomData) -> void:
@@ -66,13 +71,6 @@ func _process(delta: float) -> void:
 			_go_through(_door)
 
 
-func _all_in(list: Dictionary) -> bool:
-	for id: int in _net.connected_peers:
-		if not list.has(id):
-			return false
-	return true
-
-
 func _on_player_left(id: int) -> void:
 	for list: Dictionary in [_loaded, _done_choosing, _down, _curses]:
 		list.erase(id)
@@ -94,12 +92,15 @@ func _on_player_left(id: int) -> void:
 func i_am_ready() -> void:
 	if not Game.is_online():
 		start_due.emit()
-	elif Game.is_host_or_solo():
+		return
+	if Game.is_host_or_solo():
 		_loaded[Game.peer_id()] = true
 		_loading_left = LOADING_PATIENCE
 		_start_once_all_have_loaded()
 	else:
 		_rpc_loaded.rpc_id(1)
+	if not _run.is_active:
+		kept_waiting.emit()
 
 
 ## host: gives the run to everyone who has loaded. the rest ask for it once they are ready.
@@ -111,7 +112,7 @@ func send_run(cfg: Dictionary) -> void:
 
 
 func _start_once_all_have_loaded() -> void:
-	if _all_in(_loaded):
+	if _loaded.has_all(_net.connected_peers):
 		_loading_left = -1.0
 		start_due.emit()
 
@@ -122,10 +123,12 @@ func _rpc_loaded() -> void:
 		return
 	var id: int = multiplayer.get_remote_sender_id()
 	_loaded[id] = true
-	if _run.is_active:
-		_rpc_run.rpc_id(id, _cfg.merged({"elapsed": _run.data.elapsed_time}))
-	else:
+	if _loading_left >= 0.0:
 		_start_once_all_have_loaded()
+	elif _run.is_active:
+		_rpc_run.rpc_id(id, _cfg.merged({"elapsed": _run.data.elapsed_time, "doors": _way}))
+		if _run.data.current_room().status == RoomDefinitions.RoomStatus.CLEARED:
+			_rpc_room_cleared.rpc_id(id, _run.data.elapsed_time)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -176,7 +179,7 @@ func take_door(option: int) -> void:
 	if not Game.is_host_or_solo():
 		_rpc_ask_for_door.rpc_id(1)
 		return
-	if not Game.is_online() or _all_in(_done_choosing):
+	if _all_have_chosen():
 		_go_through(option)
 		return
 	if _door < 0:
@@ -185,13 +188,19 @@ func take_door(option: int) -> void:
 	held_up.emit()
 
 
+## everybody who is in the run, that is. some may still be loading.
+func _all_have_chosen() -> bool:
+	return _done_choosing.has_all(_loaded.keys())
+
+
 func _go_once_all_have_chosen() -> void:
-	if _door >= 0 and _all_in(_done_choosing):
+	if _door >= 0 and _all_have_chosen():
 		_go_through(_door)
 
 
 func _go_through(option: int) -> void:
 	_door = -1
+	_way.append(option)
 	if Game.is_online():
 		_rpc_door_taken.rpc(option, _run.data.elapsed_time)
 	_run.advance_to_next_room(option)
@@ -270,7 +279,7 @@ func _note_down(id: int) -> void:
 
 
 func _fail_once_all_are_down() -> void:
-	if _run.is_active and not _down.is_empty() and _all_in(_down):
+	if _run.is_active and not _down.is_empty() and _down.has_all(_loaded.keys()):
 		fail_run()
 
 

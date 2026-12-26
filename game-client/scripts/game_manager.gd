@@ -97,6 +97,7 @@ func _ready() -> void:
 
 	party.start_due.connect(_start_run)
 	party.run_received.connect(_begin_run)
+	party.kept_waiting.connect(func() -> void: hud.show_prompt("the others are still loading"))
 	party.held_up.connect(func() -> void: hud.show_prompt("waiting for the others to choose"))
 	party.curse_changed.connect(func() -> void: room_controller.brood.set_speed_mod(&"cursed", 1.0 + party.curse()))
 	upgrade_manager.enemy_speed_bonus_changed.connect(party.set_curse)

@@ -1957,6 +1957,9 @@ msgstr "ascension : %d"
 msgid "waiting for the others to choose"
 msgstr "les autres choisissent encore"
 
+msgid "the others are still loading"
+msgstr "les autres chargent encore"
+
 msgid "out of time"
 msgstr "temps écoulé"
 
