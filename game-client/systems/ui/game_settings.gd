@@ -61,6 +61,8 @@ var crosshair_color: int = 0
 var toggle_slide: bool = false
 ## go on to the next room by itself once the rewards are taken
 var auto_continue: bool = false
+## show the best run so far in the daily and the sprint, see Ghost
+var race_ghost: bool = true
 var pause_unfocused: bool = true
 var mute_unfocused: bool = false
 
@@ -132,6 +134,7 @@ static func load_settings() -> GameSettings:
 	s.crosshair_color = int(_num(config, "feel", "crosshair_color", 0.0, 0.0, float(CROSSHAIR_COLORS.size() - 1)))
 	s.toggle_slide = _flag(config, "input", "toggle_slide", false)
 	s.auto_continue = _flag(config, "flags", "auto_continue", false)
+	s.race_ghost = _flag(config, "flags", "race_ghost", true)
 	s.pause_unfocused = _flag(config, "flags", "pause_unfocused", true)
 	s.mute_unfocused = _flag(config, "flags", "mute_unfocused", false)
 	s.language = _text(config, "access", "language", 8)
@@ -222,6 +225,7 @@ func save() -> void:
 	config.set_value("feel", "crosshair_color", crosshair_color)
 	config.set_value("input", "toggle_slide", toggle_slide)
 	config.set_value("flags", "auto_continue", auto_continue)
+	config.set_value("flags", "race_ghost", race_ghost)
 	config.set_value("flags", "pause_unfocused", pause_unfocused)
 	config.set_value("flags", "mute_unfocused", mute_unfocused)
 	config.set_value("access", "language", language)

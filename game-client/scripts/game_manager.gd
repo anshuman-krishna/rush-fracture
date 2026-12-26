@@ -5,7 +5,7 @@ extends Node
 # it. what happens on the way is up to others: Party agrees with the other
 # players, Rewards pays for a room and Doors leads out of it, Reactions answers
 # what goes on in a fight, Versus, Deadline and Training add what their modes
-# need, and RunResults adds it all up.
+# need, Ghost is the run before this one, and RunResults adds it all up.
 
 const DEATH_PAUSE: float = 0.6
 const QUICK_RESTART_HOLD: float = 1.0
@@ -30,6 +30,7 @@ const QUICK_RESTART_HOLD: float = 1.0
 @onready var versus: Versus = $"../Versus"
 @onready var deadline: Deadline = $"../Deadline"
 @onready var training: Training = $"../Training"
+@onready var ghost: Ghost = $"../Ghost"
 @onready var results: RunResults = $"../RunResults"
 @onready var damage_vignette: DamageVignette = $"../UI/DamageVignette"
 @onready var hud: Hud = $"../UI/Hud"
@@ -105,7 +106,12 @@ func _ready() -> void:
 		room_announce.show_text("out of time", Color(1.0, 0.3, 0.2))
 		party.fail_run())
 
-	summary_ui.restart_requested.connect(_on_restart)
+	summary_ui.restart_requested.connect(func() -> void:
+		game_mode.raced_seed = 0
+		_on_restart())
+	summary_ui.race_requested.connect(func(seed_value: int) -> void:
+		game_mode.raced_seed = seed_value
+		_on_restart())
 	summary_ui.menu_requested.connect(_leave_to_menu)
 	pause_menu.restart_requested.connect(_on_restart)
 	pause_menu.main_menu_requested.connect(_leave_to_menu)
@@ -123,10 +129,12 @@ func _ready() -> void:
 	reactions.bind(player, game_mode)
 	rewards.bind(player)
 	training.bind(player, weapon_manager, _strip_build)
+	ghost.bind(player)
 	results.bind(player)
 	hud.bind(player, weapon_manager, run_manager, combo_tracker, fracture_manager)
 	hud.bind_upgrades(upgrade_manager)
 	hud.bind_deadline(deadline)
+	hud.bind_ghost(ghost)
 	hud.bind_pvp(versus.pvp)
 	if network_manager:
 		hud.bind_network(network_manager)
@@ -184,6 +192,7 @@ func _apply_settings() -> void:
 	hud.crosshair_color = _settings.crosshair_color
 	hud.show_fps = _settings.show_fps
 	doors.auto_continue = _settings.auto_continue
+	ghost.enabled = _settings.race_ghost
 	_settings.apply()
 
 
@@ -239,7 +248,8 @@ func _start_run() -> void:
 
 func _choose_run() -> Dictionary:
 	var mode: StringName = RunData.MODE_VERSUS if game_mode.is_versus() else game_mode.run_mode
-	var seed_value: int = game_mode.custom_seed
+	var seed_value: int = game_mode.raced_seed if game_mode.raced_seed != 0 else game_mode.custom_seed
+	var chosen: bool = seed_value != 0 and mode != RunData.MODE_DAILY
 	if mode == RunData.MODE_DAILY:
 		seed_value = GameModeManager.daily_seed()
 	elif seed_value == 0:
@@ -250,7 +260,7 @@ func _choose_run() -> Dictionary:
 		"ascension": game_mode.ascension if mode != RunData.MODE_VERSUS else 0,
 		"difficulty": String(game_mode.difficulty if mode != RunData.MODE_VERSUS else Difficulty.DEFAULT),
 		"players": maxi(1, player_manager.get_player_count()),
-		"chosen_seed": game_mode.custom_seed != 0 and mode != RunData.MODE_DAILY,
+		"chosen_seed": chosen,
 	}
 	if mode == RunData.MODE_BOSS_RUSH:
 		# plain strings: this goes to every peer
@@ -419,6 +429,8 @@ func _show_summary(won_duel: bool) -> void:
 	var numbers: Dictionary = results.settle(_profile, won_duel)
 	numbers["report"] = RunReporter.shared(get_tree()).current
 	numbers["session_over"] = _session_over
+	numbers["ghost"] = ghost.verdict()
+	numbers["race_seed"] = ghost.seed_to_race()
 	summary_ui.show_summary(run_manager.data, numbers)
 
 

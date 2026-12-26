@@ -73,7 +73,8 @@ func test_translations_are_translations() -> void:
 			var translated: String = catalogue[text]
 			check(not translated.strip_edges().is_empty(), "%s: \"%s\" is empty" % [language, text])
 			check(translated != text or text in THE_SAME[language], "%s: \"%s\" is still in english" % [language, text])
-			eq(translated.ends_with("."), text.ends_with("."), "%s: the full stop of \"%s\"" % [language, text])
+			# a dot alone is the one in 1.5
+			check(text == "." or translated.ends_with(".") == text.ends_with("."), "%s: the full stop of \"%s\"" % [language, text])
 
 
 ## french has a space before a mark with two parts, one that never breaks.

@@ -58,6 +58,8 @@ between rooms you usually choose where to go next: a harder room with a better r
 | draft | pick your whole build before the first fight, then survive one hard act that pays only essence |
 | deadline | one act against a clock. kills and cleared rooms buy time; run out and the run is over |
 
+**ghosts.** the sprint and the daily are raced against your own best run on the same difficulty. in the same rooms it runs beside you, translucent and out of everybody's way, and after every room the time between you and it stands next to the clock. a sprint gets new rooms every time, so **race your best run** on the title screen and **race your ghost** on the summary go back to those of your best one. a run in rooms you chose does not go on the online board.
+
 **difficulty** is a dial on the title screen: gentle, standard, brutal or nightmare. it changes how much damage you take, how much health and speed enemies have, and how many shards the run pays.
 
 **ascension** (tiers 1 to 10) is a ladder climbed by winning. it makes enemies tougher and pays more shards. from tier 2 the fracture core waits after the last act's boss; from tier 4 more enemies are elites.
@@ -260,7 +262,7 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 - **crosshair**: five styles, size and colour
 - **accessibility**: floor warnings in one colour that does not rely on telling red from green (yellow, magenta or white), reduce flashing, name tags over other players
 - **online**: the server's address and your name there, which you can claim, change, carry to another computer with a recovery code, or remove together with every score
-- **convenience**: slide as a toggle instead of a hold, go on to the next room by itself, pause a solo run and mute when the window loses focus
+- **convenience**: slide as a toggle instead of a hold, go on to the next room by itself, no ghost, pause a solo run and mute when the window loses focus
 - the title screen remembers the mode you played last; progression, **history** lists your last 25 runs (click one to copy its seed); the codex can be searched
 - saves are written to a temporary file and swapped in, and the last good save is kept as a backup that is used if the save is ever unreadable
 

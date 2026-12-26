@@ -154,6 +154,7 @@ func _rebuild() -> void:
 
 	_heading("convenience")
 	_toggle("go on to the next room by itself", _settings.auto_continue, func(v: bool) -> void: _settings.auto_continue = v)
+	_toggle("race the ghost of your best sprint and daily run", _settings.race_ghost, func(v: bool) -> void: _settings.race_ghost = v)
 	_toggle("pause a solo run when the window loses focus", _settings.pause_unfocused, func(v: bool) -> void: _settings.pause_unfocused = v)
 	_toggle("mute when the window loses focus", _settings.mute_unfocused, func(v: bool) -> void: _settings.mute_unfocused = v)
 	_list.add_child(UiKit.label("screenshots: F12, saved in the game's user folder under screenshots.", 14, UiKit.TEXT_DIM))
@@ -219,7 +220,7 @@ func _slider(text: String, value: float, lo: float, hi: float, step: float, appl
 func _format(v: float, percent: bool) -> String:
 	if percent:
 		return "%d%%" % int(round(v * 100.0))
-	return ("%d" % int(v)) if is_equal_approx(v, round(v)) else ("%.1f" % v)
+	return ("%d" % int(v)) if is_equal_approx(v, round(v)) else Words.decimal(v)
 
 
 func _toggle(text: String, value: bool, apply_value: Callable) -> void:

@@ -2060,7 +2060,7 @@ msgid "aggressive"
 msgstr "agressif"
 
 msgid "speedrunner"
-msgstr "coureur de fond"
+msgstr "sprinteur"
 
 msgid "untouched"
 msgstr "indemne"
@@ -2076,6 +2076,18 @@ msgstr "%s  ·  reconnexion"
 
 msgid "%s  ·  down"
 msgstr "%s  ·  à terre"
+
+msgid "this run is the ghost you race from now on"
+msgstr "cette partie est désormais le fantôme à battre"
+
+msgid "%s s faster than your ghost"
+msgstr "%s s plus vite que ton fantôme"
+
+msgid "%s s slower than your ghost"
+msgstr "%s s plus lent que ton fantôme"
+
+msgid "race your ghost"
+msgstr "défier ton fantôme"
 
 # the training room
 msgid "strolling husk"
@@ -2447,6 +2459,12 @@ msgstr[1] "%d éclats"
 
 msgid "(already played today: best %d kills)"
 msgstr "(déjà jouée aujourd'hui : %d tués au mieux)"
+
+msgid "race your best run"
+msgstr "défier ta meilleure partie"
+
+msgid "your best run took %s."
+msgstr "ta meilleure partie a duré %s."
 
 msgid "connecting..."
 msgstr "connexion en cours..."
@@ -3030,6 +3048,9 @@ msgstr "confort"
 msgid "go on to the next room by itself"
 msgstr "passer de soi-même à la salle suivante"
 
+msgid "race the ghost of your best sprint and daily run"
+msgstr "courir contre le fantôme de tes meilleures parties en sprint et en quotidienne"
+
 msgid "pause a solo run when the window loses focus"
 msgstr "mettre une partie solo en pause quand la fenêtre passe derrière"
 
@@ -3230,6 +3251,9 @@ msgstr "mortel"
 
 msgid "go"
 msgstr "y aller"
+
+msgid "."
+msgstr ","
 
 msgid "%d of %d"
 msgstr "%d sur %d"

@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://main"]
+[gd_scene load_steps=43 format=3 uid="uid://main"]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" path="res://systems/player/player_manager.gd" id="s_pm"]
@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://systems/modes/versus.gd" id="s_versus"]
 [ext_resource type="Script" path="res://systems/modes/deadline.gd" id="s_deadline"]
 [ext_resource type="Script" path="res://systems/training/training.gd" id="s_training"]
+[ext_resource type="Script" path="res://systems/run/ghost.gd" id="s_ghost"]
 
 [node name="Main" type="Node3D"]
 
@@ -166,6 +167,9 @@ script = ExtResource("s_rewards")
 
 [node name="Doors" type="Node" parent="."]
 script = ExtResource("s_doors")
+
+[node name="Ghost" type="Node3D" parent="."]
+script = ExtResource("s_ghost")
 
 [node name="RunResults" type="Node" parent="."]
 script = ExtResource("s_results")

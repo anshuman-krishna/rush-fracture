@@ -42,6 +42,7 @@ func _run() -> void:
 	PlayerProfile.save_path = "user://unit_test_profile.cfg"
 	GameSettings.save_path = "user://unit_test_settings.cfg"
 	OnlineAccount.save_path = "user://unit_test_online.cfg"
+	GhostTape.folder = "user://unit_test_ghosts"
 
 	var files: PackedStringArray = PackedStringArray()
 	var dir: DirAccess = DirAccess.open(UNIT_DIR)

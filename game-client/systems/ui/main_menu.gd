@@ -21,12 +21,15 @@ var _difficulty: StringName = Difficulty.DEFAULT
 var _root_panel: Control
 var _mode_tabs: Array[IconTab] = []
 var _mode_name: Label
+## the best sprint or daily run with this difficulty, null if there is none
+var _best: GhostTape
 var _difficulty_buttons: Dictionary = {}
 var _difficulty_blurb: Label
 var _ascension_box: HBoxContainer
 var _ascension_value: Label
 var _mode_button: Button
 var _rush_button: Button
+var _race_button: Button
 var _mode_blurb: Label
 var _ascension_button: Button
 var _ascension_blurb: Label
@@ -189,6 +192,11 @@ func _build() -> void:
 	_rush_button.add_theme_color_override("font_color", UiKit.ACCENT)
 	_rush_button.pressed.connect(_open_rush)
 	mode_row.add_child(_rush_button)
+	# sprint only: the best run so far, once more in the same rooms
+	_race_button = UiKit.button("race your best run", 14, Vector2(0, 30))
+	_race_button.add_theme_color_override("font_color", UiKit.ACCENT)
+	_race_button.pressed.connect(func() -> void: _begin(RunData.MODE_SPRINT, _best.seed_value))
+	mode_row.add_child(_race_button)
 	# steps to the next mode: for a pad, and for the menu test, which presses it
 	_mode_button = UiKit.button("next", 14, Vector2(70, 30))
 	_mode_button.pressed.connect(func() -> void:
@@ -372,6 +380,7 @@ func _refresh() -> void:
 	if mode == RunData.MODE_BOSS_RUSH and not locked:
 		_mode_blurb.text = "%s\n%s" % [GameModeManager.run_mode_description(mode),
 			BossRushPanel.summary_text(RoomGenerator.rush_lineup(_profile.rush_lineup).size(), _profile.rush_level)]
+	_find_best(mode, online)
 	if mode == RunData.MODE_DAILY and _profile.daily_last_played == GameModeManager.daily_key():
 		_mode_blurb.text += " " + tr("(already played today: best %d kills)") % _profile.daily_best_kills
 	_mode_button.disabled = versus or (online and not hosting)
@@ -403,6 +412,15 @@ func _refresh() -> void:
 		_start_button.disabled = true
 
 
+func _find_best(mode: StringName, online: bool) -> void:
+	_best = GhostTape.best(mode, _difficulty, _ascension) if mode in Ghost.RACED and not online else null
+	if _best and mode == RunData.MODE_DAILY and _best.seed_value != GameModeManager.daily_seed():
+		_best = null
+	_race_button.visible = _best != null and mode == RunData.MODE_SPRINT
+	if _best and _best.finished:
+		_mode_blurb.text += "\n" + tr("your best run took %s.") % UiKit.format_time(_best.time)
+
+
 func _selected_seed() -> int:
 	var text: String = _seed_input.text.strip_edges()
 	if text.is_empty() or not text.is_valid_int():
@@ -427,12 +445,13 @@ func _on_start() -> void:
 
 
 ## alone, with what is set up here.
-func _begin(mode: StringName) -> void:
+func _begin(mode: StringName, raced_seed: int = 0) -> void:
 	_modes.set_mode(GameModeManager.GameMode.COOP)
 	_modes.run_mode = mode
 	_modes.ascension = _ascension
 	_modes.difficulty = _difficulty
 	_modes.custom_seed = _selected_seed()
+	_modes.raced_seed = raced_seed
 	Game.sfx(&"run_start", -6.0)
 	var tween: Tween = create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.25)

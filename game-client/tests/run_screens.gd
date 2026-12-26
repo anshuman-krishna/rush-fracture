@@ -533,7 +533,18 @@ func screen_waiting_for_the_host() -> void:
 	_over_the_game(ConnectionHold.new(net, func() -> bool: return false))
 
 
+func screen_ghost() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_SPRINT)
+	var there: GhostTape.Room = GhostTape.Room.new()
+	for i: int in 600:
+		there.add(game.player.global_position - game.player.global_basis.z * 6.0 + Vector3(sin(i * 0.05) * 2.0, 0.0, 0.0), 1.0)
+	game.ghost.call("_show", there)
+	game.ghost.split = -3.4
+	game.ghost.set("_split_at", Game.clock)
+
+
 func _summary(report: RunReporter.Report, session_over: String = "") -> void:
+	var alone: bool = session_over.is_empty()
 	var data: RunData = RunData.new()
 	data.mode = RunData.MODE_SPRINT
 	data.status = RunData.RunStatus.COMPLETED if report.state != RunReporter.Report.State.NOT_COUNTED else RunData.RunStatus.FAILED
@@ -553,7 +564,8 @@ func _summary(report: RunReporter.Report, session_over: String = "") -> void:
 	var summary: RunSummaryUI = RunSummaryUI.new()
 	_over_the_game(summary)
 	summary.show_summary(data, {"best_combo": 23, "damage_dealt": 18220, "crits": 61, "weak_hits": 17, "mode_name": "sprint",
-			"shards_earned": 84, "shard_breakdown": {"kills": 32, "rooms": 30, "bosses": 12, "completed": 10}, "report": report, "session_over": session_over})
+			"shards_earned": 84, "shard_breakdown": {"kills": 32, "rooms": 30, "bosses": 12, "completed": 10}, "report": report, "session_over": session_over,
+			"ghost": tr("%s s faster than your ghost") % Words.decimal(3.4) if alone else "", "race_seed": 4242 if alone else 0})
 
 
 func screen_summary_on_the_board() -> void:

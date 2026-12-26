@@ -27,6 +27,7 @@ var _upgrades: UpgradeManager
 var _fields: Array[StringName] = []
 var _network: NetworkManager
 var _deadline: Deadline
+var _ghost: Ghost
 var _pvp: PvPManager
 var _boss: BossBase
 
@@ -69,6 +70,10 @@ func bind_network(manager: NetworkManager) -> void:
 
 func bind_deadline(deadline: Deadline) -> void:
 	_deadline = deadline
+
+
+func bind_ghost(ghost: Ghost) -> void:
+	_ghost = ghost
 
 
 func bind_pvp(manager: PvPManager) -> void:
@@ -378,7 +383,10 @@ func _draw_top(c: Vector2, k: float) -> void:
 	var line: String = "%s   %s" % [room.title(), UiKit.format_time(data.elapsed_time)]
 	if not data.is_endless():
 		line = "%d / %d   %s" % [data.current_room_index + 1, data.total_rooms(), line]
-	_text(c + Vector2(0, 26 * k), line, int(22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var width: float = _text(c + Vector2(0, 26 * k), line, int(22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+	if _ghost and _ghost.has_split():
+		_text(c + Vector2(width * 0.5 + 16 * k, 26 * k), Words.signed(_ghost.split), int(22 * k),
+			UiKit.GOOD if _ghost.split <= 0.0 else Color(1.0, 0.45, 0.35), HORIZONTAL_ALIGNMENT_LEFT, true)
 	if _enemy_count > 0:
 		_text(c + Vector2(0, 50 * k), tr_n("%d remaining", "%d remaining", _enemy_count) % _enemy_count, int(15 * k), Color(1.0, 0.6, 0.4, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	var condition: StringName = RoomConditions.of(room)

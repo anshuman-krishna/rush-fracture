@@ -50,6 +50,8 @@ var ascension: int = 0
 var difficulty: StringName = Difficulty.DEFAULT
 ## 0 = pick a random seed
 var custom_seed: int = 0
+## the rooms of a run that is raced against its ghost, before any other seed. 0 for new ones
+var raced_seed: int = 0
 ## boss rush: which bosses (empty = all of them) and how many times round
 var rush_lineup: Array[StringName] = []
 var rush_level: int = 1

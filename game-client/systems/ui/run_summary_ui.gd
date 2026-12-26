@@ -6,6 +6,7 @@ extends UiModal
 
 signal restart_requested
 signal menu_requested
+signal race_requested(seed_value: int)
 
 ## what MetaProgression.calculate_shards pays for, and what it is called
 const SHARDS_FOR: Dictionary[String, String] = {
@@ -31,7 +32,8 @@ func _ready() -> void:
 ## extras: shards_earned, shard_breakdown, achievements, best_combo,
 ## prev_best_kills, prev_best_combo, damage_dealt, crits, weak_hits,
 ## mode_name, ascension_unlocked (-1 if none), report (RunReporter.Report),
-## session_over (why the others are gone, if they are).
+## session_over (why the others are gone, if they are), ghost (how the race
+## against it went) and race_seed (0 when there is no ghost to go back to).
 func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	_clear_content()
 	var won: bool = data.status == RunData.RunStatus.COMPLETED
@@ -86,6 +88,9 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	if data.run_tags.size() > 0:
 		_note("  ·  ".join(data.run_tags), UiKit.WARN, 15)
 
+	if not String(extras.get("ghost", "")).is_empty():
+		_note(extras.ghost, Ghost.TINT, 16)
+
 	var shards: int = int(extras.get("shards_earned", 0))
 	if shards > 0:
 		_rule()
@@ -123,6 +128,13 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 		hide_panel()
 		restart_requested.emit())
 	row.add_child(restart_button)
+	var race_seed: int = int(extras.get("race_seed", 0))
+	if race_seed != 0:
+		var race: Button = UiKit.button("race your ghost", 19, Vector2(220, 50))
+		race.pressed.connect(func() -> void:
+			hide_panel()
+			race_requested.emit(race_seed))
+		row.add_child(race)
 	if data.seed_value != 0:
 		var copy_seed: Button = UiKit.button("copy seed", 19, Vector2(180, 50))
 		var seed_text: String = str(data.seed_value)

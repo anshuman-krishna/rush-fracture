@@ -21,6 +21,15 @@ static func of(text: String) -> String:
 	return TranslationServer.translate(text)
 
 
+## 12.3, or 12,3 where that is how it is written.
+static func decimal(value: float) -> String:
+	return ("%.1f" % value).replace(".", TranslationServer.translate("."))
+
+
+static func signed(value: float) -> String:
+	return ("+" if value > 0.0 else "\u2212") + decimal(absf(value))
+
+
 ## like tr_n(), with the number filled in.
 static func count(one: String, many: String, n: int) -> String:
 	return TranslationServer.translate_plural(one, many, n) % n
