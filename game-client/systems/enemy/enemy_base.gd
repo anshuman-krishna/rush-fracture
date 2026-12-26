@@ -198,7 +198,7 @@ func apply_knockback(dir: Vector3, force: float) -> void:
 		# only the host moves enemies, so a client asks it to
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.send_enemy_shove(self, dir, force)
+			rooms.brood.report_shove(self, dir, force)
 		return
 	var d: Vector3 = Vector3(dir.x, 0.0 if not flying else dir.y, dir.z)
 	if d.length() < 0.01:
@@ -213,7 +213,7 @@ func stun(seconds: float) -> void:
 	elif not is_dying:
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.send_enemy_stun(self, seconds)
+			rooms.brood.report_stun(self, seconds)
 
 
 ## timed effects: &"slow" (power = 0..1 speed loss), &"burn" (power = damage
@@ -230,7 +230,7 @@ func apply_status(id: StringName, seconds: float, power: float, source: Node = n
 		_remote_statuses[id] = Game.clock + seconds
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.send_enemy_status(self, id, seconds, power)
+			rooms.brood.report_status(self, id, seconds, power)
 		return
 	var existing: Dictionary = _statuses.get(id, {})
 	_statuses[id] = {
@@ -591,7 +591,7 @@ func _spawn_wave(centre: Vector3, max_radius: float, wave_speed: float, amount: 
 func _net_fx(kind: StringName, a: Vector3, b: Vector3, f1: float, f2: float, color: Color) -> void:
 	var rooms: RoomController = Game.rooms()
 	if rooms:
-		rooms.net_fx(kind, a, b, f1, f2, color)
+		rooms.hazards.show_all(kind, a, b, f1, f2, color)
 
 
 # --- status effects -----------------------------------------------------------
@@ -685,7 +685,7 @@ func _on_health_died(info: DamageInfo) -> void:
 		_on_death(info)
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.on_enemy_dropped(self, info)
+			rooms.drops.from_enemy(self)
 
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(self, "scale", Vector3(_base_scale * 1.3, 0.08, _base_scale * 1.3), 0.16)

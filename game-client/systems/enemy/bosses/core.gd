@@ -138,5 +138,5 @@ func _drones() -> void:
 			if rooms:
 				for i: int in 2:
 					var a: float = randf() * TAU
-					rooms.spawn_add(&"drone", global_position + Vector3(cos(a) * 6.0, 5.0, sin(a) * 6.0), false)],
+					rooms.summon(&"drone", global_position + Vector3(cos(a) * 6.0, 5.0, sin(a) * 6.0))],
 	], 1.0, false)

@@ -95,7 +95,7 @@ func _ready() -> void:
 	party.start_due.connect(_start_run)
 	party.run_received.connect(_begin_run)
 	party.held_up.connect(func() -> void: hud.show_prompt("waiting for the others to choose"))
-	party.curse_changed.connect(func() -> void: room_controller.set_enemy_speed_mod(&"cursed", 1.0 + party.curse()))
+	party.curse_changed.connect(func() -> void: room_controller.brood.set_speed_mod(&"cursed", 1.0 + party.curse()))
 	upgrade_manager.enemy_speed_bonus_changed.connect(party.set_curse)
 	rewards.all_taken.connect(_on_rewards_taken)
 	doors.taken.connect(party.take_door)
@@ -171,7 +171,7 @@ func _apply_settings() -> void:
 	if fx:
 		fx.numbers_enabled = _settings.damage_numbers
 	game_feel.freeze_strength = _settings.hit_stop
-	room_controller.apply_quality(_settings.quality)
+	room_controller.look.set_quality(_settings.quality)
 	player.apply_settings(_settings)
 	hud.ui_scale = _settings.hud_scale
 	hud.crosshair_style = _settings.crosshair_style
@@ -273,9 +273,9 @@ func _begin_run(cfg: Dictionary) -> void:
 	perks.begin_run(_profile)
 	var difficulty: StringName = Difficulty.valid(cfg.difficulty)
 	Difficulty.apply_to_player(difficulty, player.stats)
-	room_controller.player_count = int(cfg.players)
-	room_controller.enemy_health_scale = Difficulty.value(difficulty, "enemy_health")
-	room_controller.set_enemy_speed_mod(&"difficulty", Difficulty.value(difficulty, "enemy_speed"))
+	room_controller.brood.player_count = int(cfg.players)
+	room_controller.brood.health_scale = Difficulty.value(difficulty, "enemy_health")
+	room_controller.brood.set_speed_mod(&"difficulty", Difficulty.value(difficulty, "enemy_speed"))
 	player.reset_for_run(Vector3(0, 2, 0))
 	if cfg.mode == RunData.MODE_DAILY:
 		_profile.daily_last_played = GameModeManager.daily_key()
@@ -306,7 +306,7 @@ func _on_room_entered(room: RunData.RoomData) -> void:
 		room.metadata["tuned"] = true
 		room.enemy_budget *= difficulty_tracker.get_difficulty_modifier()
 
-	room_controller.collect_all_pickups()
+	room_controller.drops.bank()
 	room_controller.enter_room(room)
 	RoomConditions.apply_to_player(RoomConditions.of(room), player.stats)
 	upgrade_manager.on_room_entered()

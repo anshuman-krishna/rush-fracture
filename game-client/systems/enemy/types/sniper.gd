@@ -65,7 +65,7 @@ func _fire() -> void:
 	if not hit.is_empty() and hit.collider is StaticBody3D and (hit.collider as StaticBody3D).has_meta("breakable"):
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.damage_breakable(hit.collider as StaticBody3D, 2)
+			rooms.breakables.hit(hit.collider as StaticBody3D, 2)
 
 	Vfx.tracer(_aim_from, end, LASER_COLOR, 0.25, 0.05, 0.02)
 	Vfx.light(_aim_from, LASER_COLOR, 3.0, 0.15, 6.0)

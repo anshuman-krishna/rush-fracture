@@ -577,7 +577,7 @@ func _dump_state(gm: GameManager) -> void:
 		Rewards.Offer.find_key(gm.rewards.offer), Doors.Way.find_key(gm.doors.way), get_tree().paused, Engine.time_scale])
 	var rc: RoomController = gm.room_controller
 	print("[bot] room_active=%s enemies_alive=%s waves=%s/%s" % [
-		rc.room_active, rc.enemies_alive, rc.get("_wave_index"), (rc.get("_waves") as Array).size()])
+		rc.room_active, rc.enemies_alive, rc.waves.index, rc.waves.total])
 	if is_instance_valid(_bound_player):
 		print("[bot] player pos=%s hp=%s dead=%s sliding=%s on_floor=%s velocity=%s" % [
 			_bound_player.global_position, _bound_player.get("health"), _bound_player.get("is_dead"),

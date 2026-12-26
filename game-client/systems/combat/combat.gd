@@ -184,7 +184,7 @@ func blast(centre: Vector3, radius: float, base: float, opts: Dictionary = {}) -
 			hits += 1
 	var rooms: RoomController = Game.rooms()
 	if rooms:
-		rooms.damage_breakables_in_radius(centre, radius)
+		rooms.breakables.hit_around(centre, radius)
 	return hits
 
 

@@ -54,10 +54,8 @@ func _ready() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(120, 120)
 	floor_mesh.mesh = plane
-	var shader: Shader = Shader.new()
-	shader.code = RoomController.FLOOR_SHADER
 	_floor_material = ShaderMaterial.new()
-	_floor_material.shader = shader
+	_floor_material.shader = RoomLook.FLOOR_SHADER
 	floor_mesh.material_override = _floor_material
 	_viewport.add_child(floor_mesh)
 

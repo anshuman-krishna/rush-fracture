@@ -54,6 +54,6 @@ func _lay_brood() -> void:
 	for i: int in mini(BROOD_PER_LAY, room):
 		var angle: float = randf() * TAU
 		var at: Vector3 = global_position + Vector3(cos(angle), 0, sin(angle)) * (body_radius + 1.2)
-		var add: EnemyBase = rooms.spawn_add(&"swarmling", at, false)
+		var add: EnemyBase = rooms.summon(&"swarmling", at)
 		if add:
 			_brood.append(add)

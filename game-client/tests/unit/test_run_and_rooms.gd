@@ -286,7 +286,9 @@ func test_combo_buffs_are_stat_modifiers() -> void:
 func test_room_conditions_are_backed_by_something() -> void:
 	var player: Node = (load("res://systems/player/player_controller.gd") as Script).new()
 	var enemy: EnemyBase = EnemyTypes.create(&"chaser", 1.0)
-	var controller_src: String = (load("res://systems/rooms/room_controller.gd") as Script).source_code
+	var src: String = ""
+	for path: String in ["rooms/room_controller", "rooms/condition_effects", "enemy/brood"]:
+		src += (load("res://systems/%s.gd" % path) as Script).source_code
 	for id: StringName in RoomConditions.DEFS:
 		var def: Dictionary = RoomConditions.DEFS[id]
 		check(String(def.get("name", "")).length() > 0 and String(def.get("text", "")).length() > 0, "%s is named and explained" % id)
@@ -295,7 +297,7 @@ func test_room_conditions_are_backed_by_something() -> void:
 		for mod: Array in def.get("enemy", []):
 			check(enemy.stats.has(mod[0]), "%s changes a stat enemies have (%s)" % [id, mod[0]])
 		var has_mods: bool = def.has("player") or def.has("enemy")
-		check(has_mods or controller_src.contains("&\"%s\"" % id), "%s does something" % id)
+		check(has_mods or src.contains("&\"%s\"" % id), "%s does something" % id)
 
 	RoomConditions.apply_to_player(&"tailwind", player.stats)
 	near(player.stats.value(&"move_speed"), 12.0 * 1.2, "tailwind speeds the player up")

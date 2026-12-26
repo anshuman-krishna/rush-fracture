@@ -286,7 +286,7 @@ func _resolve_hit(collider: Object, pos: Vector3, normal: Vector3, dir: Vector3,
 	if collider is StaticBody3D:
 		var rooms: RoomController = Game.rooms()
 		if rooms and (collider as StaticBody3D).has_meta("breakable"):
-			rooms.damage_breakable(collider as StaticBody3D, 1)
+			rooms.breakables.hit(collider as StaticBody3D)
 		Vfx.sparks(pos, normal, opts.get("tracer_color", tracer_color), 5.0, 50.0)
 		return null
 	if not collider is CharacterBody3D:

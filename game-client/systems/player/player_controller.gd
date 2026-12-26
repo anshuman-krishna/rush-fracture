@@ -837,8 +837,8 @@ func _rpc_request_damage(amount: int, attacker: String = "") -> void:
 		return
 	var info: DamageInfo = null
 	var rooms: RoomController = Game.rooms()
-	if not attacker.is_empty() and rooms and is_instance_valid(rooms.enemy_root):
-		var source: Node = rooms.enemy_root.get_node_or_null(NodePath(attacker.validate_node_name()))
+	if not attacker.is_empty() and rooms:
+		var source: Node = rooms.brood.get_node_or_null(NodePath(attacker.validate_node_name()))
 		if source and source.is_in_group("enemies"):
 			info = DamageInfo.make(clampi(amount, 0, 500), DamageInfo.KIND_MELEE, source)
 			if source is Node3D:

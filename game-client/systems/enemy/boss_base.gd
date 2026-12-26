@@ -311,7 +311,7 @@ func _summon(type_id: StringName, count: int, spread: float = 4.0) -> void:
 	for i: int in count:
 		var a: float = randf() * TAU
 		var at: Vector3 = global_position + Vector3(cos(a), 0, sin(a)) * (body_radius + randf_range(1.5, spread))
-		rooms.spawn_add(type_id, at, false)
+		rooms.summon(type_id, at)
 	Game.sfx_at(&"spawn", global_position, -5.0, 0.1)
 
 
@@ -405,7 +405,7 @@ func _on_health_died(info: DamageInfo) -> void:
 		_on_death(info)
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.on_enemy_dropped(self, info)
+			rooms.drops.from_enemy(self)
 
 	# a string of bursts up the body, then it collapses
 	var glow: Color = Skins.glow(skin_id)

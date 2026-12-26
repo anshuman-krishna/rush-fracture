@@ -116,7 +116,7 @@ func get_time_ratio() -> float:
 func _apply(type: int) -> void:
 	var rooms: RoomController = Game.rooms()
 	if type == T.DOUBLE_SPEED_ENEMIES and rooms:
-		rooms.set_enemy_speed_mod(KEY, 1.7)
+		rooms.brood.set_speed_mod(KEY, 1.7)
 	if type == T.RANDOM_EXPLOSIONS:
 		_explosion_timer = 1.0
 	if not is_instance_valid(_player):
@@ -144,7 +144,7 @@ func _apply(type: int) -> void:
 func _revert() -> void:
 	var rooms: RoomController = Game.rooms()
 	if rooms:
-		rooms.set_enemy_speed_mod(KEY, 1.0)
+		rooms.brood.set_speed_mod(KEY, 1.0)
 	if is_instance_valid(_player):
 		_player.stats.remove_key(KEY)
 

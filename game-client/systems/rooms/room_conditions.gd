@@ -14,8 +14,8 @@ const CHANCE: float = 0.42
 
 ## player  [[stat, factor], ...] multipliers on the player's stats while in the room
 ## enemy   [[stat, factor], ...] multipliers on every enemy's stats
-## the rest of a condition's behaviour lives where it has to: the room
-## controller for storms, bursts, regrowth and drops, the fog in the biome.
+## what else a condition does is in ConditionEffects (storms, bursts,
+## regrowth), Drops, Brood and RoomLook.
 const DEFS: Dictionary = {
 	&"thin_air": {
 		"name": "thin air", "text": "gravity is weak here: you hang in the air and steer it well",

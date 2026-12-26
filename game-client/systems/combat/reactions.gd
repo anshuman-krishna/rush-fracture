@@ -33,7 +33,7 @@ func _ready() -> void:
 	_combat.enemy_killed.connect(_on_enemy_killed)
 	_rooms.boss_spawned.connect(_on_boss_spawned)
 	_rooms.boss_defeated.connect(_on_boss_defeated)
-	_rooms.pickup_collected.connect(_on_pickup_collected)
+	_rooms.drops.collected.connect(_on_pickup_collected)
 	_rooms.wave_started.connect(_on_wave_started)
 	_fractures.fracture_started.connect(_on_fracture_started)
 	_fractures.fracture_ended.connect(func(_type: int) -> void: _mutations.on_fracture_ended())

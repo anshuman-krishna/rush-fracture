@@ -146,7 +146,7 @@ func _drop_essence() -> void:
 	var amount: int = 18 + (room.act if room else 0) * 8 + randi() % 10
 	var at: Vector3 = _player.global_position + Vector3(0, 1.0, 0) - _player.global_transform.basis.z * 3.0
 	for i: int in 6:
-		_rooms.drop_pickup(Pickup.KIND_ESSENCE, maxi(1, amount / 6), at)
+		_rooms.drops.drop(Pickup.KIND_ESSENCE, maxi(1, amount / 6), at)
 	_announce.show_text("essence cache", Color(0.62, 1.0, 0.36))
 
 

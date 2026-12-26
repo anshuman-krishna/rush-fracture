@@ -75,7 +75,7 @@ func take_damage(amount: int, info: DamageInfo = null) -> bool:
 		# report it and show the hit, but leave the numbers to the host
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.send_enemy_hit(get_parent(), amount, info.crit if info else false)
+			rooms.brood.report_hit(get_parent(), amount, info.crit if info else false)
 		damaged.emit(amount, current_health, info)
 		return false
 	return _apply_damage(amount, info)

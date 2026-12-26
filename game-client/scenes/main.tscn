@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3 uid="uid://main"]
+[gd_scene load_steps=41 format=3 uid="uid://main"]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" path="res://systems/player/player_manager.gd" id="s_pm"]
@@ -26,6 +26,12 @@
 [ext_resource type="Script" path="res://systems/ui/pause_menu.gd" id="s_pause"]
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="s_gm"]
 [ext_resource type="Script" path="res://systems/core/game_clock.gd" id="s_clock"]
+[ext_resource type="Script" path="res://systems/enemy/brood.gd" id="s_brood"]
+[ext_resource type="Script" path="res://systems/rooms/hazards.gd" id="s_hazards"]
+[ext_resource type="Script" path="res://systems/rooms/drops.gd" id="s_drops"]
+[ext_resource type="Script" path="res://systems/rooms/breakables.gd" id="s_walls"]
+[ext_resource type="Script" path="res://systems/rooms/condition_effects.gd" id="s_cond"]
+[ext_resource type="Script" path="res://systems/rooms/stray_watch.gd" id="s_strays"]
 [ext_resource type="Script" path="res://systems/run/party.gd" id="s_party"]
 [ext_resource type="Script" path="res://systems/run/rewards.gd" id="s_rewards"]
 [ext_resource type="Script" path="res://systems/run/doors.gd" id="s_doors"]
@@ -73,8 +79,22 @@ script = ExtResource("s_rooms")
 [node name="ArenaRoot" type="Node3D" parent="RoomController"]
 
 [node name="EnemyRoot" type="Node3D" parent="RoomController"]
+script = ExtResource("s_brood")
 
 [node name="HazardRoot" type="Node3D" parent="RoomController"]
+script = ExtResource("s_hazards")
+
+[node name="Drops" type="Node3D" parent="RoomController"]
+script = ExtResource("s_drops")
+
+[node name="Breakables" type="Node" parent="RoomController"]
+script = ExtResource("s_walls")
+
+[node name="ConditionEffects" type="Node" parent="RoomController"]
+script = ExtResource("s_cond")
+
+[node name="StrayWatch" type="Node" parent="RoomController"]
+script = ExtResource("s_strays")
 
 [node name="Player" parent="." instance=ExtResource("player")]
 

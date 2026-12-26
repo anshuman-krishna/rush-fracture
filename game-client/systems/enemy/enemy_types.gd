@@ -103,6 +103,10 @@ static func min_difficulty(id: StringName) -> float:
 	return DEFS.get(id, {}).get("min_diff", 1.0)
 
 
+static func is_flying(id: StringName) -> bool:
+	return DEFS.get(id, {}).get("flying", false)
+
+
 static func all_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id: StringName in DEFS:
@@ -129,7 +133,7 @@ static func create(id: StringName, room_difficulty: float = 1.0, elite_affix: Va
 	enemy.essence_value = def.essence
 	enemy.mass = def.mass
 	enemy.weak_ratio = def.weak
-	enemy.flying = def.get("flying", false)
+	enemy.flying = is_flying(id)
 	enemy.skin_id = skin
 	enemy.collision_layer = Layers.ENEMY
 	enemy.collision_mask = Layers.WORLD | Layers.PLAYER

@@ -328,7 +328,7 @@ func _resolve_hit(s: Shot, hit: Dictionary) -> bool:
 	if collider is StaticBody3D and (collider as StaticBody3D).has_meta("breakable"):
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.damage_breakable(collider as StaticBody3D, 2 if s.team == TEAM_PLAYER else 1)
+			rooms.breakables.hit(collider as StaticBody3D, 2 if s.team == TEAM_PLAYER else 1)
 
 	if s.bounces > 0:
 		s.bounces -= 1
@@ -396,7 +396,7 @@ func _enemy_blast(s: Shot, at: Vector3) -> void:
 	if s.pool > 0.0:
 		var rooms: RoomController = Game.rooms()
 		if rooms:
-			rooms.add_timed_hazard(Vector3(at.x, 0.0, at.z), s.blast * 0.8, maxi(3, int(s.damage * 0.25)), s.pool, s.color)
+			rooms.hazards.add_pool(Vector3(at.x, 0.0, at.z), s.blast * 0.8, maxi(3, int(s.damage * 0.25)), s.pool, s.color)
 
 
 func _orient(s: Shot) -> void:
