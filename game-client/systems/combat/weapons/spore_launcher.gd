@@ -1,7 +1,7 @@
 class_name SporeLauncher
 extends BaseWeapon
 
-# "bile mortar" — lobs an explosive spore on an arc. the answer to packs, and
+# "bile mortar": lobs an explosive spore on an arc. the answer to packs, and
 # to getting somewhere fast: the blast throws you as well as them.
 
 const SPEED: float = 36.0

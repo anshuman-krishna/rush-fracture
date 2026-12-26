@@ -1,6 +1,6 @@
 extends BossBase
 
-# the harrower — a plough with legs. it wants one thing, which is to be where
+# the harrower: a plough with legs. it wants one thing, which is to be where
 # you are, at speed. it circles until it has a line, takes the line, and
 # shakes the floor when it misses.
 

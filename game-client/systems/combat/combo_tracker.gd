@@ -5,8 +5,7 @@ extends Node
 # faster and hit harder for as long as the chain holds.
 #
 # both buffs are stat modifiers under the "combo" key, so they stack cleanly
-# with everything else and vanish the instant the combo drops. (the damage
-# half of this used to be computed and then never read by anything.)
+# with everything else and vanish the instant the combo drops.
 
 signal combo_changed(multiplier: int, kill_count: int)
 signal combo_reset

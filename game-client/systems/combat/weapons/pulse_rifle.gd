@@ -1,7 +1,7 @@
 class_name PulseRifle
 extends BaseWeapon
 
-# "grafted carbine" — accurate automatic hitscan. the reliable one: fine at
+# "grafted carbine": accurate automatic hitscan. the reliable one: fine at
 # any range, and the best at punishing weak points.
 
 const MAX_BLOOM: float = 0.022

@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "brood mother" — barely moves, soaks damage, and keeps laying broodlings
+# "brood mother": barely moves, soaks damage, and keeps laying broodlings
 # until she is dead. everything she spawned dies with the room.
 
 const LAY_COOLDOWN: float = 5.0

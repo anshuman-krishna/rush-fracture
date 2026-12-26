@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "carapace bulwark" — walks at you behind a plate that stops bullets, beams
+# "carapace bulwark": walks at you behind a plate that stops bullets, beams
 # and thrown discs from the front. it turns slowly: get beside or behind it,
 # hit it with a blast, or put enough into the plate to crack it.
 

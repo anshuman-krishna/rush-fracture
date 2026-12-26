@@ -1,7 +1,7 @@
 class_name BeamEmitter
 extends BaseWeapon
 
-# "stinger" — a continuous beam. it cannot miss and it ramps up the longer it
+# "stinger": a continuous beam. it cannot miss and it ramps up the longer it
 # stays on one target, but it builds heat and locks out if you never let go.
 
 const TICK: float = 0.05

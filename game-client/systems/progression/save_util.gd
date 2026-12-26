@@ -2,7 +2,7 @@ class_name SaveUtil
 extends RefCounted
 
 # atomic config save. write-then-rename so a crash or power loss mid-write
-# can't leave a corrupted save file — the old file is only replaced once
+# can't leave a corrupted save file: the old file is only replaced once
 # the new one is fully written to disk.
 
 const SAVE_FORMAT_VERSION: int = 1

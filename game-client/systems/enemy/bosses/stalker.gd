@@ -1,6 +1,6 @@
 extends BossBase
 
-# rift stalker — a duelist. it is fast, it is never where you last shot, and
+# rift stalker: a duelist. it is fast, it is never where you last shot, and
 # every attack is a lane or a circle you have to already be leaving.
 
 const BLADE_COLOR: Color = Color(1.0, 0.3, 0.85)

@@ -1,6 +1,6 @@
 extends BossBase
 
-# hive matriarch — act two. she fills the floor: acid that lingers, broodlings
+# hive matriarch: act two. she fills the floor: acid that lingers, broodlings
 # that never stop, and scythes for anyone who thinks close is safe.
 
 const BILE_COLOR: Color = Color(0.6, 1.0, 0.2)

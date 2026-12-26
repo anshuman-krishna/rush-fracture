@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "blink fang" — circles at a distance, then commits to a straight-line
+# "blink fang": circles at a distance, then commits to a straight-line
 # charge along a marked lane. sidestep the lane and it sails past.
 
 const ORBIT_RANGE: float = 10.0

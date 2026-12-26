@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "phase wraith" — blinks to your flank and strikes. the spot it is about to
+# "phase wraith": blinks to your flank and strikes. the spot it is about to
 # appear on is marked a moment before it arrives.
 
 const BLINK_COOLDOWN: float = 3.6

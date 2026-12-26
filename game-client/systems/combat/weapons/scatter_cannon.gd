@@ -1,7 +1,7 @@
 class_name ScatterCannon
 extends BaseWeapon
 
-# "sporecaster" — a wall of pellets. deletes whatever is in your face and
+# "sporecaster": a wall of pellets. deletes whatever is in your face and
 # barely scratches anything across the room.
 
 const FALLOFF_START: float = 10.0

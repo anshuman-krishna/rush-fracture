@@ -1,7 +1,7 @@
 class_name RailLance
 extends BaseWeapon
 
-# "marrow lance" — hold to charge, release to put one line through everything
+# "marrow lance": hold to charge, release to put one line through everything
 # in front of you. slow, loud, and the only thing that one-shots at range.
 
 const CHARGE_TIME: float = 0.9

@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "choir spore" — hangs back and keeps the rest alive: periodic heals and a
+# "choir spore": hangs back and keeps the rest alive: periodic heals and a
 # speed boost for everything near it. kill it first.
 
 const PREFERRED_RANGE: float = 17.0

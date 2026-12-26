@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "tendon leaper" — coils, then crosses the room in one jump and lands on
+# "tendon leaper": coils, then crosses the room in one jump and lands on
 # you. the landing spot is marked while it is still in the air.
 
 const LEAP_MIN: float = 6.0

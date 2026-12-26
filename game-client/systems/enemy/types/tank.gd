@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "brood hulk" — slow, enormous, and hard to move. its ground slam covers a
+# "brood hulk": slow, enormous, and hard to move. its ground slam covers a
 # wide circle but only hurts what is touching the floor: jump it.
 
 const SLAM_RANGE: float = 5.0

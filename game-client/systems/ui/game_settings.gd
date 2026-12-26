@@ -100,7 +100,7 @@ var player_name: String = ""
 var old_player_id: String = ""
 var old_player_at: String = ""
 
-# key rebinding — action name -> physical keycode override. actions not
+# key rebinding: action name -> physical keycode override. actions not
 # present here use whatever the input map has by default.
 const REBINDABLE_ACTIONS: PackedStringArray = [
 	"move_forward", "move_backward", "move_left", "move_right",

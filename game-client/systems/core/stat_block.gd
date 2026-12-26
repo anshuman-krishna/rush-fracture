@@ -6,8 +6,7 @@ extends RefCounted
 # every modifier is stored under a key ("combo", "fracture", "upgrade:brutal
 # rounds"...), so whoever applied it can change or remove exactly their own
 # contribution later. nothing ever has to remember "the value before i touched
-# it" and write it back, which is what used to make speed and damage drift
-# when two temporary effects overlapped.
+# it" and write it back, which goes wrong as soon as two effects overlap.
 
 signal changed(stat: StringName)
 
@@ -59,7 +58,7 @@ func set_mul(stat: StringName, key: StringName, factor: float) -> void:
 	_invalidate(stat)
 
 
-## multiplies this key's existing multiplier — for upgrades that stack.
+## multiplies this key's existing multiplier, for upgrades that stack.
 func stack_mul(stat: StringName, key: StringName, factor: float) -> void:
 	set_mul(stat, key, get_mul(stat, key) * factor)
 
@@ -83,7 +82,7 @@ func set_add(stat: StringName, key: StringName, amount: float) -> void:
 	_invalidate(stat)
 
 
-## adds to this key's existing flat bonus — for upgrades that stack.
+## adds to this key's existing flat bonus, for upgrades that stack.
 func stack_add(stat: StringName, key: StringName, amount: float) -> void:
 	set_add(stat, key, get_add(stat, key) + amount)
 

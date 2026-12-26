@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "ripper hound" — runs you down and bites. the bite has a short wind-up, so
+# "ripper hound": runs you down and bites. the bite has a short wind-up, so
 # a dash or a step back makes it whiff.
 
 const REACH: float = 1.5

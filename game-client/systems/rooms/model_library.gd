@@ -2,8 +2,7 @@ class_name ModelLibrary
 extends RefCounted
 
 # pulls named pieces out of the multi-part model files (the obstacle set and
-# the prop set) once, and hands out copies on demand. the old code
-# instantiated the whole file again for every single obstacle it placed.
+# the prop set) once, and hands out copies on demand.
 
 const SETS: Dictionary = {
 	"obstacles": "res://assets/models/grafted-brood-obstacles.glb",

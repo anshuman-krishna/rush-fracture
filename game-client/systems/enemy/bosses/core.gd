@@ -1,6 +1,6 @@
 extends BossBase
 
-# fracture core — the thing the hive grew around. it never moves. the room
+# fracture core: the thing the hive grew around. it never moves. the room
 # does: spirals of orbs, lances across the floor, and a pull toward the
 # centre that ends in a blast.
 

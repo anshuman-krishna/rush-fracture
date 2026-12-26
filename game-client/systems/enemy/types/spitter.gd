@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "bile spitter" — lobs acid over cover. each shot marks where it will land
+# "bile spitter": lobs acid over cover. each shot marks where it will land
 # and leaves a burning pool there, so it punishes standing still.
 
 const PREFERRED_RANGE: float = 16.0

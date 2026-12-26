@@ -131,11 +131,6 @@ class RoomData extends RefCounted:
 	var cleared_at: float = 0.0
 	var metadata: Dictionary = {}
 
-	## older code read this flag; rewards are now a named type.
-	var reward_flag: bool:
-		get:
-			return reward != RoomDefinitions.REWARD_NONE
-
 	func is_boss() -> bool:
 		return type == RoomDefinitions.RoomType.BOSS
 

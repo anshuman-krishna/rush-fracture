@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "sting drone" — hovers overhead and circles, firing needle bursts down at
+# "sting drone": hovers overhead and circles, firing needle bursts down at
 # you. it is the reason to look up.
 
 const ORBIT_RADIUS: float = 10.0

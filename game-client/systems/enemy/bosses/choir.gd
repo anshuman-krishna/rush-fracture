@@ -1,6 +1,6 @@
 extends BossBase
 
-# the choir — three mouths on one stem. it keeps its distance and fills the
+# the choir: three mouths on one stem. it keeps its distance and fills the
 # room with patterns: rings to thread, a line of blasts walking toward you,
 # spokes that leave only the gaps between them.
 

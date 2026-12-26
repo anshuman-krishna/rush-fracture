@@ -1,7 +1,7 @@
 class_name Ripper
 extends BaseWeapon
 
-# "ripper" — throws a saw disc that cuts through bodies and bounces off
+# "ripper": throws a saw disc that cuts through bodies and bounces off
 # walls. in a tight room one disc can hit the same pack three times.
 
 const SPEED: float = 42.0

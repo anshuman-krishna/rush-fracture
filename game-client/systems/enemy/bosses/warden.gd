@@ -1,6 +1,6 @@
 extends BossBase
 
-# brood warden — act one's gatekeeper. holds its ground behind pulses you
+# brood warden: act one's gatekeeper. holds its ground behind pulses you
 # have to jump, calls for help, and once hurt starts dropping onto you.
 
 const PULSE_COLOR: Color = Color(0.2, 0.9, 0.9)

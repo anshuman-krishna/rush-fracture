@@ -1,6 +1,6 @@
 extends BossBase
 
-# fracture titan — the end of act three. everything it does is big enough to
+# fracture titan: the end of act three. everything it does is big enough to
 # see coming: the question is whether you are still fast enough to care.
 
 const SLAM_COLOR: Color = Color(1.0, 0.3, 0.05)

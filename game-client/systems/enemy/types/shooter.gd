@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "spore marksman" — holds mid range and fires short bursts of bolts. the
+# "spore marksman": holds mid range and fires short bursts of bolts. the
 # bolts travel, so strafing and cover both work.
 
 const PREFERRED_RANGE: float = 13.0

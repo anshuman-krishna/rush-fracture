@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "broodling" — tiny, fast, weak, and never alone. weaves as it runs so a
+# "broodling": tiny, fast, weak, and never alone. weaves as it runs so a
 # pack is hard to line up.
 
 const REACH: float = 0.9

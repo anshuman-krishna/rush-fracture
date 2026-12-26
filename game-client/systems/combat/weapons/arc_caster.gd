@@ -1,7 +1,7 @@
 class_name ArcCaster
 extends BaseWeapon
 
-# "synapse coil" — lightning that picks its own targets. point it roughly at
+# "synapse coil": lightning that picks its own targets. point it roughly at
 # a crowd and it jumps from body to body, slowing each one. runs on a battery
 # that drains while firing and refills when you stop.
 

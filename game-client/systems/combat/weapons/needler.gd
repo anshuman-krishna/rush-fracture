@@ -1,7 +1,7 @@
 class_name Needler
 extends BaseWeapon
 
-# "needle hive" — a stream of quills that bend toward whatever is near the
+# "needle hive": a stream of quills that bend toward whatever is near the
 # crosshair and stay stuck in it. enough quills in one body detonate together,
 # so it starts weak and ends every fight with a bang.
 

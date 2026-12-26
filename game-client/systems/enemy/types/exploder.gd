@@ -1,6 +1,6 @@
 extends EnemyBase
 
-# "swelling spore" — sprints at you and detonates. it stops and swells for a
+# "swelling spore": sprints at you and detonates. it stops and swells for a
 # moment first, which is your window to get out of the circle or to pop it
 # early, in which case the blast is your weapon against everything near it.
 
@@ -76,6 +76,5 @@ func _detonate(self_triggered: bool) -> void:
 					hc.take_damage(int(FRIENDLY_DAMAGE), DamageInfo.make(int(FRIENDLY_DAMAGE), DamageInfo.KIND_BLAST))
 
 	if self_triggered and health and health.is_alive():
-		# going through the health component is what tells the room this
-		# enemy is gone; skipping it used to leave rooms unclearable
+		# the room only hears of this through the health component
 		health.kill()
