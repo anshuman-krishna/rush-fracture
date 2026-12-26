@@ -25,6 +25,7 @@ const ROWS: Array = [
 	["deal the upgrade cards again", "reroll", "", ""],
 	["continue to the next room", "jump", "", ""],
 	["leave the altar, go back", "", "Escape", "back"],
+	["online: who is here, and how they are doing", "scoreboard", "", ""],
 	["hide the hud", "", "F2", "none"],
 	["pause", "pause", "", ""],
 ]

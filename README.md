@@ -193,6 +193,8 @@ online sessions of two to five players and direct ones of two to four have been 
 - **race**: a short four-room gauntlet scored on kills, damage and rooms, ending in a duel in the last arena.
 - **pvp encounter**: the same gauntlet, played for the duel.
 
+hold tab (back on a pad) to see everybody in the run: health, kills, damage, how long the way to the host is, and who is reconnecting.
+
 the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. other players carry a tag with their name and health: online the name they claimed on the server, on a local network the one under settings. online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
 
 ---
@@ -238,6 +240,7 @@ the typeface is [Barlow](https://github.com/jpt/barlow), under the SIL open font
 | deal the upgrade cards again (three per run) | R | Y / triangle |
 | continue to the next room | space | A / cross |
 | back, leave the altar | escape | B / circle |
+| online: who is here | hold tab | hold back / share |
 | hide hud | F2 | |
 | screenshot | F12 | |
 | restart the run (solo, hold one second) | hold R | hold Y / triangle |

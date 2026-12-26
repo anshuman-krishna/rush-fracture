@@ -2581,6 +2581,9 @@ msgstr "quitter l'autel, revenir en arrière"
 msgid "hide the hud"
 msgstr "cacher l'affichage de jeu"
 
+msgid "online: who is here, and how they are doing"
+msgstr "en ligne : qui est là, et comment ça se passe pour chacun"
+
 msgid "red circles and lanes on the floor are attacks about to land. get out of them."
 msgstr "les cercles et les bandes rouges au sol sont des attaques sur le point de tomber. sors-en."
 
@@ -3287,6 +3290,27 @@ msgstr "score"
 
 msgid "rooms"
 msgstr "salles"
+
+msgid "%d ms"
+msgstr "%d ms"
+
+msgid "host"
+msgstr "hôte"
+
+msgid "reconnecting"
+msgstr "reconnexion"
+
+msgid "down"
+msgstr "à terre"
+
+msgid "ping"
+msgstr "ping"
+
+msgid "damage"
+msgstr "dégâts"
+
+msgid "health"
+msgstr "vie"
 
 msgid "bosses"
 msgstr "boss"

@@ -27,6 +27,7 @@ const QUICK_RESTART_HOLD: float = 1.0
 @onready var reactions: Reactions = $"../Reactions"
 @onready var rewards: Rewards = $"../Rewards"
 @onready var doors: Doors = $"../Doors"
+@onready var standings: Standings = $"../Standings"
 @onready var versus: Versus = $"../Versus"
 @onready var deadline: Deadline = $"../Deadline"
 @onready var training: Training = $"../Training"
@@ -35,6 +36,7 @@ const QUICK_RESTART_HOLD: float = 1.0
 @onready var damage_vignette: DamageVignette = $"../UI/DamageVignette"
 @onready var hud: Hud = $"../UI/Hud"
 @onready var room_announce: RoomAnnounce = $"../UI/RoomAnnounce"
+@onready var scoreboard: Scoreboard = $"../UI/Scoreboard"
 @onready var summary_ui: RunSummaryUI = $"../UI/RunSummary"
 @onready var pause_menu: PauseMenu = $"../UI/PauseMenu"
 
@@ -160,6 +162,8 @@ func _find_session() -> void:
 	network_manager = get_node_or_null("/root/NetworkManager") as NetworkManager
 	if network_manager:
 		party.bind(network_manager)
+		standings.bind(game_mode, network_manager)
+		scoreboard.bind(game_mode, network_manager, player_manager, standings)
 		network_manager.server_disconnected.connect(_on_session_over)
 	versus.bind(game_mode, network_manager)
 	if not Game.is_online():

@@ -16,14 +16,14 @@ const NOT_SHOWN: Array[String] = ["Authorization: Bearer ", "Content-Type: appli
 ## words the languages share
 const THE_SAME: Dictionary[String, Array] = {"fr": ["ascension", "ascension %d", "ascendant", "berserker", "boss", "boss rush", "%d boss", "cascade", "charge",
 		"codex", "combat", "combo", "cyan", "essence", "extinction", "magenta", "menu",
-		"mutant", "mutation", "mutations", "pause", "phase %d", "ping %d ms", "%d points", "progression", "rare", "ricochet", "score", "sprint", "standard",
+		"mutant", "mutation", "mutations", "pause", "phase %d", "ping", "%d ms", "ping %d ms", "%d points", "progression", "rare", "ricochet", "score", "sprint", "standard",
 		"versus", "auto", "Menu", "Options", "Plus", "Triangle"]}
 
 ## lists of single words, all of them shown
 const LISTS: Array = [InputSetup.BUTTON_LABELS, InputSetup.SHARED_LABELS, RoomDefinitions.REWARD_NAMES, RoomGenerator.RUSH_LEVEL_NAMES,
 		PathChoiceUI.DANGER_WORDS, BenchUI.PAGE_NAMES, Dummy.NAMES, LobbyBox.TOGETHER, ProgressionPanel.TABS, ProgressionPanel.UNLOCK_HEADINGS,
 		SettingsPanel.ACTION_LABELS, SettingsPanel.QUALITY_NAMES, GameSettings.WINDOW_MODES, GameSettings.CROSSHAIR_STYLES, GameSettings.CROSSHAIR_COLOR_NAMES,
-		AimAssist.LEVEL_NAMES, Vfx.WARNING_PALETTE_NAMES, RunSummaryUI.SHARDS_FOR, UpgradeDefinitions.RARITY_COMMON,
+		AimAssist.LEVEL_NAMES, Vfx.WARNING_PALETTE_NAMES, Scoreboard.COLUMNS, RunSummaryUI.SHARDS_FOR, UpgradeDefinitions.RARITY_COMMON,
 		UpgradeDefinitions.RARITY_RARE, UpgradeDefinitions.RARITY_EPIC, UpgradeDefinitions.RARITY_CURSED]
 ## what the engine calls keys (see InputSetup.key_name)
 const KEYS: Array[String] = ["Space", "Shift", "Escape", "Enter", "Backspace", "Up", "Down", "Left", "Right", "Insert", "Delete", "Home", "End",

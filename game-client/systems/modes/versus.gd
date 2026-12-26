@@ -1,8 +1,7 @@
 class_name Versus
 extends Node
 
-# what a versus match adds to a run: a scoreboard everyone shares, and the
-# duel in the last room that decides it.
+# what a versus match adds to a run: the duel in the last room that decides it.
 
 signal duel_began
 signal decided(won: bool)
@@ -16,6 +15,7 @@ var _net: NetworkManager
 @onready var _run: RunManager = $"../RunManager"
 @onready var _rooms: RoomController = $"../RoomController"
 @onready var _party: Party = $"../Party"
+@onready var _standings: Standings = $"../Standings"
 @onready var _players: PlayerManager = $"../PlayerManager"
 @onready var _fractures: FractureManager = $"../FractureManager"
 @onready var _audio: AudioManager = $"../AudioManager"
@@ -53,35 +53,13 @@ func on_room_cleared() -> bool:
 	if not _modes.is_versus():
 		return false
 	_modes.on_race_room_cleared(Game.peer_id())
-	_share_score.call_deferred()
+	_standings.share.call_deferred()
 	if not _modes.should_start_encounter() and not _run.data.is_final_room():
 		return false
 	# the host opens the duel for everyone; a client just waits for it
 	if Game.is_host_or_solo():
 		_open_duel()
 	return true
-
-
-# --- the scoreboard ---------------------------------------------------------------
-
-# each player's own game counts their kills, damage and rooms, so it tells the others.
-
-func _share_score() -> void:
-	if not Game.is_online() or not _modes.is_versus():
-		return
-	_modes.ensure_score(Game.peer_id())
-	var mine: GameModeManager.MatchScore = _modes.scores[Game.peer_id()]
-	_rpc_score.rpc(mine.enemy_kills, mine.damage_dealt, mine.rooms_cleared)
-
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_score(kills: int, damage: int, rooms: int) -> void:
-	var sender: int = multiplayer.get_remote_sender_id()
-	_modes.ensure_score(sender)
-	var theirs: GameModeManager.MatchScore = _modes.scores[sender]
-	theirs.enemy_kills = clampi(kills, 0, 100000)
-	theirs.damage_dealt = clampi(damage, 0, 100000000)
-	theirs.rooms_cleared = clampi(rooms, 0, 1000)
 
 
 # --- the duel ---------------------------------------------------------------------
@@ -108,7 +86,7 @@ func _begin_duel() -> void:
 	_fractures.end_fracture()
 	_rooms.clear_for_duel()
 	# deferred: the kill that ended the room is still being counted
-	_share_score.call_deferred()
+	_standings.share.call_deferred()
 	duel_began.emit()
 	_announce.show_fracture("pvp encounter", "last one standing")
 	_audio.set_music_state(AudioManager.MusicState.BOSS)

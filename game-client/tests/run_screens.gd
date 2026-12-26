@@ -14,7 +14,7 @@ const HttpStub: Script = preload("res://tests/unit/http_stub.gd")
 const SECRET: String = "rfp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 ## what players and machines are called, and no language changes
 const NAMES: Array[String] = ["RUSH FRACTURE", "magpie", "rook", "wren", "corvid", "Ворон", "a name of twenty let",
-		"xbox", "playstation", "nintendo", "http", "rush.example.com", "English", "français", "Ctrl", "Alt"]
+		"xbox", "playstation", "nintendo", "http", "rush.example.com", "English", "français", "Ctrl", "Alt", "Tab"]
 
 var _out: String = "user://screens"
 var _only: PackedStringArray = PackedStringArray()
@@ -43,6 +43,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
+	InputSetup.ensure()
 	if _words_only:
 		_speak_in_marks()
 	var taken: int = 0
@@ -114,6 +115,7 @@ func _read(node: Node, screen: String) -> void:
 ## a fresh player, and nothing on the tree from the screen before.
 func _start_over() -> void:
 	paused = false
+	Input.action_release("scoreboard")
 	for path: String in [PlayerProfile.save_path, GameSettings.save_path, OnlineAccount.save_path]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	for node: Node in root.get_children():
@@ -521,16 +523,35 @@ func _over_the_game(panel: Control) -> void:
 	root.add_child(layer)
 
 
-func screen_waiting_for_the_host() -> void:
+## a session with nobody at the other end.
+func _session(us: int, away: int) -> NetworkManager:
 	var net: NetworkManager = NetworkManager.new()
 	root.add_child(net)
 	net.set_process(false)
 	net.state = NetworkManager.State.CONNECTED
-	net.local_peer_id = 7
-	net.connected_peers = [1, 7]
-	net.names = {1: "magpie", 7: "rook"}
-	net.away = {1: Time.get_ticks_msec()}
-	_over_the_game(ConnectionHold.new(net, func() -> bool: return false))
+	net.local_peer_id = us
+	net.connected_peers = [1, 7, 9]
+	net.names = {1: "magpie", 7: "rook", 9: "wren"}
+	net.away = {away: Time.get_ticks_msec()}
+	return net
+
+
+func screen_waiting_for_the_host() -> void:
+	_over_the_game(ConnectionHold.new(_session(7, 1), func() -> bool: return false))
+
+
+func screen_scoreboard() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_STANDARD)
+	var net: NetworkManager = _session(1, 9)
+	game.standings.bind(game.game_mode, net)
+	game.scoreboard.bind(game.game_mode, net, game.player_manager, game.standings)
+	var kills: int = 41
+	for id: int in [1, 7, 9]:
+		game.standings.of(id).enemy_kills = kills
+		game.standings.of(id).damage_dealt = kills * 263
+		game.standings.pings[id] = kills
+		kills -= 9
+	Input.action_press("scoreboard")
 
 
 func screen_ghost() -> void:
