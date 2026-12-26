@@ -3,6 +3,8 @@
 
 a fast first-person roguelike built in godot 4.6. you fight through a living hive one arena at a time, building a different set of weapons, upgrades and mutations every run, alone or with friends. a companion go backend carries online play by room code (no ip addresses shared, no ports opened) and an optional leaderboard; the game only talks to it when a server address is set.
 
+![looking down the carbine across an arena full of ribs and pylons, blue all over. it is the first of six rooms, there are 78 seconds left on the clock, and a fracture has just made everything faster](docs/fight.jpg)
+
 ---
 
 ## current state
@@ -43,7 +45,13 @@ flowchart LR
 
 between rooms you usually choose where to go next: a harder room with a better reward, a shop, or a place to heal.
 
+| ![three cards: a gauntlet of three waves, an altar to spend essence at, and a room with an elite. each says how dangerous it is and what it pays](docs/path.jpg) | ![three upgrades to choose from: a cursed one with more critical damage and less health, a common and a rare one](docs/upgrade.jpg) |
+|---|---|
+| which way | and what for |
+
 ### modes
+
+![the title screen: ten modes, four difficulties, a seed, and online play underneath](docs/title.jpg)
 
 | mode | what it is |
 |------|------------|
@@ -69,6 +77,8 @@ between rooms you usually choose where to go next: a harder room with a better r
 ### the training room
 
 **training**, next to start run, is a room where nothing counts. husks stand and stroll on a range, every enemy of the game can be called in, as an elite too, and a bench hands out any weapon, upgrade and mutation, all of them at once if you like. a meter shows your damage a second while you shoot. dying costs a moment, and nothing in there is saved or reported.
+
+![the range: four husks at the far end, and the damage meter on the left](docs/training.jpg)
 
 somebody's first solo run opens there with a lesson: look, run, jump, dash, slide, jump out of a slide, slam, shoot, use the weapon's special. a step is over when you have done it. holding E (X on an xbox pad) leaves it early, and the run you asked for begins.
 
