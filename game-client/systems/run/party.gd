@@ -298,6 +298,6 @@ func curse() -> float:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rpc_curse(amount: float) -> void:
-	if Game.is_host_or_solo():
+	if Game.is_host_or_solo() and is_finite(amount):
 		_curses[multiplayer.get_remote_sender_id()] = clampf(amount, 0.0, 2.0)
 		curse_changed.emit()

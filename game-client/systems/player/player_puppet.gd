@@ -6,6 +6,8 @@ extends Node3D
 
 const MODEL: String = "res://assets/models/grafted-brood-host.glb"
 const CATCH_UP: float = 18.0
+## no arena is that wide, and nobody that fast
+const FAR: float = 1000.0
 
 static var show_tags: bool = true
 
@@ -36,6 +38,9 @@ func _init(player: PlayerController) -> void:
 
 ## moves the body toward where its owner last said it was.
 func follow(delta: float) -> void:
+	_write_tag()
+	if not _makes_sense():
+		return
 	var near: float = clampf(CATCH_UP * delta, 0.0, 1.0)
 	_player.global_position = _player.global_position.lerp(_player.sync_position, near)
 	_player.rotation.y = lerp_angle(_player.rotation.y, _player.sync_rotation_y, near)
@@ -44,7 +49,13 @@ func follow(delta: float) -> void:
 	var sliding: bool = (_player.sync_flags & 1) != 0
 	_model.scale.y = lerpf(_model.scale.y, 0.6 if sliding else 1.0, clampf(12.0 * delta, 0.0, 1.0))
 	_circle((_player.sync_flags >> 2) & 7, delta)
-	_write_tag()
+
+
+## a position that is not a number would never be one again, and every enemy
+## that goes for this player would be lost with them.
+func _makes_sense() -> bool:
+	return _player.sync_position.length() < FAR and _player.sync_velocity.length() < FAR \
+			and is_finite(_player.sync_rotation_y) and is_finite(_player.sync_head_rotation_x)
 
 
 func _write_tag() -> void:

@@ -90,6 +90,29 @@ func test_curses_add_up() -> void:
 	near(game.party.curse(), 2.1, "a message can only claim so much")
 	guest_says(&"_rpc_curse", [-5.0])
 	near(game.party.curse(), 0.1, "and nothing below nothing")
+	guest_says(&"_rpc_curse", [NAN])
+	near(game.party.curse(), 0.1, "or that is no number at all")
+
+
+func test_a_guest_who_is_nowhere_stays_where_they_were() -> void:
+	await start()
+	var guest: PlayerController = game.player_spawner.spawn_for_peer(GUEST)
+	var puppet: PlayerPuppet = guest.get_node("Puppet")
+	var here: Vector3 = Vector3(3.0, 1.0, 0.0)
+	guest.sync_position = here
+	puppet.follow(1.0)
+	check(guest.global_position.is_equal_approx(here), "where they say they are")
+	for nowhere: Vector3 in [Vector3(NAN, 1.0, 0.0), Vector3(0.0, INF, 0.0), Vector3(1e30, 1.0, 0.0)]:
+		guest.sync_position = nowhere
+		puppet.follow(1.0)
+		check(guest.global_position.is_equal_approx(here), "and not where nobody can be")
+	guest.sync_position = here + Vector3.RIGHT
+	guest.sync_velocity = Vector3(NAN, 0.0, 0.0)
+	puppet.follow(1.0)
+	check(guest.velocity.is_finite(), "enemies aim ahead of a player by their speed")
+	guest.sync_velocity = Vector3.ZERO
+	puppet.follow(1.0)
+	check(guest.global_position.is_equal_approx(here + Vector3.RIGHT), "and on from there once it makes sense")
 
 
 func test_a_guest_ends_no_match() -> void:
