@@ -49,7 +49,7 @@ func _regrow() -> void:
 ## marks a spot, then hits whatever is still standing on it.
 func _strike() -> void:
 	var dice: RandomNumberGenerator = _rooms.dice
-	var at: Vector3 = _rooms.arena.random_point(dice, 3.0)
+	var at: Vector3 = _rooms.arena.shape.random_point(dice, 3.0)
 	var living: Array[CharacterBody3D] = Game.players().get_living_players()
 	if not living.is_empty() and dice.randf() < 0.6:
 		# near someone, not on them: stand still and it finds you

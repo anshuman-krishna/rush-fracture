@@ -75,7 +75,7 @@ var force_condition: String = ""
 ## how long a choice panel must have been open before the bot answers it.
 ## the screenshot runner raises this so a panel is fully drawn when captured.
 var panel_think: float = 0.0
-## a layout to build every open-choice fight room in (see ArenaBuilder).
+## a layout to build every open-choice fight room in (see ArenaLayouts).
 var force_layout: String = ""
 ## never press "continue" between rooms (to test the auto-continue setting)
 var no_continue: bool = false
@@ -558,7 +558,7 @@ func _track_progress(delta: float, gm: GameManager) -> void:
 					fields.append(String(zone.get("kind")))
 			print("[bot] room %d/%d %s act=%d biome=%s layout=%s diff=%.2f budget=%.1f reward=%s condition=%s fields=%s t=%.1fs" % [
 				data.current_room_index + 1, data.total_rooms(), room.title(), room.act + 1, room.biome,
-				gm.room_controller.builder.template if gm.room_controller.builder else "?",
+				gm.room_controller.arena.layout,
 				room.difficulty, room.enemy_budget, room.reward,
 				String(RoomConditions.of(room)) if RoomConditions.of(room) != &"" else "-", ",".join(fields) if not fields.is_empty() else "-", _sim_time])
 	if key != _progress_key:

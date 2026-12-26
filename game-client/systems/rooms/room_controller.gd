@@ -32,8 +32,7 @@ var room_active: bool = false
 ## for later remembers the value and does nothing if it has changed, so an
 ## explosion set off in one room can never land in the next.
 var room_token: int = 0
-var arena: ArenaShape
-var builder: ArenaBuilder
+var arena: Arena
 var waves: Waves = Waves.new()
 var look: RoomLook
 ## for everything that is not part of the room's own seed
@@ -93,9 +92,7 @@ func enter_room(room: RunData.RoomData) -> void:
 	conditions.settle(room)
 	drops.no_orbs = RoomConditions.of(room) == &"famine"
 
-	builder = ArenaBuilder.new()
-	builder.build(room, _room_dice, arena_root, hazards, _lib)
-	arena = builder.shape
+	arena = ArenaBuilder.build(room, _room_dice, arena_root, hazards, _lib)
 	breakables.collect(arena_root, room.biome)
 	look.wear(room.biome, room.is_boss())
 	if room.is_peaceful():
@@ -111,7 +108,6 @@ func clear_current_room() -> void:
 	breakables.forget()
 	clear_for_duel()
 	active_room = null
-	builder = null
 	brood.settle(null)
 
 
@@ -139,7 +135,7 @@ func _begin_encounter() -> void:
 		return
 	if active_room.is_boss():
 		enemies_alive = 1
-		brood.spawn_boss(builder.boss_spawn)
+		brood.spawn_boss(arena.boss_spawn)
 		return
 	if active_room.is_peaceful():
 		room_active = false
@@ -222,14 +218,14 @@ func _finish_room() -> void:
 # --- places -----------------------------------------------------------------------
 
 func clamp_to_arena(pos: Vector3, margin: float = 0.5) -> Vector3:
-	return arena.clamp_point(pos, margin + 0.6) if arena else pos
+	return arena.shape.clamp_point(pos, margin + 0.6) if arena else pos
 
 
 func player_spawn_point(index: int) -> Vector3:
 	if index <= 0:
-		return builder.player_spawn
+		return arena.player_spawn
 	var a: float = TAU * float(index) / 4.0
-	return builder.player_spawn + Vector3(cos(a), 0, sin(a)) * 2.5
+	return arena.player_spawn + Vector3(cos(a), 0, sin(a)) * 2.5
 
 
 ## where duellist number `slot` of `count` starts: spread evenly around the
@@ -239,7 +235,7 @@ func duel_spawn_point(slot: int, count: int) -> Vector3:
 	var dir: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
 	for distance: float in [14.0, 11.0, 17.0, 8.0, 20.0, 5.0]:
 		var p: Vector3 = dir * distance
-		if arena.contains(p.x, p.z, 1.5) and not builder.is_blocked(p.x, p.z, 1.0):
+		if arena.shape.contains(p.x, p.z, 1.5) and not arena.is_blocked(p.x, p.z, 1.0):
 			return p + Vector3(0, 2.0, 0)
 	return clamp_to_arena(dir * 10.0, 1.0) + Vector3(0, 2.0, 0)
 
@@ -249,8 +245,8 @@ func open_ground(type_id: StringName) -> Vector3:
 	var players: Array[CharacterBody3D] = Game.players().get_all_players()
 	var best: Vector3 = Vector3.ZERO
 	for attempt: int in 16:
-		var p: Vector3 = arena.random_point(dice, 3.0)
-		if builder.is_blocked(p.x, p.z, 1.0):
+		var p: Vector3 = arena.shape.random_point(dice, 3.0)
+		if arena.is_blocked(p.x, p.z, 1.0):
 			continue
 		best = p
 		var far_enough: float = ELBOW_ROOM if attempt < 10 else ELBOW_ROOM_AT_WORST
@@ -267,7 +263,7 @@ func _place_focus_prop(room: RunData.RoomData) -> void:
 	if not prop:
 		return
 	Skins.apply(prop, Biome.get_def(room.biome).obstacle_skin)
-	prop.position = builder.focus_point + Vector3(0, 0.1, 0)
+	prop.position = arena.focus_point + Vector3(0, 0.1, 0)
 	prop.scale = Vector3.ONE * 1.4
 	arena_root.add_child(prop)
 	var light: OmniLight3D = OmniLight3D.new()
@@ -278,5 +274,5 @@ func _place_focus_prop(room: RunData.RoomData) -> void:
 	light.light_energy = 4.0
 	light.omni_range = 14.0
 	light.shadow_enabled = false
-	light.position = builder.focus_point + Vector3(0, 3.0, 0)
+	light.position = arena.focus_point + Vector3(0, 3.0, 0)
 	arena_root.add_child(light)
