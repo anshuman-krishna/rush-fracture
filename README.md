@@ -275,7 +275,7 @@ settings open from the main menu or the pause menu: keys can be rebound, along w
 - **language**: english or french. it starts in the computer's own when that is one of them
 - **display**: window (windowed, borderless, fullscreen), frame rate cap, render scale for slower machines, a frame rate counter
 - **crosshair**: five styles, size and colour
-- **accessibility**: floor warnings in one colour that does not rely on telling red from green (yellow, magenta or white), reduce flashing, name tags over other players
+- **accessibility**: one colour for everything that hurts, instead of the many the attacks come in: yellow if you do not tell red from green, magenta if you do not tell blue from yellow, or white. the lines on the floor turn grey with it, and what helps you (jump pads, drops, the good fields) turns blue, so that nothing else looks like danger. every enemy can have an outline in white, yellow or cyan. there is also less flashing, and name tags over other players
 - **online**: the server's address and your name there, which you can claim, change, carry to another computer with a recovery code, or remove together with every score
 - **convenience**: slide as a toggle instead of a hold, go on to the next room by itself, no ghost, pause a solo run and mute when the window loses focus
 - the title screen remembers the mode you played last; progression, **history** lists your last 25 runs (click one to copy its seed); the codex can be searched
@@ -448,7 +448,7 @@ a few rules the code follows:
 - no store assets (trailer, capsule art)
 - online play needs someone to run the backend (it carries the relay). strangers find each other through a list of open rooms, there is no matchmaking. there is no host migration either: when the host leaves for good, the room ends
 - controller support is checked with simulated input, not yet with a physical xbox or playstation pad in someone's hands; aim assist strength is a first guess
-- the french has not been read by a native speaker yet, and there are no colour-blind modes beyond the colour of floor warnings
+- the french has not been read by a native speaker yet, and the colours for colour-blind players are checked against a simulation of their eyes, not by somebody who has them
 - windows and macos builds are unsigned; the windows and linux exports have been built and the windows one started, the macos one has not been tried
 - the server refuses runs that could not have happened, but it cannot prove that somebody played one (see "backend")
 - in a duel the host's own hits land a round trip sooner than a client's

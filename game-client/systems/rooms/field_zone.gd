@@ -52,7 +52,11 @@ var radius: float = 3.5
 var _tick: float = 0.0
 var _key: StringName = &""
 var _players: Array[PlayerController] = []
+var _disc: MeshInstance3D
 var _rim: MeshInstance3D
+var _inner: MeshInstance3D
+var _tag: Label3D
+var _light: OmniLight3D
 var _phase: float = 0.0
 
 
@@ -72,7 +76,16 @@ static func effect_text(id: StringName) -> String:
 
 
 static func color_of(id: StringName) -> Color:
-	return KINDS.get(id, {}).get("color", Color.WHITE)
+	var def: Dictionary = KINDS[id]
+	return SafeColors.for_help(def.color) if helps(def) else SafeColors.for_burden(def.color)
+
+
+## taking less damage is good; everything else is good when it goes up.
+static func helps(def: Dictionary) -> bool:
+	if def.has("heal"):
+		return true
+	var factor: float = def.factor
+	return factor < 1.0 if def.stat == &"damage_taken" else factor > 1.0
 
 
 func _ready() -> void:
@@ -90,43 +103,50 @@ func _ready() -> void:
 	col.position.y = 1.2
 	add_child(col)
 
-	var tint: Color = color_of(kind)
 	# a faint floor, a bright edge and an inner ring: a hazard is a filled
 	# pool, a field is an outline you can read through
-	var floor_disc: MeshInstance3D = Vfx.make_flat(0.0, Color(tint.r, tint.g, tint.b, 0.1))
-	floor_disc.scale = Vector3(radius, 1.0, radius)
-	floor_disc.position.y = Vfx.GROUND_Y
-	add_child(floor_disc)
-	_rim = Vfx.make_flat(0.93, Color(tint.r, tint.g, tint.b, 0.95))
-	_rim.scale = Vector3(radius, 1.0, radius)
-	_rim.position.y = Vfx.GROUND_Y + 0.01
-	add_child(_rim)
-	var inner: MeshInstance3D = Vfx.make_flat(0.9, Color(tint.r, tint.g, tint.b, 0.5))
-	inner.scale = Vector3(radius * 0.55, 1.0, radius * 0.55)
-	inner.position.y = Vfx.GROUND_Y + 0.01
-	add_child(inner)
+	_disc = _add_ring(0.0, radius, 0.0)
+	_rim = _add_ring(0.93, radius, 0.01)
+	_inner = _add_ring(0.9, radius * 0.55, 0.01)
 
-	var tag: Label3D = Label3D.new()
-	tag.text = "%s\n%s" % [display_name(kind), effect_text(kind)]
-	tag.font = UiKit.font_bold()
-	tag.font_size = 44
-	tag.pixel_size = 0.009
-	tag.outline_size = 10
-	tag.modulate = tint.lightened(0.25)
-	tag.outline_modulate = Color(0, 0, 0, 0.8)
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position.y = 2.7
-	add_child(tag)
+	_tag = Label3D.new()
+	_tag.text = "%s\n%s" % [display_name(kind), effect_text(kind)]
+	_tag.font = UiKit.font_bold()
+	_tag.font_size = 44
+	_tag.pixel_size = 0.009
+	_tag.outline_size = 10
+	_tag.outline_modulate = Color(0, 0, 0, 0.8)
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.position.y = 2.7
+	add_child(_tag)
 
-	var light: OmniLight3D = OmniLight3D.new()
-	light.light_color = tint
-	light.light_energy = 0.9
-	light.omni_range = radius * 1.6
-	light.shadow_enabled = false
-	light.position.y = 0.9
-	add_child(light)
+	_light = OmniLight3D.new()
+	_light.light_energy = 0.9
+	_light.omni_range = radius * 1.6
+	_light.shadow_enabled = false
+	_light.position.y = 0.9
+	add_child(_light)
+	add_to_group(SafeColors.PAINTED)
+	repaint()
 
 	_tick = randf() * TICK
+
+
+func _add_ring(hole: float, reach: float, height: float) -> MeshInstance3D:
+	var out: MeshInstance3D = Vfx.make_flat(hole, Color.WHITE)
+	out.scale = Vector3(reach, 1.0, reach)
+	out.position.y = Vfx.GROUND_Y + height
+	add_child(out)
+	return out
+
+
+func repaint() -> void:
+	var tint: Color = color_of(kind)
+	_disc.set_instance_shader_parameter("tint", Color(tint, 0.1))
+	_rim.set_instance_shader_parameter("tint", Color(tint, 0.95))
+	_inner.set_instance_shader_parameter("tint", Color(tint, 0.5))
+	_tag.modulate = tint.lightened(0.25)
+	_light.light_color = tint
 
 
 func _exit_tree() -> void:
@@ -183,11 +203,8 @@ func _affect_player(p: PlayerController, def: Dictionary) -> void:
 ## the field's multiplier as this player feels it: their own stats can make
 ## a helpful field stronger and a harmful one weaker.
 static func player_factor(def: Dictionary, stats: StatBlock) -> float:
-	var factor: float = float(def.factor)
-	# taking less damage is good; everything else is good when it goes up
-	var helps: bool = factor < 1.0 if def.stat == &"damage_taken" else factor > 1.0
-	var strength: float = stats.value(&"field_boon") if helps else stats.value(&"field_bane")
-	return maxf(0.1, 1.0 + (factor - 1.0) * strength)
+	var strength: float = stats.value(&"field_boon") if helps(def) else stats.value(&"field_bane")
+	return maxf(0.1, 1.0 + (float(def.factor) - 1.0) * strength)
 
 
 func _release(p: PlayerController) -> void:

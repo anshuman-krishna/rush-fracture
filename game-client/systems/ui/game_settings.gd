@@ -69,8 +69,9 @@ var mute_unfocused: bool = false
 # accessibility
 ## a key of Words.LANGUAGES
 var language: String = ""
-## Vfx.WARNING_PALETTE_NAMES index for floor warnings
-var warning_palette: int = 0
+## see SafeColors: an index of DANGER_NAMES and one of EDGE_NAMES
+var danger_color: int = 0
+var enemy_edge: int = 0
 var reduce_flashing: bool = false
 ## name tags with health over the other players (online)
 var name_tags: bool = true
@@ -140,7 +141,9 @@ static func load_settings() -> GameSettings:
 	s.language = _text(config, "access", "language", 8)
 	if not Words.LANGUAGES.has(s.language):
 		s.language = ""
-	s.warning_palette = int(_num(config, "access", "warning_palette", 0.0, 0.0, float(Vfx.WARNING_COLORS.size() - 1)))
+	# saved as warning_palette since it was the colour of floor warnings alone
+	s.danger_color = int(_num(config, "access", "warning_palette", 0.0, 0.0, float(SafeColors.DANGER.size() - 1)))
+	s.enemy_edge = int(_num(config, "access", "enemy_edge", 0.0, 0.0, float(SafeColors.EDGES.size() - 1)))
 	s.reduce_flashing = _flag(config, "access", "reduce_flashing", false)
 	s.name_tags = _flag(config, "access", "name_tags", true)
 	s.quality = int(_num(config, "display", "quality", 2.0, 0.0, 2.0))
@@ -229,7 +232,8 @@ func save() -> void:
 	config.set_value("flags", "pause_unfocused", pause_unfocused)
 	config.set_value("flags", "mute_unfocused", mute_unfocused)
 	config.set_value("access", "language", language)
-	config.set_value("access", "warning_palette", warning_palette)
+	config.set_value("access", "warning_palette", danger_color)
+	config.set_value("access", "enemy_edge", enemy_edge)
 	config.set_value("access", "reduce_flashing", reduce_flashing)
 	config.set_value("access", "name_tags", name_tags)
 	config.set_value("display", "quality", quality)
@@ -269,7 +273,8 @@ func apply() -> void:
 	Words.speak(language)
 	AppWatch.pause_unfocused = pause_unfocused
 	AppWatch.mute_unfocused = mute_unfocused
-	Vfx.warning_palette = warning_palette
+	SafeColors.danger = danger_color
+	SafeColors.edge = enemy_edge
 	Vfx.reduce_flashing = reduce_flashing
 	_apply_volume()
 	_apply_display()

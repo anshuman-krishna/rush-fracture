@@ -148,7 +148,7 @@ func _draw_laser(locked: bool) -> void:
 	var x_axis: Vector3 = up.cross(d).normalized()
 	var z_axis: Vector3 = x_axis.cross(d).normalized()
 	_laser.global_transform = Transform3D(Basis(x_axis, d, z_axis), _aim_from + span * 0.5)
-	_laser_mat.albedo_color = Color(LOCK_COLOR, 0.95) if locked else Color(LASER_COLOR, 0.55)
+	_laser_mat.albedo_color = SafeColors.for_danger(Color(LOCK_COLOR, 0.95) if locked else Color(LASER_COLOR, 0.55))
 	_laser.visible = true
 
 

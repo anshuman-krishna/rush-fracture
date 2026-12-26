@@ -11,9 +11,11 @@ signal collected(kind: StringName, value: int)
 
 const KIND_ESSENCE: StringName = &"essence"
 const KIND_HEALTH: StringName = &"health"
+const COLORS: Dictionary[StringName, Color] = {KIND_ESSENCE: Color(0.62, 1.0, 0.36), KIND_HEALTH: Color(1.0, 0.3, 0.35)}
 const LIFETIME: float = 30.0
 const MAGNET_SPEED: float = 26.0
 const COLLECT_DISTANCE: float = 1.1
+const REST_HEIGHT: float = 0.45
 
 var kind: StringName = KIND_ESSENCE
 var value: int = 1
@@ -23,8 +25,8 @@ var _age: float = 0.0
 var _settled: bool = false
 var _attracted: bool = false
 var _mesh: MeshInstance3D
+var _material: StandardMaterial3D = StandardMaterial3D.new()
 var _spin: float = 0.0
-var _floor_y: float = 0.45
 
 
 ## pulls this pickup to the player from anywhere (used when a room is cleared).
@@ -41,7 +43,6 @@ static func create(p_kind: StringName, p_value: int) -> Pickup:
 
 
 func _ready() -> void:
-	var color: Color = Color(0.62, 1.0, 0.36) if kind == KIND_ESSENCE else Color(1.0, 0.3, 0.35)
 	_mesh = MeshInstance3D.new()
 	if kind == KIND_ESSENCE:
 		var prism: PrismMesh = PrismMesh.new()
@@ -54,19 +55,22 @@ func _ready() -> void:
 		sphere.radial_segments = 10
 		sphere.rings = 5
 		_mesh.mesh = sphere
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 3.0
-	_mesh.material_override = mat
+	_material.emission_enabled = true
+	_material.emission_energy_multiplier = 3.0
+	_mesh.material_override = _material
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
+	add_to_group(SafeColors.PAINTED)
+	repaint()
 
 	var a: float = randf() * TAU
 	_velocity = Vector3(cos(a) * randf_range(1.5, 4.0), randf_range(4.0, 7.0), sin(a) * randf_range(1.5, 4.0))
 	_spin = randf() * TAU
-	_floor_y = maxf(0.45, global_position.y * 0.0 + 0.45)
+
+
+func repaint() -> void:
+	_material.albedo_color = SafeColors.for_help(COLORS[kind])
+	_material.emission = _material.albedo_color
 
 
 func _physics_process(delta: float) -> void:
@@ -90,7 +94,7 @@ func _physics_process(delta: float) -> void:
 			global_position += _velocity * delta
 			if dist <= COLLECT_DISTANCE:
 				collected.emit(kind, value)
-				Vfx.sparks(global_position, Vector3.UP, (_mesh.material_override as StandardMaterial3D).albedo_color, 4.0, 180.0)
+				Vfx.sparks(global_position, Vector3.UP, _material.albedo_color, 4.0, 180.0)
 				queue_free()
 			return
 		_attracted = false
@@ -98,8 +102,8 @@ func _physics_process(delta: float) -> void:
 	if not _settled:
 		_velocity.y -= 22.0 * delta
 		global_position += _velocity * delta
-		if global_position.y <= _floor_y and _velocity.y < 0.0:
-			global_position.y = _floor_y
+		if global_position.y <= REST_HEIGHT and _velocity.y < 0.0:
+			global_position.y = REST_HEIGHT
 			if absf(_velocity.y) < 2.0:
 				_settled = true
 				_velocity = Vector3.ZERO

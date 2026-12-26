@@ -35,6 +35,8 @@ func _rpc_show(kind: String, a: Vector3, b: Vector3, f1: float, f2: float, color
 
 
 func _show(kind: StringName, a: Vector3, b: Vector3, f1: float, f2: float, color: Color) -> void:
+	if kind != &"ring":
+		color = SafeColors.for_danger(color)
 	match kind:
 		&"circle":
 			Vfx.telegraph_circle(a, f1, f2, color)

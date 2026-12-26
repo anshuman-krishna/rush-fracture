@@ -168,7 +168,7 @@ func _spawn_eruption() -> void:
 	if rooms:
 		at = rooms.clamp_to_arena(at, 1.0)
 	var radius: float = 3.6
-	var color: Color = Color(1.0, 0.45, 0.1)
+	var color: Color = SafeColors.for_danger(Color(1.0, 0.45, 0.1))
 	Vfx.telegraph_circle(at, radius, 0.9, color)
 	var player: PlayerController = _player
 	var token: int = rooms.room_token if rooms else 0

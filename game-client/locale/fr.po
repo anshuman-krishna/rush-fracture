@@ -2587,11 +2587,11 @@ msgstr "cacher l'affichage de jeu"
 msgid "online: who is here, and how they are doing"
 msgstr "en ligne : qui est là, et comment ça se passe pour chacun"
 
-msgid "red circles and lanes on the floor are attacks about to land. get out of them."
-msgstr "les cercles et les bandes rouges au sol sont des attaques sur le point de tomber. sors-en."
-
 msgid "rings that travel along the floor can be jumped."
 msgstr "les anneaux qui courent au sol se sautent."
+
+msgid "circles and lanes that fill up on the floor are attacks about to land. get out of them."
+msgstr "les cercles et les bandes qui se remplissent au sol sont des attaques sur le point de tomber. sors-en."
 
 msgid "hits to the head or a boss's glowing core do extra damage."
 msgstr "toucher la tête, ou le noyau brillant d'un boss, fait plus de dégâts."
@@ -3039,8 +3039,11 @@ msgstr "couleur du viseur"
 msgid "accessibility"
 msgstr "accessibilité"
 
-msgid "floor warning colour"
-msgstr "couleur des alertes au sol"
+msgid "colour of everything that hurts"
+msgstr "couleur de tout ce qui blesse"
+
+msgid "outline around enemies"
+msgstr "contour autour des ennemis"
 
 msgid "reduce flashing"
 msgstr "réduire les éclairs de lumière"

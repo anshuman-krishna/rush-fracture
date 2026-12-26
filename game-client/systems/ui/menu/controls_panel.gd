@@ -30,7 +30,7 @@ const ROWS: Array = [
 	["pause", "pause", "", ""],
 ]
 const TIPS: Array[String] = [
-	"red circles and lanes on the floor are attacks about to land. get out of them.",
+	"circles and lanes that fill up on the floor are attacks about to land. get out of them.",
 	"rings that travel along the floor can be jumped.",
 	"hits to the head or a boss's glowing core do extra damage.",
 	"dash has charges. kills in quick succession build a combo that makes you faster.",

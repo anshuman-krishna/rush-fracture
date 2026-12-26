@@ -23,7 +23,7 @@ const THE_SAME: Dictionary[String, Array] = {"fr": ["ascension", "ascension %d",
 const LISTS: Array = [InputSetup.BUTTON_LABELS, InputSetup.SHARED_LABELS, RoomDefinitions.REWARD_NAMES, RoomGenerator.RUSH_LEVEL_NAMES,
 		PathChoiceUI.DANGER_WORDS, BenchUI.PAGE_NAMES, Dummy.NAMES, LobbyBox.TOGETHER, ProgressionPanel.TABS, ProgressionPanel.UNLOCK_HEADINGS,
 		SettingsPanel.ACTION_LABELS, SettingsPanel.QUALITY_NAMES, GameSettings.WINDOW_MODES, GameSettings.CROSSHAIR_STYLES, GameSettings.CROSSHAIR_COLOR_NAMES,
-		AimAssist.LEVEL_NAMES, Vfx.WARNING_PALETTE_NAMES, Scoreboard.COLUMNS, RunSummaryUI.SHARDS_FOR, UpgradeDefinitions.RARITY_COMMON,
+		AimAssist.LEVEL_NAMES, SafeColors.DANGER_NAMES, SafeColors.EDGE_NAMES, Scoreboard.COLUMNS, RunSummaryUI.SHARDS_FOR, UpgradeDefinitions.RARITY_COMMON,
 		UpgradeDefinitions.RARITY_RARE, UpgradeDefinitions.RARITY_EPIC, UpgradeDefinitions.RARITY_CURSED]
 ## what the engine calls keys (see InputSetup.key_name)
 const KEYS: Array[String] = ["Space", "Shift", "Escape", "Enter", "Backspace", "Up", "Down", "Left", "Right", "Insert", "Delete", "Home", "End",

@@ -33,6 +33,7 @@ var direction: Vector3 = Vector3.FORWARD
 var length: float = 8.0
 var color: Color = Color(0.62, 1.0, 0.36)
 var _cool: Dictionary = {}
+var _material: ShaderMaterial = ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -49,20 +50,24 @@ func _ready() -> void:
 	if not _shader:
 		_shader = Shader.new()
 		_shader.code = SHADER_CODE
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = _shader
-	mat.set_shader_parameter("tint", color)
-	mat.set_shader_parameter("reps", maxf(1.0, length / 2.2))
+	_material.shader = _shader
+	_material.set_shader_parameter("reps", maxf(1.0, length / 2.2))
+	add_to_group(SafeColors.PAINTED)
+	repaint()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(WIDTH, length)
 	var mesh: MeshInstance3D = MeshInstance3D.new()
 	mesh.mesh = plane
-	mesh.material_override = mat
+	mesh.material_override = _material
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position.y = 0.03
 	add_child(mesh)
 
 	body_entered.connect(_on_body_entered)
+
+
+func repaint() -> void:
+	_material.set_shader_parameter("tint", SafeColors.for_help(color))
 
 
 func _process(delta: float) -> void:
@@ -81,5 +86,5 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	_cool[id] = COOLDOWN
 	player.movement.boost(direction, BOOST_SPEED, HOLD)
-	Vfx.ring(player.global_position + Vector3(0, 0.2, 0), 1.8, color, 0.25, 0.6, 0.2)
+	Vfx.ring(player.global_position + Vector3(0, 0.2, 0), 1.8, SafeColors.for_help(color), 0.25, 0.6, 0.2)
 	Game.sfx_at(&"jump_pad", global_position, -9.0, 0.15)

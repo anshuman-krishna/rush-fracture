@@ -199,6 +199,7 @@ func _apply_settings() -> void:
 	doors.auto_continue = _settings.auto_continue
 	ghost.enabled = _settings.race_ghost
 	_settings.apply()
+	get_tree().call_group(SafeColors.PAINTED, &"repaint")
 
 
 ## somebody's first run: the training room comes before it, and the run they

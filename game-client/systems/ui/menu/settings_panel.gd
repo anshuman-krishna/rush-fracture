@@ -108,7 +108,8 @@ func _rebuild() -> void:
 	_choice("crosshair colour", GameSettings.CROSSHAIR_COLOR_NAMES, _settings.crosshair_color, func(i: int) -> void: _settings.crosshair_color = i)
 
 	_heading("accessibility")
-	_choice("floor warning colour", Vfx.WARNING_PALETTE_NAMES, _settings.warning_palette, func(i: int) -> void: _settings.warning_palette = i)
+	_choice("colour of everything that hurts", SafeColors.DANGER_NAMES, _settings.danger_color, func(i: int) -> void: _settings.danger_color = i)
+	_choice("outline around enemies", SafeColors.EDGE_NAMES, _settings.enemy_edge, func(i: int) -> void: _settings.enemy_edge = i)
 	_toggle("reduce flashing", _settings.reduce_flashing, func(v: bool) -> void: _settings.reduce_flashing = v)
 	_toggle("name tags over other players", _settings.name_tags, func(v: bool) -> void: _settings.name_tags = v)
 

@@ -175,21 +175,8 @@ static func lightning(from_pos: Vector3, to_pos: Vector3, color: Color, duration
 		prev = p
 
 
-## the colour floor warnings are drawn in: 0 as each attack chooses (reds
-## and oranges), otherwise one colour for every warning that does not rely
-## on telling red from green (settings, accessibility)
-static var warning_palette: int = 0
-const WARNING_PALETTE_NAMES: Array[String] = ["standard", "yellow (red-green safe)", "magenta (blue-yellow safe)", "white"]
-const WARNING_COLORS: Array[Color] = [Color(1.0, 0.25, 0.1), Color(1.0, 0.82, 0.0), Color(1.0, 0.2, 0.85), Color(1.0, 1.0, 1.0)]
 ## turns down bright flashes: blast lights, the hit flash, explosions
 static var reduce_flashing: bool = false
-
-
-static func warning_color(chosen: Color) -> Color:
-	if warning_palette <= 0 or warning_palette >= WARNING_COLORS.size():
-		return chosen
-	var c: Color = WARNING_COLORS[warning_palette]
-	return Color(c.r, c.g, c.b, chosen.a)
 
 
 ## ground warning for an area attack: an outline that fills over `duration`.
@@ -198,7 +185,7 @@ static func telegraph_circle(pos: Vector3, radius: float, duration: float, color
 	var v: Vfx = inst()
 	if not v:
 		return null
-	return v._telegraph_circle(pos, radius, duration, warning_color(color))
+	return v._telegraph_circle(pos, radius, duration, SafeColors.for_danger(color))
 
 
 ## ground warning for a line attack (charges, beams).
@@ -207,7 +194,7 @@ static func telegraph_line(from_pos: Vector3, to_pos: Vector3, width: float, dur
 	var v: Vfx = inst()
 	if not v:
 		return null
-	return v._telegraph_line(from_pos, to_pos, width, duration, warning_color(color))
+	return v._telegraph_line(from_pos, to_pos, width, duration, SafeColors.for_danger(color))
 
 
 # --- pools ---------------------------------------------------------------

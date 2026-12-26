@@ -25,19 +25,27 @@ func _ready() -> void:
 	col.position.y = 0.6
 	add_child(col)
 
-	_ring = Vfx.make_flat(0.8, color)
+	_ring = Vfx.make_flat(0.8, SafeColors.for_help(color))
 	_ring.scale = Vector3(1.15, 1.0, 1.15)
 	_ring.position.y = 0.26
 	add_child(_ring)
+	add_to_group(SafeColors.PAINTED)
+	repaint()
 
 	body_entered.connect(_on_body_entered)
 
 
+## the model glows like everything else in its biome, and in one of them that is pink
+func repaint() -> void:
+	for part: Node in find_children("*", "MeshInstance3D", true, false):
+		var mesh: MeshInstance3D = part as MeshInstance3D
+		if Skins.source_material_name(mesh) == "biolum":
+			mesh.material_override = SafeColors.lamp_material()
+
+
 func _process(delta: float) -> void:
 	_pulse += delta * 3.0
-	if _ring:
-		var a: float = 0.55 + 0.45 * sin(_pulse)
-		_ring.set_instance_shader_parameter("tint", Color(color.r, color.g, color.b, a))
+	_ring.set_instance_shader_parameter("tint", Color(SafeColors.for_help(color), 0.55 + 0.45 * sin(_pulse)))
 	for key: Variant in _cool.keys():
 		_cool[key] -= delta
 		if _cool[key] <= 0.0:
@@ -55,5 +63,5 @@ func _on_body_entered(body: Node3D) -> void:
 	# keep some of the speed they came in with, so pads chain into movement
 	var carry: Vector3 = Vector3(player.velocity.x, 0, player.velocity.z) * 0.6
 	player.movement.launch(launch_velocity + carry, 0.15)
-	Vfx.ring(global_position + Vector3(0, 0.2, 0), 2.6, color, 0.3, 0.8, 0.25)
+	Vfx.ring(global_position + Vector3(0, 0.2, 0), 2.6, SafeColors.for_help(color), 0.3, 0.8, 0.25)
 	Game.sfx_at(&"jump_pad", global_position, -5.0, 0.08)

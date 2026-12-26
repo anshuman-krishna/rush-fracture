@@ -157,7 +157,7 @@ func _spawn_enemy(kind: StringName, origin: Vector3, velocity: Vector3, damage: 
 	var preset: Dictionary = ENEMY_KINDS.get(kind, ENEMY_KINDS[&"bolt"])
 	var s: Shot = _make({
 		"position": origin, "velocity": velocity, "gravity": preset.gravity, "life": preset.life,
-		"radius": preset.radius, "shape": preset.shape, "color": color, "damage": damage,
+		"radius": preset.radius, "shape": preset.shape, "color": SafeColors.for_danger(color), "damage": damage,
 	})
 	if not s:
 		return

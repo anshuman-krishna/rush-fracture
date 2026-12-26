@@ -12,6 +12,7 @@ var _sky: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
 var _sun: DirectionalLight3D
 var _motes: AmbientMotes = AmbientMotes.new()
 var _floor: ShaderMaterial = ShaderMaterial.new()
+var _lines: Color
 
 
 func _init(world: WorldEnvironment, sun: DirectionalLight3D) -> void:
@@ -24,6 +25,7 @@ func _init(world: WorldEnvironment, sun: DirectionalLight3D) -> void:
 	world.environment = _environment
 	add_child(_motes)
 	_lay_floor()
+	add_to_group(SafeColors.PAINTED)
 	wear(&"hatchery", false)
 
 
@@ -61,8 +63,13 @@ func wear(biome: StringName, boss_room: bool) -> void:
 
 	_motes.set_look(b.glow, boss_room)
 	_floor.set_shader_parameter("base_color", b.floor)
-	_floor.set_shader_parameter("line_color", b.floor_line)
 	_floor.set_shader_parameter("line_energy", 0.8 if boss_room else 0.6)
+	_lines = b.floor_line
+	repaint()
+
+
+func repaint() -> void:
+	_floor.set_shader_parameter("line_color", SafeColors.for_lines(_lines))
 
 
 ## until the next room is worn.

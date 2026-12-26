@@ -82,6 +82,7 @@ static var _flash_material: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("enemies")
+	add_to_group(SafeColors.PAINTED)
 	# the factory seeds these from the type table before the node enters the tree
 	if not stats.has(&"move_speed"):
 		stats.set_base(&"move_speed", 4.0)
@@ -665,9 +666,7 @@ func _tick_affix(delta: float) -> void:
 
 func _on_health_damaged(amount: int, _current: int, info: DamageInfo) -> void:
 	_flash_timer = FLASH_TIME
-	for g: GeometryInstance3D in _meshes:
-		if is_instance_valid(g):
-			g.material_overlay = _get_flash_material()
+	_lay_over(_get_flash_material())
 	_on_hurt(amount, info)
 
 
@@ -676,9 +675,18 @@ func _tick_flash(delta: float) -> void:
 		return
 	_flash_timer -= delta
 	if _flash_timer <= 0.0:
-		for g: GeometryInstance3D in _meshes:
-			if is_instance_valid(g):
-				g.material_overlay = null
+		repaint()
+
+
+## the edge the player has chosen, or none.
+func repaint() -> void:
+	_lay_over(SafeColors.edge_material(is_elite))
+
+
+func _lay_over(material: Material) -> void:
+	for g: GeometryInstance3D in _meshes:
+		if is_instance_valid(g):
+			g.material_overlay = material
 
 
 func _on_health_died(info: DamageInfo) -> void:
@@ -757,6 +765,7 @@ func _build_visual() -> void:
 	add_child(model)
 	Skins.apply(model, &"strain_elite" if is_elite and skin_id == &"default" else skin_id)
 	_collect_meshes(model)
+	repaint()
 	_muzzle = model.find_child("anchor_muzzle", true, false) as Node3D
 	if is_elite:
 		_build_aura()
