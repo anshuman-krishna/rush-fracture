@@ -251,7 +251,7 @@ func _build() -> void:
 	tune_row.add_child(UiKit.label("seed", 15, UiKit.TEXT_DIM))
 	_seed_input = LineEdit.new()
 	_seed_input.placeholder_text = "random"
-	_seed_input.max_length = 9
+	_seed_input.max_length = str(GameModeManager.MAX_SEED).length()
 	_seed_input.custom_minimum_size = Vector2(150, 34)
 	tune_row.add_child(_seed_input)
 	_ascension_blurb = UiKit.label("", 14, UiKit.TEXT_DIM)
@@ -425,7 +425,7 @@ func _selected_seed() -> int:
 	var text: String = _seed_input.text.strip_edges()
 	if text.is_empty() or not text.is_valid_int():
 		return 0
-	return clampi(absi(text.to_int()), 0, 999999999)
+	return mini(absi(text.to_int()), GameModeManager.MAX_SEED)
 
 
 func _on_start() -> void:

@@ -42,6 +42,9 @@ const RUN_MODES: Dictionary[StringName, Dictionary] = {
 	RunData.MODE_TRAINING: {"name": "training", "glyph": &"crosshair", "text": ""},
 }
 
+## seeds go from 1 up to this one
+const MAX_SEED: int = 2000000000
+
 var current_mode: GameMode = GameMode.COOP
 ## the shape of the run itself (RunData.MODE_*)
 var run_mode: StringName = RunData.MODE_STANDARD

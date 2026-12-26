@@ -257,7 +257,7 @@ func _choose_run() -> Dictionary:
 	if mode == RunData.MODE_DAILY:
 		seed_value = GameModeManager.daily_seed()
 	elif seed_value == 0:
-		seed_value = randi() % 2000000000 + 1
+		seed_value = randi() % GameModeManager.MAX_SEED + 1
 	var cfg: Dictionary = {
 		"mode": mode,
 		"seed": seed_value,
