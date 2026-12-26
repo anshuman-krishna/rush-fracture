@@ -111,17 +111,20 @@ func _card(room: Dictionary) -> Button:
 	var game: String = str(room.get("game")).left(20)
 	var fits: bool = game == RelayPeer.game_version()
 	var about: PackedStringArray = PackedStringArray()
-	about.append(LobbyBox.TOGETHER[maxi(0, LobbyBox.TOGETHER_IDS.find(str(room.get("together"))))])
-	if about[0] == LobbyBox.TOGETHER[0]:
+	var together: int = maxi(0, LobbyBox.TOGETHER_IDS.find(str(room.get("together"))))
+	about.append(tr(LobbyBox.TOGETHER[together]))
+	if together == GameModeManager.GameMode.COOP:
 		about.append(GameModeManager.run_mode_name(StringName(str(room.get("mode")))))
 		var difficulty: StringName = Difficulty.valid(str(room.get("difficulty")))
 		if difficulty != Difficulty.DEFAULT:
 			about.append(Difficulty.display_name(difficulty))
 		if ServerClient.number(room.get("ascension")) > 0:
-			about.append("ascension %d" % ServerClient.number(room.ascension))
+			about.append(tr("ascension %d") % ServerClient.number(room.ascension))
 	var card: Button = UiKit.card(OnlineAccount.clean_name(str(room.get("host"))), "  ·  ".join(about), UiKit.ACCENT,
-			"%d of %d players" % [ServerClient.number(room.get("players")), ServerClient.number(room.get("seats"))] if fits
-			else "plays version %s, and you have %s" % [game, RelayPeer.game_version()])
+			tr("%d of %d players") % [ServerClient.number(room.get("players")), ServerClient.number(room.get("seats"))] if fits
+			else tr("plays version %s, and you have %s") % [game, RelayPeer.game_version()])
+	# the name on it is somebody's own, and the rest is translated already
+	card.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	card.disabled = not fits
 	card.set_meta(&"code", code)
 	card.pressed.connect(func() -> void:

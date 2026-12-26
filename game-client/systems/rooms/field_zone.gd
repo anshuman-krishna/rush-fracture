@@ -64,11 +64,11 @@ static func create(p_kind: StringName, p_radius: float) -> FieldZone:
 
 
 static func display_name(id: StringName) -> String:
-	return KINDS.get(id, {}).get("name", "")
+	return Words.of(KINDS[id].name)
 
 
 static func effect_text(id: StringName) -> String:
-	return KINDS.get(id, {}).get("text", "")
+	return Words.of(KINDS[id].text)
 
 
 static func color_of(id: StringName) -> Color:

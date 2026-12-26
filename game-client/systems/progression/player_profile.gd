@@ -316,20 +316,20 @@ func set_loadout_slot(slot: int, id: StringName) -> void:
 
 func get_stat_summary() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("runs: %d (%d completed)" % [total_runs, runs_completed])
-	lines.append("total kills: %d" % total_kills)
+	lines.append(tr("runs: %d (%d completed)") % [total_runs, runs_completed])
+	lines.append(tr("total kills: %d") % total_kills)
 	if best_combo > 0:
-		lines.append("best combo: %d" % best_combo)
+		lines.append(tr("best combo: %d") % best_combo)
 	if best_time > 0:
-		lines.append("best time: %d:%02d" % [int(best_time) / 60, int(best_time) % 60])
+		lines.append(tr("best time: %s") % UiKit.format_time(best_time))
 	if bosses_defeated > 0:
-		lines.append("bosses defeated: %d" % bosses_defeated)
+		lines.append(tr("bosses defeated: %d") % bosses_defeated)
 	if elites_killed > 0:
-		lines.append("elites killed: %d" % elites_killed)
+		lines.append(tr("elites killed: %d") % elites_killed)
 	if endless_best_depth > 0:
-		lines.append("endless depth: %d" % endless_best_depth)
+		lines.append(tr("endless depth: %d") % endless_best_depth)
 	if pvp_wins > 0:
-		lines.append("pvp wins: %d" % pvp_wins)
+		lines.append(tr("pvp wins: %d") % pvp_wins)
 	if ascension_unlocked > 0:
-		lines.append("ascension: %d" % ascension_unlocked)
+		lines.append(tr("ascension: %d") % ascension_unlocked)
 	return lines

@@ -82,7 +82,7 @@ func _show_claimed(row: HBoxContainer, server: ServerAddress, host: String) -> v
 	var edit: LineEdit = _field(row, _account.name, NAME_HINT, OnlineAccount.MAX_NAME)
 	var change: Button = _button(row, "change")
 	change.pressed.connect(_ask.bind(func() -> void: _account.rename(server.key, _keep_name(edit.text))))
-	_line(_rows, "yours alone on %s. the runs you play go on its board under this name." % host)
+	_line(_rows, tr("yours alone on %s. the runs you play go on its board under this name.") % host)
 	var more: HBoxContainer = UiKit.setting_row(_rows, "")
 	var copy: Button = UiKit.button("copy recovery code", 16, Vector2(190, 36))
 	copy.pressed.connect(func() -> void:
@@ -102,8 +102,8 @@ func _show_unclaimed(row: HBoxContainer, server: ServerAddress, host: String) ->
 	_when_done(edit, func() -> void: _keep_name(edit.text))
 	var claim: Button = _button(row, "claim")
 	claim.pressed.connect(_ask.bind(func() -> void: _account.claim(server.key, _keep_name(edit.text), old_id)))
-	_line(_rows, "claim it, and nobody else can use it on %s, and your runs go on its board." % host if old_id.is_empty()
-			else "you have runs on %s from before names could be claimed. claim yours to get them back." % host)
+	_line(_rows, tr("claim it, and nobody else can use it on %s, and your runs go on its board.") % host if old_id.is_empty()
+			else tr("you have runs on %s from before names could be claimed. claim yours to get them back.") % host)
 	var back: HBoxContainer = UiKit.setting_row(_rows, "recovery code")
 	var code: LineEdit = _field(back, "", "from another computer", 80)
 	code.secret = true
@@ -134,7 +134,7 @@ func _on_answered(why: String) -> void:
 	if _account.exists():
 		_keep_name(_account.name)
 	_settings.save()
-	_say("the name %s is yours." % _account.name if _account.exists() else "your name and your runs are off the server.", UiKit.GOOD)
+	_say(tr("the name %s is yours.") % _account.name if _account.exists() else "your name and your runs are off the server.", UiKit.GOOD)
 	_show_account()
 
 

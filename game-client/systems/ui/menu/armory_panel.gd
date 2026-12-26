@@ -98,7 +98,7 @@ func _close() -> void:
 
 
 func _rebuild() -> void:
-	_shards_label.text = "%d shards" % _profile.fracture_shards
+	_shards_label.text = tr_n("%d shard", "%d shards", _profile.fracture_shards) % _profile.fracture_shards
 	for child: Node in _slots_row.get_children():
 		child.queue_free()
 	for child: Node in _weapon_list.get_children():
@@ -128,21 +128,18 @@ func _weapon_card(id: StringName) -> Control:
 	var def: Dictionary = WeaponDefs.CATALOG[id]
 	var owned: bool = _profile.owns_weapon(id)
 	var equipped_at: int = _profile.loadout.find(id)
-	var footer: String = String(def.role)
+	var footer: PackedStringArray = [tr(def.role)]
 	var edge: Color = UiKit.ACCENT if owned else UiKit.TEXT_DIM
 	if equipped_at >= 0:
-		footer += "   ·   in slot %d" % (equipped_at + 1)
+		footer.append(tr("in slot %d") % (equipped_at + 1))
 		edge = UiKit.WARN
 	elif owned:
-		footer += "   ·   click to equip in slot %d" % (_selected_slot + 1)
+		footer.append(tr("click to equip in slot %d") % (_selected_slot + 1))
 	else:
-		var req: String = MetaProgression.requirement_text(def.requirement)
-		var met: bool = MetaProgression.is_requirement_met(_profile, String(id))
-		footer += "   ·   %d shards" % int(def.cost)
-		if not req.is_empty():
-			footer += "   ·   needs %s%s" % [req, "" if met else " (not yet)"]
-	var body: String = "%s\n%s: %s" % [def.description, def.special, def.special_text]
-	var card: Button = UiKit.card(def.name, body, edge, footer)
+		footer.append(tr_n("%d shard", "%d shards", def.cost) % def.cost)
+		footer.append_array(MetaProgression.still_needed(_profile, String(id)))
+	var body: String = tr(def.description) + "\n" + Words.about(tr(def.special), tr(def.special_text))
+	var card: Button = UiKit.card(def.name, body, edge, "   ·   ".join(footer))
 	card.custom_minimum_size = Vector2(0, 110)
 	card.mouse_entered.connect(func() -> void: _preview(id))
 	card.focus_entered.connect(func() -> void: _preview(id))
@@ -177,8 +174,9 @@ func _skin_button(id: StringName) -> Control:
 	b.mouse_entered.connect(func() -> void:
 		_preview(_profile.loadout[_selected_slot], id)
 		if not owned:
-			var req: String = MetaProgression.requirement_text(entry.get("requirement", ""))
-			_detail.text = "%s: %s%s" % [Skins.display_name(id), entry.get("description", ""), ("   needs " + req) if not req.is_empty() else ""]
+			var about: PackedStringArray = [tr(entry.description)]
+			about.append_array(MetaProgression.still_needed(_profile, entry.id))
+			_detail.text = Words.about(Skins.display_name(id), "   ·   ".join(about))
 		else:
 			_detail.text = "")
 	if owned:

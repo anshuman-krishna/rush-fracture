@@ -74,7 +74,7 @@ func _ready() -> void:
 	levels.add_theme_constant_override("separation", 10)
 	col.add_child(levels)
 	for i: int in RoomGenerator.RUSH_LEVELS:
-		var b: Button = UiKit.button("%d  ·  %s" % [i + 1, RoomGenerator.RUSH_LEVEL_NAMES[i]], 17, Vector2(0, 44))
+		var b: Button = UiKit.button("", 17, Vector2(0, 44))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var level: int = i + 1
 		b.pressed.connect(func() -> void:
@@ -167,6 +167,7 @@ func _refresh() -> void:
 		tile.queue_redraw()
 	for i: int in _level_buttons.size():
 		var b: Button = _level_buttons[i]
+		b.text = "%d  ·  %s" % [i + 1, tr(RoomGenerator.RUSH_LEVEL_NAMES[i])]
 		if i + 1 == _level:
 			b.add_theme_stylebox_override("normal", UiKit.box(UiKit.CARD.lerp(UiKit.ACCENT, 0.18), UiKit.ACCENT, 2))
 			b.add_theme_color_override("font_color", UiKit.ACCENT)
@@ -175,21 +176,19 @@ func _refresh() -> void:
 			b.remove_theme_color_override("font_color")
 	var lines: PackedStringArray = PackedStringArray()
 	for i: int in _level:
-		lines.append(RoomGenerator.RUSH_LEVEL_TEXT[i])
+		lines.append(tr(RoomGenerator.RUSH_LEVEL_TEXT[i]))
 	_level_text.text = "\n".join(lines)
 	_summary.text = summary_text(_chosen.size(), _level)
 
 
 ## one line saying what a rush of this shape is.
 static func summary_text(bosses: int, level: int) -> String:
-	var fights: int = RoomGenerator.rush_fights(bosses, level)
-	var text: String = "%d %s  ·  %s  ·  %d %s" % [
-		bosses, "boss" if bosses == 1 else "bosses",
-		RoomGenerator.RUSH_LEVEL_NAMES[clampi(level, 1, RoomGenerator.RUSH_LEVELS) - 1],
-		fights, "fight" if fights == 1 else "fights"]
+	var parts: PackedStringArray = [Words.count("%d boss", "%d bosses", bosses),
+		Words.of(RoomGenerator.RUSH_LEVEL_NAMES[clampi(level, 1, RoomGenerator.RUSH_LEVELS) - 1]),
+		Words.count("%d fight", "%d fights", RoomGenerator.rush_fights(bosses, level))]
 	if bosses < RoomGenerator.RUSH_BOSSES.size():
-		text += "  ·  a short lineup does not count as a boss rush win"
-	return text
+		parts.append(Words.of("a short lineup does not count as a boss rush win"))
+	return "  ·  ".join(parts)
 
 
 func _preview(id: StringName) -> void:

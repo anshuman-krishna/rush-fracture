@@ -30,7 +30,7 @@ const CATALOG: Array[Dictionary] = [
 		"upside": "heal 8 on every kill", "downside": "lose 2 health every second (never the last point)",
 		"mods": []},
 	{"type": MutationType.UNSTABLE_CORE, "name": "unstable core",
-		"upside": "hits have a 20% chance to explode", "downside": "and a 10% chance to hurt you",
+		"upside": "hits have a 20% chance to explode", "downside": "a 10% chance to hurt you",
 		"mods": []},
 	{"type": MutationType.VELOCITY_ADDICT, "name": "velocity addict",
 		"upside": "+40% movement speed", "downside": "far less grip: you slide and drift",
@@ -60,7 +60,7 @@ const CATALOG: Array[Dictionary] = [
 
 
 static func description(mutation: Dictionary) -> String:
-	return "%s, but %s" % [mutation.upside, mutation.downside]
+	return Words.of("%s, but %s") % [Words.of(mutation.upside), Words.of(mutation.downside)]
 
 
 static func pick_choices(count: int, exclude: Array = [], rng: RandomNumberGenerator = null) -> Array[Dictionary]:

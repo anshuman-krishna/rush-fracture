@@ -147,7 +147,7 @@ func refresh(run: Dictionary) -> void:
 	var hosting: bool = network.is_host()
 	var via_server: bool = network.via_relay if here or pending else _via_server and _has_server()
 
-	_together_button.text = "together as:  %s" % TOGETHER[together]
+	_together_button.text = tr("together as:  %s") % tr(TOGETHER[together])
 	_together_button.disabled = here and not hosting
 	_door.visible = not here and not pending
 	_via_button.visible = _door.visible
@@ -184,20 +184,22 @@ func _names() -> PackedStringArray:
 	for id: int in ids:
 		var said: String = network.name_of(id)
 		if id == 1:
-			said += " (host)"
+			said = tr("%s (host)") % said
 		if id == network.local_peer_id:
-			said += " (you)"
+			said = tr("%s (you)") % said
 		if network.away.has(id):
-			said += " (away)"
+			said = tr("%s (away)") % said
 		out.append(said)
 	return out
 
 
 func _how_to_join() -> String:
 	if network.via_relay:
-		return "friends join with the code alone, from anywhere."
+		return tr("friends join with the code alone, from anywhere.")
 	var ip: String = _own_address()
-	return "on this network: friends join with the code%s." % (" and the address %s" % ip if not ip.is_empty() else " and this computer's address")
+	if ip.is_empty():
+		return tr("on this network: friends join with the code and this computer's address.")
+	return tr("on this network: friends join with the code and the address %s.") % ip
 
 
 func say_connecting() -> void:
@@ -211,7 +213,7 @@ func _say(text: String, color: Color = UiKit.TEXT_DIM) -> void:
 
 
 func _on_over(what: String) -> void:
-	_say("%s: %s." % [what, network.last_error], UiKit.WARN)
+	_say(Words.about(tr(what), network.last_error) + ".", UiKit.WARN)
 	network.last_error = ""
 	changed.emit()
 
@@ -260,7 +262,7 @@ func _on_host() -> void:
 	_say("")
 	var err: Error = network.host_online(server) if _via_server and server.exists() else network.host_game(_settings.player_name)
 	if err != OK:
-		_say("%s: %s" % [_attempt, error_string(err)], UiKit.WARN)
+		_say(Words.about(tr(_attempt), OnlineWords.say("port_taken")) + ".", UiKit.WARN)
 	elif network.state == NetworkManager.State.JOINING:
 		say_connecting()
 	changed.emit()
@@ -273,7 +275,7 @@ func _on_join() -> void:
 func join(code: String) -> void:
 	_code_input.text = NetworkManager.clean_code(code)
 	if _code_input.text.length() != NetworkManager.CODE_LENGTH:
-		_say("a room code has %d letters and digits." % NetworkManager.CODE_LENGTH, UiKit.WARN)
+		_say(tr("a room code has %d letters and digits.") % NetworkManager.CODE_LENGTH, UiKit.WARN)
 		return
 	_attempt = "could not get in"
 	var server: ServerAddress = _server()
@@ -284,7 +286,7 @@ func join(code: String) -> void:
 		var address: String = _ip_input.text.strip_edges()
 		err = network.join_by_code(_code_input.text, address if not address.is_empty() else "127.0.0.1", _settings.player_name)
 	if err != OK:
-		_say("%s: %s" % [_attempt, error_string(err)], UiKit.WARN)
+		_say(Words.about(tr(_attempt), OnlineWords.say("lan_unreachable")) + ".", UiKit.WARN)
 		return
 	say_connecting()
 

@@ -67,4 +67,4 @@ static func _round_name(data: RunData) -> String:
 	var level: int = int(data.metadata.get("rush_level", 1))
 	if data.mode != RunData.MODE_BOSS_RUSH or level <= 1:
 		return ""
-	return "  ·  %s" % RoomGenerator.RUSH_LEVEL_NAMES[clampi(level, 1, RoomGenerator.RUSH_LEVELS) - 1]
+	return "  ·  %s" % Words.of(RoomGenerator.RUSH_LEVEL_NAMES[clampi(level, 1, RoomGenerator.RUSH_LEVELS) - 1])

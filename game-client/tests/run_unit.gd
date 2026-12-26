@@ -74,6 +74,8 @@ func _run() -> void:
 			# counts against the timers it starts
 			for i: int in 2:
 				await process_frame
+			# the tests read what is on the screen, whoever runs them
+			TranslationServer.set_locale("en")
 			var case: RefCounted = script.new()
 			var errors_before: int = catcher.errors.size()
 			case.before_each()

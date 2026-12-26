@@ -7,6 +7,12 @@ extends UiModal
 signal restart_requested
 signal menu_requested
 
+## what MetaProgression.calculate_shards pays for, and what it is called
+const SHARDS_FOR: Dictionary[String, String] = {
+	"kills": "kills", "rooms": "rooms", "bosses": "bosses", "elites": "elites", "completed": "completed",
+	"combo_bonus": "combo", "essence": "essence", "ascension": "ascension", "pvp_win": "duel won",
+}
+
 var restart_button: Button
 var menu_button: Button
 ## the run on the server's board, and the line about it. null: no server
@@ -32,14 +38,14 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	var cut_short: String = extras.get("session_over", "")
 	var heading: String = "run complete" if won else ("you fell" if cut_short.is_empty() else "cut short")
 	if data.is_endless():
-		heading = "depth %d" % data.rooms_cleared
+		heading = tr("depth %d") % data.rooms_cleared
 	var sub: String = String(extras.get("mode_name", ""))
 	if data.difficulty != Difficulty.DEFAULT:
 		sub += "  ·  %s" % Difficulty.display_name(data.difficulty)
 	if data.ascension > 0:
-		sub += "  ·  ascension %d" % data.ascension
+		sub += "  ·  " + tr("ascension %d") % data.ascension
 	if data.seed_value != 0:
-		sub += "  ·  seed %d" % data.seed_value
+		sub += "  ·  " + tr("seed %d") % data.seed_value
 	_heading(heading, UiKit.GOOD if won else UiKit.DANGER, sub)
 
 	# the four numbers people look for first, large
@@ -83,12 +89,12 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 	var shards: int = int(extras.get("shards_earned", 0))
 	if shards > 0:
 		_rule()
-		_title("+%d shards" % shards, UiKit.ACCENT, 30)
+		_title(tr_n("+%d shard", "+%d shards", shards) % shards, UiKit.ACCENT, 30)
 		var parts: PackedStringArray = PackedStringArray()
 		var breakdown: Dictionary = extras.get("shard_breakdown", {})
-		for key: String in ["kills", "rooms", "bosses", "elites", "completed", "combo_bonus", "essence", "ascension", "pvp_win"]:
+		for key: String in SHARDS_FOR:
 			if int(breakdown.get(key, 0)) > 0:
-				parts.append("%s %d" % [key.replace("_", " "), breakdown[key]])
+				parts.append("%s %d" % [tr(SHARDS_FOR[key]), breakdown[key]])
 		if not parts.is_empty():
 			_note("  ·  ".join(parts), UiKit.TEXT_DIM, 14)
 
@@ -101,9 +107,9 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 		_show_report()
 
 	for a: Dictionary in extras.get("achievements", []):
-		_note("achievement: %s (+%d shards)" % [a.get("name", ""), int(a.get("reward", 0))], UiKit.WARN, 17)
+		_note(tr("achievement: %s (+%d shards)") % [tr(a.name), a.reward], UiKit.WARN, 17)
 	if int(extras.get("ascension_unlocked", -1)) > 0:
-		_note("ascension %d unlocked" % int(extras.ascension_unlocked), Color(1.0, 0.4, 0.9), 18)
+		_note(tr("ascension %d unlocked") % int(extras.ascension_unlocked), Color(1.0, 0.4, 0.9), 18)
 
 	_over_line = _note("", UiKit.WARN, 16)
 	_over_line.visible = false
@@ -140,7 +146,7 @@ func show_summary(data: RunData, extras: Dictionary = {}) -> void:
 func session_over(why: String) -> void:
 	restart_button.disabled = true
 	menu_button.grab_focus.call_deferred()
-	_over_line.text = "the game with the others is over: %s." % why
+	_over_line.text = tr("the game with the others is over: %s.") % why
 	_over_line.visible = true
 
 
@@ -163,7 +169,7 @@ func _big(row: HBoxContainer, value: String, title: String, is_record: bool = fa
 	v.add_theme_font_override("font", UiKit.font_title())
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(v)
-	var t: Label = UiKit.label(title + ("  ·  new best" if is_record else ""), 13, UiKit.WARN if is_record else UiKit.TEXT_DIM)
+	var t: Label = UiKit.label("%s  ·  %s" % [tr(title), tr("new best")] if is_record else title, 13, UiKit.WARN if is_record else UiKit.TEXT_DIM)
 	t.add_theme_font_override("font", UiKit.font_tag())
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(t)

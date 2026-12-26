@@ -1,0 +1,3351 @@
+# rush fracture in french. the english text is the key, and what stands in the
+# code; a new language is a copy of this file, one line in project.godot and one
+# in systems/core/words.gd. tests/unit/test_words.gd finds what is missing.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+# the arsenal
+msgid "second wind"
+msgstr "second souffle"
+
+msgid "wave %d of %d"
+msgstr "vague %d sur %d"
+
+msgid "grafted carbine"
+msgstr "carabine greffée"
+
+msgid "all-rounder"
+msgstr "polyvalente"
+
+msgid "accurate automatic fire at any range. rewards weak-point hits."
+msgstr "tir automatique, précis à toute distance. vise les points faibles."
+
+msgid "focus burst"
+msgstr "rafale concentrée"
+
+msgid "four dead-straight rounds at once"
+msgstr "quatre balles parfaitement droites d'un coup"
+
+msgid "sporecaster"
+msgstr "crache-spores"
+
+msgid "close range"
+msgstr "courte portée"
+
+msgid "seven pellets per blast. devastating up close, useless far away."
+msgstr "sept plombs par tir. dévastateur de près, inutile de loin."
+
+msgid "slug"
+msgstr "balle pleine"
+
+msgid "every pellet in one round, no falloff, through three bodies"
+msgstr "tous les plombs en une seule balle, sans perte à distance, à travers trois corps"
+
+msgid "stinger"
+msgstr "dard"
+
+msgid "sustained"
+msgstr "continu"
+
+msgid "continuous beam that never misses. overheats if held too long."
+msgstr "un rayon continu qui ne rate jamais. il surchauffe si on insiste."
+
+msgid "vent"
+msgstr "purge"
+
+msgid "dump the heat as a blast in front; hotter hits harder"
+msgstr "relâche la chaleur d'un souffle vers l'avant ; plus c'est chaud, plus ça frappe"
+
+msgid "needle hive"
+msgstr "ruche à aiguilles"
+
+msgid "ramping"
+msgstr "montée en puissance"
+
+msgid "sprays quills that embed in targets. enough of them detonate together."
+msgstr "arrose d'aiguilles qui se plantent dans les cibles. assez nombreuses, elles explosent ensemble."
+
+msgid "burst quills"
+msgstr "éclatement"
+
+msgid "set off every quill now"
+msgstr "fait exploser toutes les aiguilles sur-le-champ"
+
+msgid "bile mortar"
+msgstr "mortier à bile"
+
+msgid "area"
+msgstr "zone"
+
+msgid "lobs an explosive spore. clears packs; mind your own feet."
+msgstr "lance en cloche une spore explosive. vide les meutes ; attention à tes pieds."
+
+msgid "detonate"
+msgstr "détonation"
+
+msgid "burst the spores still in the air"
+msgstr "fait éclater les spores encore en l'air"
+
+msgid "marrow lance"
+msgstr "lance de moelle"
+
+msgid "precision"
+msgstr "précision"
+
+msgid "hold to charge, release to pierce everything in a line."
+msgstr "maintiens pour charger, relâche pour percer toute une ligne."
+
+msgid "snap shot"
+msgstr "tir réflexe"
+
+msgid "a nearly full lance with no charge-up"
+msgstr "une lance presque pleine, sans charger"
+
+msgid "synapse coil"
+msgstr "bobine synaptique"
+
+msgid "crowd"
+msgstr "foule"
+
+msgid "lightning that finds its own targets and chains between them."
+msgstr "des éclairs qui trouvent leurs cibles et sautent de l'une à l'autre."
+
+msgid "overload"
+msgstr "surcharge"
+
+msgid "empty the battery into everything in sight"
+msgstr "vide la batterie sur tout ce qui est en vue"
+
+msgid "ripper"
+msgstr "déchireur"
+
+msgid "ricochet"
+msgstr "ricochet"
+
+msgid "throws a saw disc that bounces off walls and cuts through bodies."
+msgstr "lance un disque denté qui rebondit sur les murs et traverse les corps."
+
+msgid "recall"
+msgstr "rappel"
+
+msgid "every disc flies back, cutting harder"
+msgstr "tous les disques reviennent, plus tranchants"
+
+msgid "depleted"
+msgstr "vide"
+
+msgid "charge"
+msgstr "charge"
+
+msgid "overheat"
+msgstr "surchauffe"
+
+msgid "heat"
+msgstr "chaleur"
+
+msgid "quills"
+msgstr "aiguilles"
+
+msgid "charged"
+msgstr "chargée"
+
+msgid "charging"
+msgstr "en charge"
+
+msgid "discs"
+msgstr "disques"
+
+msgid "loading"
+msgstr "chargement"
+
+# keys and pads
+msgid "bumper jumper"
+msgstr "sauts sur les tranches"
+
+msgid "D-pad up"
+msgstr "croix haut"
+
+msgid "D-pad down"
+msgstr "croix bas"
+
+msgid "D-pad left"
+msgstr "croix gauche"
+
+msgid "D-pad right"
+msgstr "croix droite"
+
+msgid "left stick"
+msgstr "stick gauche"
+
+msgid "right stick"
+msgstr "stick droit"
+
+msgid "LMB"
+msgstr "clic gauche"
+
+msgid "RMB"
+msgstr "clic droit"
+
+msgid "MMB"
+msgstr "clic molette"
+
+msgid "wheel up"
+msgstr "molette haut"
+
+msgid "wheel down"
+msgstr "molette bas"
+
+msgid "mouse %d"
+msgstr "souris %d"
+
+msgid "Cross"
+msgstr "Croix"
+
+msgid "Circle"
+msgstr "Rond"
+
+msgid "Square"
+msgstr "Carré"
+
+msgid "Triangle"
+msgstr "Triangle"
+
+msgid "Create"
+msgstr "Créer"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "View"
+msgstr "Affichage"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Minus"
+msgstr "Moins"
+
+msgid "Plus"
+msgstr "Plus"
+
+msgid "Space"
+msgstr "Espace"
+
+msgid "Shift"
+msgstr "Maj"
+
+msgid "Escape"
+msgstr "Échap"
+
+msgid "Enter"
+msgstr "Entrée"
+
+msgid "Backspace"
+msgstr "Retour"
+
+msgid "Up"
+msgstr "Haut"
+
+msgid "Down"
+msgstr "Bas"
+
+msgid "Left"
+msgstr "Gauche"
+
+msgid "Right"
+msgstr "Droite"
+
+msgid "Insert"
+msgstr "Inser"
+
+msgid "Delete"
+msgstr "Suppr"
+
+msgid "Home"
+msgstr "Début"
+
+msgid "End"
+msgstr "Fin"
+
+msgid "PageUp"
+msgstr "Page haut"
+
+msgid "PageDown"
+msgstr "Page bas"
+
+msgid "CapsLock"
+msgstr "Verr. maj"
+
+# skins
+msgid "brood standard"
+msgstr "couvée ordinaire"
+
+msgid "ember"
+msgstr "braise"
+
+msgid "void"
+msgstr "vide"
+
+msgid "toxin"
+msgstr "toxine"
+
+msgid "ivory"
+msgstr "ivoire"
+
+msgid "abyss"
+msgstr "abysse"
+
+msgid "bloodline"
+msgstr "lignée"
+
+msgid "gilded"
+msgstr "dorure"
+
+# the brood
+msgid "brood warden"
+msgstr "gardien de la couvée"
+
+msgid "risen brood warden"
+msgstr "gardien de la couvée relevé"
+
+msgid "apex brood warden"
+msgstr "gardien de la couvée suprême"
+
+msgid "it has been waiting at the door."
+msgstr "il attendait derrière la porte."
+
+msgid "rift stalker"
+msgstr "traqueur des failles"
+
+msgid "risen rift stalker"
+msgstr "traqueur des failles relevé"
+
+msgid "apex rift stalker"
+msgstr "traqueur des failles suprême"
+
+msgid "you will not see it arrive."
+msgstr "tu ne le verras pas arriver."
+
+msgid "hive matriarch"
+msgstr "matriarche de la ruche"
+
+msgid "risen hive matriarch"
+msgstr "matriarche de la ruche relevée"
+
+msgid "apex hive matriarch"
+msgstr "matriarche de la ruche suprême"
+
+msgid "every one of them was hers."
+msgstr "ils étaient tous à elle."
+
+msgid "fracture titan"
+msgstr "titan de la fracture"
+
+msgid "risen fracture titan"
+msgstr "titan de la fracture relevé"
+
+msgid "apex fracture titan"
+msgstr "titan de la fracture suprême"
+
+msgid "the hive's last answer."
+msgstr "la dernière réponse de la ruche."
+
+msgid "the harrower"
+msgstr "le herseur"
+
+msgid "the risen harrower"
+msgstr "le herseur relevé"
+
+msgid "the apex harrower"
+msgstr "le herseur suprême"
+
+msgid "it has never once gone around anything."
+msgstr "il n'a jamais rien contourné."
+
+msgid "the choir"
+msgstr "le chœur"
+
+msgid "the risen choir"
+msgstr "le chœur relevé"
+
+msgid "the apex choir"
+msgstr "le chœur suprême"
+
+msgid "three mouths, and none of them for eating."
+msgstr "trois bouches, et aucune pour manger."
+
+msgid "fracture core"
+msgstr "noyau de la fracture"
+
+msgid "risen fracture core"
+msgstr "noyau de la fracture relevé"
+
+msgid "apex fracture core"
+msgstr "noyau de la fracture suprême"
+
+msgid "what all of it grew around."
+msgstr "ce autour de quoi tout a poussé."
+
+msgid "broodling"
+msgstr "rejeton"
+
+msgid "ripper hound"
+msgstr "molosse déchireur"
+
+msgid "swelling spore"
+msgstr "spore enflée"
+
+msgid "spore marksman"
+msgstr "tireur à spores"
+
+msgid "bile spitter"
+msgstr "cracheur de bile"
+
+msgid "tendon leaper"
+msgstr "bondisseur"
+
+msgid "blink fang"
+msgstr "croc fugace"
+
+msgid "watcher stalk"
+msgstr "tige guetteuse"
+
+msgid "sting drone"
+msgstr "drone à dard"
+
+msgid "choir spore"
+msgstr "spore du chœur"
+
+msgid "carapace bulwark"
+msgstr "rempart de carapace"
+
+msgid "phase wraith"
+msgstr "spectre fuyant"
+
+msgid "brood hulk"
+msgstr "colosse de la couvée"
+
+msgid "brood mother"
+msgstr "mère de la couvée"
+
+# fractures, fields and conditions
+msgid "velocity surge"
+msgstr "poussée de vitesse"
+
+msgid "you are much faster"
+msgstr "tu es bien plus rapide"
+
+msgid "unstable gravity"
+msgstr "gravité instable"
+
+msgid "gravity weakens"
+msgstr "la gravité faiblit"
+
+msgid "fracture echo"
+msgstr "écho de fracture"
+
+msgid "the dead come back as copies"
+msgstr "les morts reviennent en copies"
+
+msgid "void drift"
+msgstr "dérive du vide"
+
+msgid "gravity almost gone"
+msgstr "presque plus de gravité"
+
+msgid "adrenaline leak"
+msgstr "fuite d'adrénaline"
+
+msgid "enemies move far faster"
+msgstr "les ennemis vont bien plus vite"
+
+msgid "unstable field"
+msgstr "champ instable"
+
+msgid "the ground erupts at random"
+msgstr "le sol explose n'importe où"
+
+msgid "perception fracture"
+msgstr "fracture de la perception"
+
+msgid "your view closes in"
+msgstr "ta vue se referme"
+
+msgid "blood frenzy"
+msgstr "frénésie sanglante"
+
+msgid "everyone hits harder, including you"
+msgstr "tout le monde frappe plus fort, toi compris"
+
+msgid "essence storm"
+msgstr "tempête d'essence"
+
+msgid "triple essence while it lasts"
+msgstr "essence triplée tant qu'elle dure"
+
+msgid "surge field"
+msgstr "champ survolté"
+
+msgid "+30% damage"
+msgstr "+30 % de dégâts"
+
+msgid "dampening field"
+msgstr "champ amortisseur"
+
+msgid "-30% damage"
+msgstr "-30 % de dégâts"
+
+msgid "slipstream"
+msgstr "courant porteur"
+
+msgid "+30% speed"
+msgstr "+30 % de vitesse"
+
+msgid "mire"
+msgstr "bourbier"
+
+msgid "-35% speed"
+msgstr "-35 % de vitesse"
+
+msgid "ward"
+msgstr "égide"
+
+msgid "30% less damage taken"
+msgstr "30 % de dégâts subis en moins"
+
+msgid "frail ground"
+msgstr "sol friable"
+
+msgid "30% more damage taken"
+msgstr "30 % de dégâts subis en plus"
+
+msgid "mending pool"
+msgstr "bassin de guérison"
+
+msgid "slowly heals"
+msgstr "soigne lentement"
+
+msgid "thin air"
+msgstr "air raréfié"
+
+msgid "gravity is weak here: you hang in the air and steer it well"
+msgstr "la gravité est faible ici : tu flottes, et tu te diriges bien en l'air"
+
+msgid "tailwind"
+msgstr "vent arrière"
+
+msgid "everything moves a fifth faster, you included"
+msgstr "tout va un cinquième plus vite, toi compris"
+
+msgid "frenzy spores"
+msgstr "spores de frénésie"
+
+msgid "everything hits 30% harder, you included"
+msgstr "tout frappe 30 % plus fort, toi compris"
+
+msgid "brittle shells"
+msgstr "carapaces cassantes"
+
+msgid "everything takes 25% more damage, you included"
+msgstr "tout subit 25 % de dégâts en plus, toi compris"
+
+msgid "spore haze"
+msgstr "brume de spores"
+
+msgid "you can barely see across the room, but essence is worth half again"
+msgstr "on voit à peine l'autre bout de la salle, mais l'essence vaut moitié plus"
+
+msgid "overgrowth"
+msgstr "prolifération"
+
+msgid "the brood regrows what you do not finish, and health orbs heal double"
+msgstr "la couvée régénère ce que tu n'achèves pas, et les orbes de vie soignent le double"
+
+msgid "volatile brood"
+msgstr "couvée volatile"
+
+msgid "everything that dies here bursts, and the burst does not care who is near"
+msgstr "tout ce qui meurt ici éclate, et l'explosion se moque de qui est à côté"
+
+msgid "static storm"
+msgstr "orage statique"
+
+msgid "lightning walks the room and strikes whatever stands under it"
+msgstr "la foudre parcourt la salle et frappe ce qui se tient dessous"
+
+msgid "barren ground"
+msgstr "sol stérile"
+
+msgid "no health orbs drop here, but essence is doubled"
+msgstr "aucun orbe de vie ne tombe ici, mais l'essence est doublée"
+
+# places
+msgid "the hatchery"
+msgstr "le couvoir"
+
+msgid "warm, wet, and waking up"
+msgstr "chaud, humide, et en train de s'éveiller"
+
+msgid "the bloom"
+msgstr "la floraison"
+
+msgid "soft, pale, and all of it alive"
+msgstr "douce, pâle, et vivante de partout"
+
+msgid "marrow works"
+msgstr "la fabrique de moelle"
+
+msgid "where the hive builds itself"
+msgstr "là où la ruche se construit"
+
+msgid "the drowned vault"
+msgstr "le caveau noyé"
+
+msgid "cold, quiet, and a long way down"
+msgstr "froid, silencieux, et très loin en bas"
+
+msgid "the fracture"
+msgstr "la fracture"
+
+msgid "the place it all leaks from"
+msgstr "l'endroit d'où tout suinte"
+
+msgid "ashfall"
+msgstr "pluie de cendres"
+
+msgid "what is left when a hive burns"
+msgstr "ce qui reste quand une ruche brûle"
+
+msgid "combat"
+msgstr "combat"
+
+msgid "a mixed pack."
+msgstr "une meute mélangée."
+
+msgid "swarm"
+msgstr "nuée"
+
+msgid "many small things, all at once."
+msgstr "plein de petites choses, toutes à la fois."
+
+msgid "elite"
+msgstr "élite"
+
+msgid "one of them is much worse than the rest."
+msgstr "l'un d'eux est bien pire que les autres."
+
+msgid "sanctuary"
+msgstr "sanctuaire"
+
+msgid "nothing here wants you dead. rest."
+msgstr "rien ici ne veut ta mort. repose-toi."
+
+msgid "training room"
+msgstr "salle d'entraînement"
+
+msgid "boss"
+msgstr "boss"
+
+msgid "the way out is through it."
+msgstr "la sortie passe par lui."
+
+msgid "hazard"
+msgstr "danger"
+
+msgid "the floor is part of the fight."
+msgstr "le sol fait partie du combat."
+
+msgid "gauntlet"
+msgstr "déferlante"
+
+msgid "three waves, no breaks."
+msgstr "trois vagues, sans pause."
+
+msgid "elite chamber"
+msgstr "chambre d'élite"
+
+msgid "a brood mother and her guard."
+msgstr "une mère de la couvée et sa garde."
+
+msgid "tithe altar"
+msgstr "autel de la dîme"
+
+msgid "spend essence. no fighting."
+msgstr "dépense ton essence. pas de combat."
+
+msgid "the bargain"
+msgstr "le marché"
+
+msgid "something offers a deal. it always costs."
+msgstr "quelque chose te propose un marché. il a toujours un prix."
+
+msgid "rare upgrade"
+msgstr "amélioration rare"
+
+msgid "essence cache"
+msgstr "réserve d'essence"
+
+msgid "a bargain"
+msgstr "un marché"
+
+msgid "upgrade + mutation"
+msgstr "amélioration + mutation"
+
+msgid "nothing"
+msgstr "rien"
+
+msgid "upgrade"
+msgstr "amélioration"
+
+msgid "heal"
+msgstr "des soins"
+
+msgid "shop"
+msgstr "une boutique"
+
+msgid "the cull"
+msgstr "la purge"
+
+msgid "the return"
+msgstr "le retour"
+
+msgid "every boss you picked, once."
+msgstr "chaque boss choisi, une fois."
+
+msgid "then all of them again, risen: they turn sooner and attack faster."
+msgstr "puis tous encore, relevés : ils changent de phase plus tôt et attaquent plus vite."
+
+msgid "and a third time, apex: they open in their second phase and do not let up."
+msgstr "et une troisième fois, suprêmes : ils commencent à leur deuxième phase et ne relâchent rien."
+
+msgid "extinction"
+msgstr "extinction"
+
+# modes and difficulty
+msgid "standard"
+msgstr "standard"
+
+msgid "three acts, three bosses. choose your path."
+msgstr "trois actes, trois boss. à toi de choisir ton chemin."
+
+msgid "sprint"
+msgstr "sprint"
+
+msgid "one act, one boss. ten minutes."
+msgstr "un acte, un boss. dix minutes."
+
+msgid "endless"
+msgstr "sans fin"
+
+msgid "acts never stop. how deep can you get?"
+msgstr "les actes ne s'arrêtent jamais. jusqu'où iras-tu ?"
+
+msgid "boss rush"
+msgstr "boss rush"
+
+msgid "bosses back to back, with an armory stop between. you choose who, and how many times round."
+msgstr "des boss à la suite, avec un passage à l'armurerie entre deux. tu choisis lesquels, et combien de tours."
+
+msgid "daily"
+msgstr "quotidienne"
+
+msgid "today's seed. the same run for everyone."
+msgstr "la graine du jour. la même partie pour tout le monde."
+
+msgid "onslaught"
+msgstr "assaut"
+
+msgid "eight fights in a row, no choices and no rest, then whatever is behind them."
+msgstr "huit combats d'affilée, sans choix ni repos, puis ce qui attend derrière."
+
+msgid "tempest"
+msgstr "tempête"
+
+msgid "two acts where every room has a condition, the ground is thick with fields, and every reward is paid twice."
+msgstr "deux actes où chaque salle a sa condition, où le sol est couvert de champs et où chaque récompense est doublée."
+
+msgid "hunt"
+msgstr "chasse"
+
+msgid "every fight is an elite. five of them, then a boss."
+msgstr "chaque combat est une élite. cinq d'affilée, puis un boss."
+
+msgid "draft"
+msgstr "sélection"
+
+msgid "pick your whole build before the first fight, then survive one hard act that pays only essence."
+msgstr "choisis tout ton équipement avant le premier combat, puis survis à un acte difficile qui ne paie qu'en essence."
+
+msgid "deadline"
+msgstr "compte à rebours"
+
+msgid "one act against a clock. kills and cleared rooms buy time. run out and it is over."
+msgstr "un acte contre la montre. chaque ennemi tué et chaque salle vidée rapportent du temps. à zéro, c'est fini."
+
+msgid "versus"
+msgstr "versus"
+
+msgid "training"
+msgstr "entraînement"
+
+msgid "co-op"
+msgstr "coop"
+
+msgid "race"
+msgstr "course"
+
+msgid "pvp encounter"
+msgstr "duel"
+
+msgid "run complete"
+msgstr "partie terminée"
+
+msgid "last one standing"
+msgstr "le dernier debout"
+
+msgid "eliminated"
+msgstr "éliminé"
+
+msgid "opponent down"
+msgstr "adversaire à terre"
+
+msgid "victory"
+msgstr "victoire"
+
+msgid "defeated"
+msgstr "vaincu"
+
+msgid "mode: %s"
+msgstr "mode : %s"
+
+msgid "defeat"
+msgstr "défaite"
+
+msgid "%s: %d pts"
+msgstr "%s : %d pts"
+
+msgid "you"
+msgstr "toi"
+
+msgid "gentle"
+msgstr "douce"
+
+msgid "you take 30% less damage and the brood has 15% less health. shards -20%."
+msgstr "tu subis 30 % de dégâts en moins et la couvée a 15 % de vie en moins. éclats -20 %."
+
+msgid "the game as it was balanced."
+msgstr "le jeu tel qu'il a été équilibré."
+
+msgid "brutal"
+msgstr "brutale"
+
+msgid "you take 25% more damage; the brood has 20% more health and moves 8% faster. shards +30%."
+msgstr "tu subis 25 % de dégâts en plus ; la couvée a 20 % de vie en plus et va 8 % plus vite. éclats +30 %."
+
+msgid "nightmare"
+msgstr "cauchemar"
+
+msgid "you take 50% more damage; the brood has 40% more health and moves 15% faster. shards +60%."
+msgstr "tu subis 50 % de dégâts en plus ; la couvée a 40 % de vie en plus et va 15 % plus vite. éclats +60 %."
+
+# upgrades
+msgid "brutal rounds"
+msgstr "balles brutales"
+
+msgid "+20% weapon damage"
+msgstr "+20 % de dégâts des armes"
+
+msgid "rapid chamber"
+msgstr "chambre rapide"
+
+msgid "+15% fire rate"
+msgstr "+15 % de cadence de tir"
+
+msgid "reinforced core"
+msgstr "noyau renforcé"
+
+msgid "+25 max health, and heal that much"
+msgstr "+25 de vie max, et autant de vie rendue"
+
+msgid "reflex bypass"
+msgstr "réflexe court-circuité"
+
+msgid "-18% dash cooldown"
+msgstr "-18 % de délai entre les ruées"
+
+msgid "nerve accelerant"
+msgstr "accélérant nerveux"
+
+msgid "+10% movement speed"
+msgstr "+10 % de vitesse de déplacement"
+
+msgid "blood siphon"
+msgstr "siphon de sang"
+
+msgid "heal 3 on every kill"
+msgstr "chaque ennemi tué rend 3 points de vie"
+
+msgid "keen eye"
+msgstr "œil aiguisé"
+
+msgid "+8% critical hit chance"
+msgstr "+8 % de chances de coup critique"
+
+msgid "anatomy lesson"
+msgstr "leçon d'anatomie"
+
+msgid "+25% weak-point damage"
+msgstr "+25 % de dégâts sur les points faibles"
+
+msgid "thick hide"
+msgstr "peau épaisse"
+
+msgid "take 10% less damage"
+msgstr "10 % de dégâts subis en moins"
+
+msgid "spring tendons"
+msgstr "tendons à ressort"
+
+msgid "+15% jump height"
+msgstr "+15 % de hauteur de saut"
+
+msgid "cooling fins"
+msgstr "ailettes de refroidissement"
+
+msgid "beam heat and coil drain build 20% slower"
+msgstr "le dard chauffe et la bobine se vide 20 % moins vite"
+
+msgid "volatile mix"
+msgstr "mélange instable"
+
+msgid "+25% explosion damage, +10% explosion radius"
+msgstr "explosions : +25 % de dégâts, +10 % de rayon"
+
+msgid "lodestone"
+msgstr "pierre d'aimant"
+
+msgid "pickups fly to you from further away, +20% essence"
+msgstr "ce qui tombe vient à toi de plus loin, +20 % d'essence"
+
+msgid "switch weapons 40% faster, -25% recoil"
+msgstr "changement d'arme 40 % plus rapide, -25 % de recul"
+
+msgid "corrosive glands"
+msgstr "glandes corrosives"
+
+msgid "+30% burn and bleed damage"
+msgstr "+30 % de dégâts de brûlure et de saignement"
+
+msgid "long stride"
+msgstr "longue foulée"
+
+msgid "dashes carry you 15% further"
+msgstr "tes ruées portent 15 % plus loin"
+
+msgid "steer 35% harder in the air"
+msgstr "tu te diriges 35 % mieux en l'air"
+
+msgid "marrow feast"
+msgstr "festin de moelle"
+
+msgid "health orbs heal 50% more"
+msgstr "les orbes de vie soignent 50 % de plus"
+
+msgid "second skin"
+msgstr "seconde peau"
+
+msgid "+10 max health and take 5% less damage"
+msgstr "+10 de vie max et 5 % de dégâts subis en moins"
+
+msgid "killing rhythm"
+msgstr "rythme meurtrier"
+
+msgid "combos last 30% longer before they drop"
+msgstr "les combos tiennent 30 % plus longtemps"
+
+msgid "twin dash"
+msgstr "double ruée"
+
+msgid "+1 dash charge"
+msgstr "+1 charge de ruée"
+
+msgid "air step"
+msgstr "marche d'air"
+
+msgid "+1 jump in mid-air"
+msgstr "+1 saut en plein vol"
+
+msgid "savage instinct"
+msgstr "instinct sauvage"
+
+msgid "critical hits deal +50% more"
+msgstr "les coups critiques font 50 % de dégâts en plus"
+
+msgid "overdrive"
+msgstr "surrégime"
+
+msgid "+35% fire rate, +30% recoil"
+msgstr "+35 % de cadence de tir, +30 % de recul"
+
+msgid "momentum rounds"
+msgstr "balles d'élan"
+
+msgid "deal more damage the faster you are moving, up to +35%"
+msgstr "plus tu vas vite, plus tu fais mal, jusqu'à +35 %"
+
+msgid "kinetic plating"
+msgstr "blindage cinétique"
+
+msgid "take 30% less damage while moving faster than a run"
+msgstr "30 % de dégâts subis en moins quand tu vas plus vite qu'à la course"
+
+msgid "adrenaline surge"
+msgstr "montée d'adrénaline"
+
+msgid "each combo tier adds +6% movement speed"
+msgstr "chaque palier de combo ajoute 6 % de vitesse"
+
+msgid "chain reaction"
+msgstr "réaction en chaîne"
+
+msgid "enemies you kill explode"
+msgstr "les ennemis que tu tues explosent"
+
+msgid "explosive dash"
+msgstr "ruée explosive"
+
+msgid "dashing blasts everything next to you"
+msgstr "tes ruées soufflent tout ce qui est près de toi"
+
+msgid "null field"
+msgstr "champ nul"
+
+msgid "enemies within 8 m move 25% slower"
+msgstr "les ennemis à moins de 8 m vont 25 % moins vite"
+
+msgid "unstable rounds"
+msgstr "balles instables"
+
+msgid "hits have a 20% chance to burst, damaging nearby enemies"
+msgstr "20 % de chances qu'un tir au but éclate et blesse les ennemis proches"
+
+msgid "temporal break"
+msgstr "rupture temporelle"
+
+msgid "kills briefly slow time"
+msgstr "tuer ralentit brièvement le temps"
+
+msgid "impact slam"
+msgstr "frappe d'impact"
+
+msgid "your ground slam hits like a grenade and stuns"
+msgstr "ta frappe au sol cogne comme une grenade et étourdit"
+
+msgid "razor slide"
+msgstr "glissade tranchante"
+
+msgid "sliding into enemies cuts them, and slides lose less speed"
+msgstr "tes glissades entaillent les ennemis et perdent moins de vitesse"
+
+msgid "survive one killing blow per run"
+msgstr "tu survis à un coup mortel par partie"
+
+msgid "leech"
+msgstr "sangsue"
+
+msgid "critical hits heal 2"
+msgstr "les coups critiques rendent 2 points de vie"
+
+msgid "executioner"
+msgstr "bourreau"
+
+msgid "+40% damage to enemies below 30% health"
+msgstr "+40 % de dégâts aux ennemis sous 30 % de vie"
+
+msgid "phase dash"
+msgstr "ruée spectrale"
+
+msgid "stay untouchable for longer after a dash"
+msgstr "tu restes intouchable plus longtemps après une ruée"
+
+msgid "heavy hitter"
+msgstr "cogneur"
+
+msgid "+35% damage, but -15% fire rate"
+msgstr "+35 % de dégâts, mais -15 % de cadence de tir"
+
+msgid "featherweight"
+msgstr "poids plume"
+
+msgid "+12% movement speed and +15% jump height, but -10 max health"
+msgstr "+12 % de vitesse et +15 % de hauteur de saut, mais -10 de vie max"
+
+msgid "rootbound"
+msgstr "enraciné"
+
+msgid "fields that help you are half again as strong, and fields that hurt you half as strong"
+msgstr "les champs qui t'aident sont moitié plus forts, ceux qui te nuisent moitié moins"
+
+msgid "cascade"
+msgstr "cascade"
+
+msgid "a critical hit makes your next hit critical too"
+msgstr "après un coup critique, le tir suivant l'est aussi"
+
+msgid "regrowth"
+msgstr "repousse"
+
+msgid "regenerate 1 health every second"
+msgstr "tu regagnes 1 point de vie par seconde"
+
+msgid "feeding frenzy"
+msgstr "frénésie vorace"
+
+msgid "while your combo is at x3 or higher, kills heal 2"
+msgstr "à partir d'un combo x3, chaque ennemi tué rend 2 points de vie"
+
+msgid "afterburner"
+msgstr "postcombustion"
+
+msgid "dashing leaves you 25% faster for 2 seconds"
+msgstr "après une ruée, tu vas 25 % plus vite pendant 2 secondes"
+
+msgid "ignition"
+msgstr "allumage"
+
+msgid "critical hits set enemies alight"
+msgstr "les coups critiques enflamment les ennemis"
+
+msgid "numbing venom"
+msgstr "venin engourdissant"
+
+msgid "hits have a 25% chance to slow the enemy by 35% for 2 seconds"
+msgstr "25 % de chances de ralentir de 35 % l'ennemi touché, pendant 2 secondes"
+
+msgid "hunter's mark"
+msgstr "marque du chasseur"
+
+msgid "a weak-point hit marks the enemy: it takes 25% more damage for 4 seconds"
+msgstr "toucher un point faible marque l'ennemi : il subit 25 % de dégâts en plus pendant 4 secondes"
+
+msgid "pyromaniac"
+msgstr "pyromane"
+
+msgid "+30% damage to burning enemies"
+msgstr "+30 % de dégâts aux ennemis en feu"
+
+msgid "opening shot"
+msgstr "premier tir"
+
+msgid "+60% damage to enemies at full health"
+msgstr "+60 % de dégâts aux ennemis encore indemnes"
+
+msgid "+30% damage to elites and bosses"
+msgstr "+30 % de dégâts aux élites et aux boss"
+
+msgid "bone shrapnel"
+msgstr "échardes d'os"
+
+msgid "kills have a 35% chance to throw shards at up to three nearby enemies"
+msgstr "35 % de chances qu'un ennemi tué projette des échardes sur trois ennemis proches au plus"
+
+msgid "bloodlust"
+msgstr "soif de sang"
+
+msgid "each kill adds +4% fire rate for 5 seconds, up to +40%"
+msgstr "chaque ennemi tué ajoute 4 % de cadence de tir pendant 5 secondes, jusqu'à +40 %"
+
+msgid "predator reflex"
+msgstr "réflexe de prédateur"
+
+msgid "every kill recharges half a dash"
+msgstr "chaque ennemi tué recharge une demi-ruée"
+
+msgid "sky hunter"
+msgstr "chasseur du ciel"
+
+msgid "+25% damage while you are in the air"
+msgstr "+25 % de dégâts tant que tu es en l'air"
+
+msgid "full bloom"
+msgstr "pleine floraison"
+
+msgid "+20% damage while at full health"
+msgstr "+20 % de dégâts tant que ta vie est au maximum"
+
+msgid "gilded marrow"
+msgstr "moelle dorée"
+
+msgid "+1% damage for every 5 essence you are holding, up to +30%"
+msgstr "+1 % de dégâts par tranche de 5 d'essence que tu portes, jusqu'à +30 %"
+
+msgid "bone plating"
+msgstr "plaque d'os"
+
+msgid "a plate soaks one whole hit, then regrows after 12 seconds"
+msgstr "une plaque absorbe un coup entier, puis repousse en 12 secondes"
+
+msgid "spined hide"
+msgstr "peau épineuse"
+
+msgid "an enemy that hits you from close range takes 40 damage and is thrown back"
+msgstr "un ennemi qui te frappe de près subit 40 dégâts et se fait repousser"
+
+msgid "adrenal rush"
+msgstr "décharge d'adrénaline"
+
+msgid "taking damage gives +30% movement speed and fire rate for 3 seconds"
+msgstr "un coup reçu donne +30 % de vitesse et de cadence de tir pendant 3 secondes"
+
+msgid "shock reflex"
+msgstr "réflexe de choc"
+
+msgid "when you are hit, a pulse stuns and throws back everything nearby (8 second cooldown)"
+msgstr "quand tu es touché, une onde étourdit et repousse tout ce qui est proche (au plus toutes les 8 secondes)"
+
+msgid "burst protocol"
+msgstr "tir en rafale"
+
+msgid "carbine fires three-round bursts"
+msgstr "la carabine tire par rafales de trois"
+
+msgid "penetrator rounds"
+msgstr "balles perforantes"
+
+msgid "carbine: +25% damage and shots pass through one enemy"
+msgstr "carabine : +25 % de dégâts, et les balles traversent un ennemi"
+
+msgid "ricochet rounds"
+msgstr "balles à ricochet"
+
+msgid "carbine shots bounce to a second enemy"
+msgstr "les balles de la carabine rebondissent vers un second ennemi"
+
+msgid "choke bore"
+msgstr "canon étranglé"
+
+msgid "sporecaster spread halved"
+msgstr "le crache-spores disperse deux fois moins"
+
+msgid "double tap"
+msgstr "double détente"
+
+msgid "sporecaster fires a second, weaker blast"
+msgstr "le crache-spores tire une seconde salve, plus faible"
+
+msgid "incendiary spores"
+msgstr "spores incendiaires"
+
+msgid "sporecaster pellets set enemies alight"
+msgstr "les plombs du crache-spores enflamment les ennemis"
+
+msgid "arc conductor"
+msgstr "arc conducteur"
+
+msgid "stinger beam arcs to a second enemy"
+msgstr "le rayon du dard saute vers un second ennemi"
+
+msgid "piercing beam"
+msgstr "rayon perçant"
+
+msgid "stinger beam passes through enemies"
+msgstr "le rayon du dard traverse les ennemis"
+
+msgid "thermal sink"
+msgstr "dissipateur"
+
+msgid "+50% stinger heat capacity"
+msgstr "le dard supporte 50 % de chaleur en plus"
+
+msgid "hair trigger"
+msgstr "détente sensible"
+
+msgid "needle hive detonates with two fewer quills"
+msgstr "la ruche à aiguilles explose avec deux aiguilles de moins"
+
+msgid "barbed quills"
+msgstr "aiguilles barbelées"
+
+msgid "quills stay in twice as long and each one slows its target"
+msgstr "les aiguilles restent plantées deux fois plus longtemps, et chacune ralentit sa cible"
+
+msgid "caustic hive"
+msgstr "ruche caustique"
+
+msgid "hive detonations are 40% larger and leave everything burning"
+msgstr "les explosions d'aiguilles sont 40 % plus larges et laissent tout en feu"
+
+msgid "cluster spores"
+msgstr "spores à fragmentation"
+
+msgid "mortar blasts scatter three bomblets"
+msgstr "les tirs de mortier dispersent trois petites bombes"
+
+msgid "insulated"
+msgstr "isolation"
+
+msgid "your own mortar blasts no longer hurt you"
+msgstr "tes propres tirs de mortier ne te blessent plus"
+
+msgid "bile fire"
+msgstr "feu de bile"
+
+msgid "mortar blasts set everything they touch alight"
+msgstr "les tirs de mortier enflamment tout ce qu'ils touchent"
+
+msgid "overpenetration"
+msgstr "surpénétration"
+
+msgid "a fully charged lance detonates in every enemy it passes through"
+msgstr "une lance chargée à fond explose dans chaque ennemi qu'elle traverse"
+
+msgid "taut sinew"
+msgstr "nerf tendu"
+
+msgid "marrow lance charges 40% faster"
+msgstr "la lance de moelle se charge 40 % plus vite"
+
+msgid "pinning shot"
+msgstr "tir cloueur"
+
+msgid "a fully charged lance stuns everything it passes through"
+msgstr "une lance chargée à fond étourdit tout ce qu'elle traverse"
+
+msgid "long chain"
+msgstr "longue chaîne"
+
+msgid "synapse coil jumps to two more enemies"
+msgstr "la bobine synaptique saute vers deux ennemis de plus"
+
+msgid "deep cells"
+msgstr "grandes cellules"
+
+msgid "+50% synapse coil charge"
+msgstr "+50 % de charge pour la bobine synaptique"
+
+msgid "searing arc"
+msgstr "arc brûlant"
+
+msgid "synapse coil sets the first enemy it strikes alight"
+msgstr "la bobine synaptique enflamme le premier ennemi qu'elle frappe"
+
+msgid "hard bounce"
+msgstr "rebond dur"
+
+msgid "ripper discs bounce two more times"
+msgstr "les disques du déchireur rebondissent deux fois de plus"
+
+msgid "serrated discs"
+msgstr "disques dentelés"
+
+msgid "ripper discs leave enemies bleeding"
+msgstr "les disques du déchireur font saigner les ennemis"
+
+msgid "twin discs"
+msgstr "disques jumeaux"
+
+msgid "ripper throws two discs side by side, each dealing 65% damage"
+msgstr "le déchireur lance deux disques côte à côte, à 65 % de dégâts chacun"
+
+msgid "glass engine"
+msgstr "moteur de verre"
+
+msgid "+50% damage and +20% fire rate"
+msgstr "+50 % de dégâts et +20 % de cadence de tir"
+
+msgid "fracture heart"
+msgstr "cœur de fracture"
+
+msgid "+50 max health and a full heal"
+msgstr "+50 de vie max et un soin complet"
+
+msgid "apex predator"
+msgstr "superprédateur"
+
+msgid "+15% critical chance, criticals deal double again"
+msgstr "+15 % de chances de coup critique, et les critiques font encore le double"
+
+msgid "perpetual motion"
+msgstr "mouvement perpétuel"
+
+msgid "dash recharges twice as fast, +10% movement speed"
+msgstr "la ruée se recharge deux fois plus vite, +10 % de vitesse de déplacement"
+
+msgid "storm caller"
+msgstr "appel de l'orage"
+
+msgid "every sixth hit calls lightning onto the target, and it jumps to two more"
+msgstr "un tir au but sur six appelle la foudre sur la cible, d'où elle saute vers deux autres"
+
+msgid "brood familiar"
+msgstr "familier de la couvée"
+
+msgid "a spore circles you and spits at the nearest enemy"
+msgstr "une spore tourne autour de toi et crache sur l'ennemi le plus proche"
+
+msgid "last word"
+msgstr "dernier mot"
+
+msgid "once per room, dropping below 30% health sets off a blast and leaves you untouchable for 2 seconds"
+msgstr "une fois par salle, tomber sous 30 % de vie déclenche une explosion et te rend intouchable 2 secondes"
+
+msgid "war drum"
+msgstr "tambour de guerre"
+
+msgid "every tenth kill refills your dash and leaves you untouchable for 1.5 seconds"
+msgstr "un ennemi tué sur dix remplit tes ruées et te rend intouchable 1,5 seconde"
+
+msgid "juggernaut"
+msgstr "mastodonte"
+
+msgid "+40 max health and take 15% less damage"
+msgstr "+40 de vie max et 15 % de dégâts subis en moins"
+
+msgid "evolved frame"
+msgstr "corps évolué"
+
+msgid "+1 dash charge and +1 jump in mid-air"
+msgstr "+1 charge de ruée et +1 saut en plein vol"
+
+msgid "power surge"
+msgstr "surtension"
+
+msgid "+40% damage, but every enemy moves 20% faster"
+msgstr "+40 % de dégâts, mais tous les ennemis vont 20 % plus vite"
+
+msgid "fragile speed"
+msgstr "vitesse fragile"
+
+msgid "+30% movement speed, but take 25% more damage"
+msgstr "+30 % de vitesse de déplacement, mais 25 % de dégâts subis en plus"
+
+msgid "berserker pact"
+msgstr "pacte du berserker"
+
+msgid "+35% damage while below 40% health, but -20 max health"
+msgstr "+35 % de dégâts sous 40 % de vie, mais -20 de vie max"
+
+msgid "+60% damage, but -30% max health"
+msgstr "+60 % de dégâts, mais -30 % de vie max"
+
+msgid "tunnel vision"
+msgstr "vision en tunnel"
+
+msgid "+25% critical chance, but your view narrows"
+msgstr "+25 % de chances de coup critique, mais ta vue se resserre"
+
+msgid "glass spine"
+msgstr "échine de verre"
+
+msgid "critical hits deal +70% more, but -25 max health"
+msgstr "les coups critiques font 70 % de dégâts en plus, mais -25 de vie max"
+
+msgid "the hunger"
+msgstr "la faim"
+
+msgid "+50% damage, but you lose 1 health every second (never the last point)"
+msgstr "+50 % de dégâts, mais tu perds 1 point de vie par seconde (jamais le dernier)"
+
+msgid "borrowed time"
+msgstr "temps emprunté"
+
+msgid "survive two killing blows this run, but -40% max health"
+msgstr "tu survis à deux coups mortels cette partie, mais -40 % de vie max"
+
+msgid "starving brood"
+msgstr "couvée affamée"
+
+msgid "double essence, but health orbs heal half as much"
+msgstr "essence doublée, mais les orbes de vie soignent moitié moins"
+
+msgid "frenzy gland"
+msgstr "glande de frénésie"
+
+msgid "+45% fire rate, but take 20% more damage"
+msgstr "+45 % de cadence de tir, mais 20 % de dégâts subis en plus"
+
+msgid "common"
+msgstr "commune"
+
+msgid "rare"
+msgstr "rare"
+
+msgid "epic"
+msgstr "épique"
+
+msgid "cursed"
+msgstr "maudite"
+
+# mutations
+msgid "glass cannon"
+msgstr "canon de verre"
+
+msgid "+50% damage"
+msgstr "+50 % de dégâts"
+
+msgid "-40% max health"
+msgstr "-40 % de vie max"
+
+msgid "overclock"
+msgstr "surcadençage"
+
+msgid "+40% fire rate"
+msgstr "+40 % de cadence de tir"
+
+msgid "heat and coil drain build twice as fast"
+msgstr "le dard chauffe et la bobine se vide deux fois plus vite"
+
+msgid "blood pact"
+msgstr "pacte de sang"
+
+msgid "heal 8 on every kill"
+msgstr "chaque ennemi tué rend 8 points de vie"
+
+msgid "lose 2 health every second (never the last point)"
+msgstr "tu perds 2 points de vie par seconde (jamais le dernier)"
+
+msgid "unstable core"
+msgstr "noyau instable"
+
+msgid "hits have a 20% chance to explode"
+msgstr "20 % de chances qu'un tir au but explose"
+
+msgid "velocity addict"
+msgstr "accro à la vitesse"
+
+msgid "+40% movement speed"
+msgstr "+40 % de vitesse de déplacement"
+
+msgid "far less grip: you slide and drift"
+msgstr "bien moins d'adhérence : tu glisses et tu dérives"
+
+msgid "temporal distortion"
+msgstr "distorsion temporelle"
+
+msgid "kills slow time for half a second"
+msgstr "tuer ralentit le temps une demi-seconde"
+
+msgid "-20% movement speed"
+msgstr "-20 % de vitesse de déplacement"
+
+msgid "momentum shield"
+msgstr "bouclier d'élan"
+
+msgid "take 40% less damage while moving fast"
+msgstr "40 % de dégâts subis en moins à pleine vitesse"
+
+msgid "take 40% more while nearly still"
+msgstr "40 % de dégâts subis en plus presque à l'arrêt"
+
+msgid "+35% damage during fracture events"
+msgstr "+35 % de dégâts pendant les fractures"
+
+msgid "-20% damage the rest of the time"
+msgstr "-20 % de dégâts le reste du temps"
+
+msgid "hollow bones"
+msgstr "os creux"
+
+msgid "+1 air jump, +30% jump height"
+msgstr "+1 saut en plein vol, +30 % de hauteur de saut"
+
+msgid "-25% max health"
+msgstr "-25 % de vie max"
+
+msgid "predator"
+msgstr "prédateur"
+
+msgid "+20% critical chance"
+msgstr "+20 % de chances de coup critique"
+
+msgid "take 20% more damage"
+msgstr "20 % de dégâts subis en plus"
+
+msgid "hoarder"
+msgstr "accapareur"
+
+msgid "double essence from everything"
+msgstr "essence doublée partout"
+
+msgid "-15% damage"
+msgstr "-15 % de dégâts"
+
+msgid "volatile blood"
+msgstr "sang volatil"
+
+msgid "being hit detonates you, damaging everything nearby"
+msgstr "chaque coup reçu te fait exploser et blesse tout ce qui est proche"
+
+msgid "-15% max health"
+msgstr "-15 % de vie max"
+
+msgid "%s, but %s"
+msgstr "%s, mais %s"
+
+msgid "a 10% chance to hurt you"
+msgstr "10 % de chances qu'il te blesse"
+
+# what shards buy, and achievements
+msgid "hardened rounds"
+msgstr "balles trempées"
+
+msgid "+3% weapon damage per level"
+msgstr "+3 % de dégâts des armes par niveau"
+
+msgid "nerve wire"
+msgstr "fil nerveux"
+
+msgid "+2% movement speed per level"
+msgstr "+2 % de vitesse de déplacement par niveau"
+
+msgid "plated core"
+msgstr "noyau blindé"
+
+msgid "+8 max health per level"
+msgstr "+8 de vie max par niveau"
+
+msgid "reflex chip"
+msgstr "puce réflexe"
+
+msgid "-3% dash cooldown per level"
+msgstr "-3 % de délai entre les ruées par niveau"
+
+msgid "shard magnet"
+msgstr "aimant à éclats"
+
+msgid "+8% shard earnings per level"
+msgstr "+8 % d'éclats gagnés par niveau"
+
+msgid "overclock chamber"
+msgstr "chambre poussée à fond"
+
+msgid "+2% fire rate per level"
+msgstr "+2 % de cadence de tir par niveau"
+
+msgid "fracture plating"
+msgstr "blindage de fracture"
+
+msgid "-2% damage taken per level"
+msgstr "-2 % de dégâts subis par niveau"
+
+msgid "parasitic link"
+msgstr "lien parasite"
+
+msgid "heal 1 on every kill per level"
+msgstr "chaque ennemi tué rend 1 point de vie par niveau"
+
+msgid "hydraulic legs"
+msgstr "jambes hydrauliques"
+
+msgid "+3% jump height per level"
+msgstr "+3 % de hauteur de saut par niveau"
+
+msgid "quick hands"
+msgstr "mains agiles"
+
+msgid "+25% weapon switch speed per level"
+msgstr "+25 % de vitesse de changement d'arme par niveau"
+
+msgid "predator's eye"
+msgstr "œil du prédateur"
+
+msgid "+1.5% critical chance per level"
+msgstr "+1,5 % de chances de coup critique par niveau"
+
+msgid "deep pockets"
+msgstr "poches profondes"
+
+msgid "+6% essence per level"
+msgstr "+6 % d'essence par niveau"
+
+msgid "rapid beam"
+msgstr "rayon rapide"
+
+msgid "stinger ticks 20% faster for 10% less damage per tick"
+msgstr "le dard touche 20 % plus souvent, pour 10 % de dégâts en moins à chaque fois"
+
+msgid "wide scatter"
+msgstr "large dispersion"
+
+msgid "sporecaster: +3 pellets, wider spread"
+msgstr "crache-spores : +3 plombs, dispersion plus large"
+
+msgid "marksman carbine"
+msgstr "carabine de précision"
+
+msgid "carbine: +50% damage, 30% slower fire"
+msgstr "carabine : +50 % de dégâts, tir 30 % plus lent"
+
+msgid "incendiary scatter"
+msgstr "dispersion incendiaire"
+
+msgid "sporecaster pellets always set enemies alight"
+msgstr "les plombs du crache-spores enflamment toujours les ennemis"
+
+msgid "deep reservoir"
+msgstr "grand réservoir"
+
+msgid "stinger starts every run with +50% heat capacity"
+msgstr "le dard commence chaque partie en supportant 50 % de chaleur en plus"
+
+msgid "ricochet carbine"
+msgstr "carabine à ricochet"
+
+msgid "carbine shots always bounce to a second enemy"
+msgstr "les balles de la carabine rebondissent toujours vers un second ennemi"
+
+msgid "head start"
+msgstr "longueur d'avance"
+
+msgid "+15% movement speed for the first 30 seconds of a run"
+msgstr "+15 % de vitesse pendant les 30 premières secondes d'une partie"
+
+msgid "scavenger"
+msgstr "charognard"
+
+msgid "the first kill in each room heals 10"
+msgstr "dans chaque salle, le premier ennemi tué rend 10 points de vie"
+
+msgid "sharpened"
+msgstr "affûté"
+
+msgid "start with +20% damage and -20 max health"
+msgstr "tu commences avec +20 % de dégâts et -20 de vie max"
+
+msgid "adrenaline junkie"
+msgstr "accro à l'adrénaline"
+
+msgid "combos last a full second longer before dropping"
+msgstr "les combos tiennent une seconde entière de plus"
+
+msgid "shard hunger"
+msgstr "faim d'éclats"
+
+msgid "+15% shards from every run, -10 max health"
+msgstr "+15 % d'éclats par partie, -10 de vie max"
+
+msgid "last stand"
+msgstr "baroud d'honneur"
+
+msgid "below 20% health: +40% damage and +20% speed"
+msgstr "sous 20 % de vie : +40 % de dégâts et +20 % de vitesse"
+
+msgid "momentum start"
+msgstr "départ lancé"
+
+msgid "your first dash in each room makes you untouchable for 3 seconds"
+msgstr "ta première ruée dans chaque salle te rend intouchable 3 secondes"
+
+msgid "fracture trail"
+msgstr "sillage de fracture"
+
+msgid "dashing leaves a trail of light"
+msgstr "tes ruées laissent un sillage de lumière"
+
+msgid "kill pulse"
+msgstr "onde de mort"
+
+msgid "every kill sends out a ring of light"
+msgstr "chaque ennemi tué dégage un anneau de lumière"
+
+msgid "skin: ember"
+msgstr "apparence : braise"
+
+msgid "charcoal shell, orange glow"
+msgstr "coque charbon, lueur orange"
+
+msgid "skin: toxin"
+msgstr "apparence : toxine"
+
+msgid "olive shell, acid glow"
+msgstr "coque olive, lueur acide"
+
+msgid "skin: abyss"
+msgstr "apparence : abysse"
+
+msgid "deep blue shell, cyan glow"
+msgstr "coque bleu nuit, lueur cyan"
+
+msgid "skin: void"
+msgstr "apparence : vide"
+
+msgid "black shell, violet glow"
+msgstr "coque noire, lueur violette"
+
+msgid "skin: bloodline"
+msgstr "apparence : lignée"
+
+msgid "red shell, red glow"
+msgstr "coque rouge, lueur rouge"
+
+msgid "skin: ivory"
+msgstr "apparence : ivoire"
+
+msgid "white shell, gold glow"
+msgstr "coque blanche, lueur dorée"
+
+msgid "skin: gilded"
+msgstr "apparence : dorure"
+
+msgid "gold on gold. you earned it."
+msgstr "or sur or. tu l'as mérité."
+
+msgid "%d kill"
+msgid_plural "%d kills"
+msgstr[0] "%d ennemi tué"
+msgstr[1] "%d ennemis tués"
+
+msgid "%d run"
+msgid_plural "%d runs"
+msgstr[0] "%d partie"
+msgstr[1] "%d parties"
+
+msgid "%d run completed"
+msgid_plural "%d runs completed"
+msgstr[0] "%d partie terminée"
+msgstr[1] "%d parties terminées"
+
+msgid "%d pvp win"
+msgid_plural "%d pvp wins"
+msgstr[0] "%d duel gagné"
+msgstr[1] "%d duels gagnés"
+
+msgid "%d boss defeated"
+msgid_plural "%d bosses defeated"
+msgstr[0] "%d boss vaincu"
+msgstr[1] "%d boss vaincus"
+
+msgid "a combo of %d"
+msgstr "un combo de %d"
+
+msgid "%d elite killed"
+msgid_plural "%d elites killed"
+msgstr[0] "%d élite tuée"
+msgstr[1] "%d élites tuées"
+
+msgid "ascension %d"
+msgstr "ascension %d"
+
+msgid "depth %d in endless"
+msgstr "la profondeur %d en mode sans fin"
+
+msgid "needs %s"
+msgstr "demande %s"
+
+msgid "needs %s (not yet)"
+msgstr "demande %s (pas encore)"
+
+msgid "standard difficulty."
+msgstr "la difficulté de base."
+
+msgid "enemies +%d%% tougher"
+msgstr "ennemis +%d %% plus coriaces"
+
+msgid "+%d%% shards"
+msgstr "+%d %% d'éclats"
+
+msgid "the fracture core waits after the titan"
+msgstr "le noyau de la fracture attend derrière le titan"
+
+msgid "more elites"
+msgstr "plus d'élites"
+
+msgid "first blood"
+msgstr "premier sang"
+
+msgid "finish a run"
+msgstr "termine une partie"
+
+msgid "gatekeeper"
+msgstr "garde-barrière"
+
+msgid "defeat the brood warden"
+msgstr "vaincs le gardien de la couvée"
+
+msgid "regicide"
+msgstr "régicide"
+
+msgid "defeat the hive matriarch"
+msgstr "vaincs la matriarche de la ruche"
+
+msgid "titanfall"
+msgstr "chute du titan"
+
+msgid "defeat the fracture titan"
+msgstr "vaincs le titan de la fracture"
+
+msgid "the heart of it"
+msgstr "au cœur de tout"
+
+msgid "destroy the fracture core"
+msgstr "détruis le noyau de la fracture"
+
+msgid "untouchable"
+msgstr "intouchable"
+
+msgid "clear a boss room without taking damage"
+msgstr "vide une salle de boss sans subir de dégâts"
+
+msgid "unbroken"
+msgstr "sans rupture"
+
+msgid "reach a 25 kill combo"
+msgstr "atteins un combo de 25"
+
+msgid "speed demon"
+msgstr "démon de vitesse"
+
+msgid "finish a standard run in under 12 minutes"
+msgstr "termine une partie standard en moins de 12 minutes"
+
+msgid "deep diver"
+msgstr "grand plongeur"
+
+msgid "clear 30 rooms in endless"
+msgstr "vide 30 salles en mode sans fin"
+
+msgid "rush hour"
+msgstr "heure de pointe"
+
+msgid "finish boss rush"
+msgstr "termine un boss rush"
+
+msgid "mutant"
+msgstr "mutant"
+
+msgid "finish a run with three mutations"
+msgstr "termine une partie avec trois mutations"
+
+msgid "ascendant"
+msgstr "ascendant"
+
+msgid "finish a run on ascension 5"
+msgstr "termine une partie en ascension 5"
+
+msgid "runs: %d (%d completed)"
+msgstr "parties : %d (%d terminées)"
+
+msgid "total kills: %d"
+msgstr "ennemis tués : %d"
+
+msgid "best combo: %d"
+msgstr "meilleur combo : %d"
+
+msgid "best time: %s"
+msgstr "meilleur temps : %s"
+
+msgid "bosses defeated: %d"
+msgstr "boss vaincus : %d"
+
+msgid "elites killed: %d"
+msgstr "élites tuées : %d"
+
+msgid "endless depth: %d"
+msgstr "profondeur en mode sans fin : %d"
+
+msgid "pvp wins: %d"
+msgstr "duels gagnés : %d"
+
+msgid "ascension: %d"
+msgstr "ascension : %d"
+
+# a run
+msgid "waiting for the others to choose"
+msgstr "les autres choisissent encore"
+
+msgid "out of time"
+msgstr "temps écoulé"
+
+msgid "you are down"
+msgstr "tu es à terre"
+
+msgid "keep holding to restart the run"
+msgstr "maintiens pour recommencer la partie"
+
+msgid "new here? the pause menu shows every control, and the training room teaches them."
+msgstr "première fois ? le menu pause montre toutes les commandes, et l'entraînement te les apprend."
+
+msgid "act %d: %s. %s"
+msgstr "acte %d : %s. %s"
+
+msgid "mend"
+msgstr "suture"
+
+msgid "restore 35% of your health"
+msgstr "rend 35 % de ta vie"
+
+msgid "graft"
+msgstr "greffe"
+
+msgid "+15 max health for this run"
+msgstr "+15 de vie max pour cette partie"
+
+msgid "reroll"
+msgstr "relance"
+
+msgid "replace the upgrades on offer"
+msgstr "remplace les améliorations proposées"
+
+msgid "blood price"
+msgstr "prix du sang"
+
+msgid "lose %d max health for the rest of the run. choose a rare upgrade."
+msgstr "perds %d de vie max jusqu'à la fin de la partie. choisis une amélioration rare."
+
+msgid "%d max hp"
+msgstr "%d PV max"
+
+msgid "hollow offer"
+msgstr "offre creuse"
+
+msgid "give up %d%% of the health you have now. take a mutation."
+msgstr "cède %d %% de la vie que tu as maintenant. prends une mutation."
+
+msgid "%d hp"
+msgstr "%d PV"
+
+msgid "pay essence instead of flesh. choose a rare upgrade."
+msgstr "paie en essence au lieu de chair. choisis une amélioration rare."
+
+msgid "tithe of essence"
+msgstr "dîme d'essence"
+
+msgid "press %s to continue"
+msgstr "appuie sur %s pour continuer"
+
+msgid "the host is choosing the path"
+msgstr "l'hôte choisit le chemin"
+
+msgid "restored %d health"
+msgstr "%d points de vie rendus"
+
+msgid "nothing here wants to deal"
+msgstr "rien ici ne veut marchander"
+
+msgid "choose an upgrade"
+msgstr "choisis une amélioration"
+
+msgid "the pact is made: %s"
+msgstr "le pacte est scellé : %s"
+
+msgid "combo lord"
+msgstr "maître du combo"
+
+msgid "chain killer"
+msgstr "tueur à la chaîne"
+
+msgid "blood bound"
+msgstr "lié par le sang"
+
+msgid "time bender"
+msgstr "tordeur de temps"
+
+msgid "risk taker"
+msgstr "tête brûlée"
+
+msgid "boss slayer"
+msgstr "tueur de boss"
+
+msgid "giant killer"
+msgstr "tueur de géants"
+
+msgid "berserker"
+msgstr "berserker"
+
+msgid "aggressive"
+msgstr "agressif"
+
+msgid "speedrunner"
+msgstr "coureur de fond"
+
+msgid "untouched"
+msgstr "indemne"
+
+msgid "specialist"
+msgstr "spécialiste"
+
+msgid "survivor"
+msgstr "survivant"
+
+msgid "%s  ·  reconnecting"
+msgstr "%s  ·  reconnexion"
+
+msgid "%s  ·  down"
+msgstr "%s  ·  à terre"
+
+# the training room
+msgid "strolling husk"
+msgstr "carcasse ambulante"
+
+msgid "armoured husk"
+msgstr "carcasse blindée"
+
+msgid "husk"
+msgstr "carcasse"
+
+msgid "look around"
+msgstr "regarder autour de soi"
+
+msgid "they come from every side"
+msgstr "ils viennent de tous les côtés"
+
+msgid "run"
+msgstr "courir"
+
+msgid "you are safest when you are fastest"
+msgstr "plus tu vas vite, moins tu risques"
+
+msgid "jump"
+msgstr "sauter"
+
+msgid "over rings on the floor, onto ledges"
+msgstr "par-dessus les anneaux au sol, sur les rebords"
+
+msgid "dash"
+msgstr "ruée"
+
+msgid "for that moment nothing can hurt you, and nothing is in your way"
+msgstr "à cet instant rien ne peut te blesser, et rien ne te barre la route"
+
+msgid "run, and hold to slide"
+msgstr "courir, puis maintenir pour glisser"
+
+msgid "it starts faster than you can run"
+msgstr "la glissade part plus vite que ta course"
+
+msgid "jump out of a slide"
+msgstr "sauter hors d'une glissade"
+
+msgid "you keep the speed. land, slide, jump again"
+msgstr "tu gardes la vitesse. atterris, glisse, saute encore"
+
+msgid "jump, then slam down"
+msgstr "sauter, puis frapper le sol"
+
+msgid "it throws back whatever is close"
+msgstr "le choc repousse tout ce qui est proche"
+
+msgid "shoot the husk"
+msgstr "tirer sur la carcasse"
+
+msgid "the head takes more"
+msgstr "la tête encaisse davantage"
+
+msgid "use the weapon's special"
+msgstr "utiliser le spécial de l'arme"
+
+msgid "every weapon has one. it comes back by itself"
+msgstr "chaque arme en a un. il revient tout seul"
+
+msgid "that would have been it"
+msgstr "là, c'était la fin"
+
+msgid "the bench"
+msgstr "l'établi"
+
+msgid "hold to skip the lesson"
+msgstr "maintenir pour passer la leçon"
+
+msgid "mouse"
+msgstr "souris"
+
+msgid "damage a second"
+msgstr "dégâts par seconde"
+
+msgid "in the last second"
+msgstr "pendant la dernière seconde"
+
+msgid "best second"
+msgstr "meilleure seconde"
+
+msgid "in all"
+msgstr "en tout"
+
+msgid "nothing in here is kept"
+msgstr "rien de ce qui se passe ici n'est gardé"
+
+msgid "the lesson"
+msgstr "la leçon"
+
+msgid "back to the range"
+msgstr "retour au stand"
+
+msgid "clear the range"
+msgstr "vider le stand"
+
+msgid "take everything off"
+msgstr "tout enlever"
+
+msgid "pick a hand, then a weapon for it"
+msgstr "choisis un emplacement, puis une arme pour lui"
+
+msgid "husks take everything and do nothing"
+msgstr "les carcasses encaissent tout et ne font rien"
+
+msgid "the brood fights back"
+msgstr "la couvée, elle, se défend"
+
+msgid "all of them elites"
+msgstr "toutes en élite"
+
+msgid "bigger, tougher, and each with something of its own"
+msgstr "plus grosses, plus coriaces, et chacune avec sa particularité"
+
+msgid "weapons"
+msgstr "armes"
+
+msgid "targets"
+msgstr "cibles"
+
+# online
+msgid "player"
+msgstr "joueur"
+
+msgid "player 1"
+msgstr "joueur 1"
+
+msgid "the server does not answer"
+msgstr "le serveur ne répond pas"
+
+msgid "that is not the address of a server"
+msgstr "ce n'est pas l'adresse d'un serveur"
+
+msgid "there is no game server at that address"
+msgstr "il n'y a pas de serveur de jeu à cette adresse"
+
+msgid "the server's certificate is not valid. if it has none, write http:// in front of its address"
+msgstr "le certificat du serveur n'est pas valable. s'il n'en a pas, écris http:// devant son adresse"
+
+msgid "the server points to another address. it may want https:// in front"
+msgstr "le serveur renvoie à une autre adresse. il lui faut peut-être https:// devant"
+
+msgid "the server answers, but something on the way there blocks online play"
+msgstr "le serveur répond, mais quelque chose sur le trajet bloque le jeu en ligne"
+
+msgid "the server wants a key, and this is not it"
+msgstr "le serveur demande une clé, et ce n'est pas la bonne"
+
+msgid "the server does not know your name any more. claim it again under settings, online"
+msgstr "le serveur ne connaît plus ton nom. réserve-le de nouveau dans les réglages, sous « en ligne »"
+
+msgid "that was too often. try again in a minute"
+msgstr "trop d'essais à la suite. réessaie dans une minute"
+
+msgid "the server is full right now. try again later"
+msgstr "le serveur est plein pour l'instant. réessaie plus tard"
+
+msgid "something went wrong on the server"
+msgstr "quelque chose a mal tourné sur le serveur"
+
+msgid "the server did not understand the game. one of them needs an update"
+msgstr "le serveur n'a pas compris le jeu. l'un des deux a besoin d'une mise à jour"
+
+msgid "a name is 2 to 20 letters and digits, from one alphabet"
+msgstr "un nom compte 2 à 20 lettres et chiffres, d'un seul alphabet"
+
+msgid "somebody has that name already, or one that reads the same"
+msgstr "quelqu'un porte déjà ce nom, ou un nom qui se lit pareil"
+
+msgid "nobody on this server has that recovery code"
+msgstr "personne sur ce serveur n'a ce code de récupération"
+
+msgid "that worked, but it could not be written down on this computer. copy the recovery code before you close this screen"
+msgstr "c'est fait, mais rien n'a pu être noté sur cet ordinateur. copie le code de récupération avant de fermer cet écran"
+
+msgid "there is no room with that code"
+msgstr "aucun salon n'a ce code"
+
+msgid "that room is full"
+msgstr "ce salon est complet"
+
+msgid "the game in that room has already started"
+msgstr "la partie a déjà commencé dans ce salon"
+
+msgid "a room anyone can join needs your name. claim one under settings, online"
+msgstr "un salon ouvert à tous demande un nom. réserve le tien dans les réglages, sous « en ligne »"
+
+msgid "the server is made for another version of the game"
+msgstr "le serveur est fait pour une autre version du jeu"
+
+msgid "you were away for too long, and your place is gone"
+msgstr "ton absence a trop duré, et ta place est perdue"
+
+msgid "your connection broke and did not come back"
+msgstr "ta connexion a été coupée et n'est pas revenue"
+
+msgid "your connection could not keep up with the game"
+msgstr "ta connexion n'arrivait plus à suivre la partie"
+
+msgid "the server closed your connection: it sent more than a game does"
+msgstr "le serveur a fermé ta connexion : elle envoyait plus qu'une partie n'envoie"
+
+msgid "the server is being restarted. try again in a minute"
+msgstr "le serveur redémarre. réessaie dans une minute"
+
+msgid "you left the room"
+msgstr "tu as quitté le salon"
+
+msgid "the host left"
+msgstr "l'hôte est parti"
+
+msgid "the host's connection broke and did not come back"
+msgstr "la connexion de l'hôte a été coupée et n'est pas revenue"
+
+msgid "the host took you out of the room"
+msgstr "l'hôte t'a fait sortir du salon"
+
+msgid "another program on this computer is using the game's port"
+msgstr "un autre programme de cet ordinateur occupe le port du jeu"
+
+msgid "no game answers there with that code"
+msgstr "aucune partie ne répond là-bas avec ce code"
+
+msgid "the connection to the host broke"
+msgstr "la connexion avec l'hôte a été coupée"
+
+msgid "the server could not be reached when this run began, so it is not on the board"
+msgstr "le serveur était injoignable au début de cette partie, elle n'est donc pas au classement"
+
+msgid "this daily run belongs to another day"
+msgstr "cette quotidienne est celle d'un autre jour"
+
+msgid "the server knows no run like this one. the game or the server needs an update"
+msgstr "le serveur ne connaît pas ce genre de partie. le jeu ou le serveur a besoin d'une mise à jour"
+
+msgid "the server turned this run down: its rooms and times do not add up"
+msgstr "le serveur a refusé cette partie : ses salles et ses temps ne concordent pas"
+
+msgid "the server had closed this run already"
+msgstr "le serveur avait déjà clos cette partie"
+
+msgid "the server heard two different things about one room"
+msgstr "le serveur a entendu deux versions d'une même salle"
+
+msgid "you left this run before its end"
+msgstr "tu as quitté cette partie avant sa fin"
+
+msgid "a run on a seed you picked does not go on the board"
+msgstr "une partie sur une graine choisie ne va pas au classement"
+
+msgid "claim a name under settings, online, and your runs go on the board"
+msgstr "réserve un nom dans les réglages, sous « en ligne », et tes parties iront au classement"
+
+msgid "the host plays version %s and you have %s. you both need the same one"
+msgstr "l'hôte joue en version %s et tu as la %s. il vous faut la même"
+
+msgid "the server said no (%s)"
+msgstr "le serveur a dit non (%s)"
+
+msgid "%d points. asking the board for your place"
+msgstr "%d points. on demande ta place au classement"
+
+msgid "%d points. the server does not answer, trying again"
+msgstr "%d points. le serveur ne répond pas, nouvel essai"
+
+msgid "%d points. the server cannot take them right now, trying again"
+msgstr "%d points. le serveur ne peut pas les prendre maintenant, nouvel essai"
+
+msgid "%d points"
+msgstr "%d points"
+
+msgid "%d points. your best is still %d"
+msgstr "%d points. ton record reste de %d"
+
+msgid "%s, number %d on %s"
+msgstr "%s, numéro %d sur %s"
+
+msgid "picked boss rush"
+msgstr "boss rush au choix"
+
+msgid "today's daily board for teams"
+msgstr "le classement du jour des équipes"
+
+msgid "today's daily board"
+msgstr "le classement du jour"
+
+msgid "the %s board for teams"
+msgstr "le classement des équipes en mode %s"
+
+msgid "the %s board"
+msgstr "le classement en mode %s"
+
+msgid "leave the game"
+msgstr "quitter la partie"
+
+msgid "%s lost the connection. their place is kept for a while"
+msgstr "%s a perdu la connexion. sa place est gardée un moment"
+
+msgid "%s is back"
+msgstr "%s est de retour"
+
+msgid "%s is gone"
+msgstr "%s ne reviendra pas"
+
+msgid "your connection broke. trying to get back in"
+msgstr "ta connexion a été coupée. on essaie de revenir"
+
+msgid "waiting for %s, whose connection broke"
+msgstr "on attend %s, dont la connexion a été coupée"
+
+# menus
+msgid "cross and dot"
+msgstr "croix et point"
+
+msgid "small cross"
+msgstr "petite croix"
+
+msgid "break speed. survive chaos."
+msgstr "brise la vitesse. survis au chaos."
+
+msgid "start run"
+msgstr "lancer la partie"
+
+msgid "the run"
+msgstr "la partie"
+
+msgid "lineup"
+msgstr "l'affiche"
+
+msgid "next"
+msgstr "suivant"
+
+msgid "ascension"
+msgstr "ascension"
+
+msgid "seed"
+msgstr "graine"
+
+msgid "random"
+msgstr "au hasard"
+
+msgid "armory"
+msgstr "armurerie"
+
+msgid "progression"
+msgstr "progression"
+
+msgid "controls"
+msgstr "commandes"
+
+msgid "settings"
+msgstr "réglages"
+
+msgid "quit"
+msgstr "quitter"
+
+msgid "multiplayer"
+msgstr "multijoueur"
+
+msgid "%d shard"
+msgid_plural "%d shards"
+msgstr[0] "%d éclat"
+msgstr[1] "%d éclats"
+
+msgid "(already played today: best %d kills)"
+msgstr "(déjà jouée aujourd'hui : %d tués au mieux)"
+
+msgid "connecting..."
+msgstr "connexion en cours..."
+
+msgid "start for everyone (%d joined)"
+msgstr "lancer pour tous (%d avec toi)"
+
+msgid "waiting for the host"
+msgstr "l'hôte doit lancer la partie"
+
+msgid "loadout: pick a slot, then pick a weapon for it"
+msgstr "équipement : choisis un emplacement, puis une arme pour lui"
+
+msgid "skin"
+msgstr "apparence"
+
+msgid "back"
+msgstr "retour"
+
+msgid "in slot %d"
+msgstr "à l'emplacement %d"
+
+msgid "click to equip in slot %d"
+msgstr "clique pour l'équiper à l'emplacement %d"
+
+msgid "no server set. the boards are optional: add the address of one under settings, online, and claim a name there."
+msgstr "aucun serveur n'est réglé. les classements sont facultatifs : ajoute l'adresse d'un serveur dans les réglages, sous « en ligne », et réserves-y un nom."
+
+msgid "every mode"
+msgstr "tous les modes"
+
+msgid "together"
+msgstr "ensemble"
+
+msgid "alone"
+msgstr "en solo"
+
+msgid "today"
+msgstr "aujourd'hui"
+
+msgid "asking the server ..."
+msgstr "on demande au serveur..."
+
+msgid "nobody is on this board yet."
+msgstr "personne n'est encore sur ce classement."
+
+msgid "the best run of each player."
+msgstr "la meilleure partie de chaque joueur."
+
+msgid "the best run of each player. claim a name under settings, online, to be among them."
+msgstr "la meilleure partie de chaque joueur. réserve un nom dans les réglages, sous « en ligne », pour en faire partie."
+
+msgid "fell"
+msgstr "perdu"
+
+msgid "from before runs were checked"
+msgstr "d'avant la vérification des parties"
+
+msgid "choose who you fight. they come in this order, each one harder than the last."
+msgstr "choisis qui tu affrontes. ils viennent dans cet ordre, chacun plus dur que le précédent."
+
+msgid "everyone"
+msgstr "tous"
+
+msgid "how many times round"
+msgstr "combien de tours"
+
+msgid "done"
+msgstr "c'est bon"
+
+msgid "a short lineup does not count as a boss rush win"
+msgstr "une affiche réduite ne compte pas comme un boss rush gagné"
+
+msgid "%d boss"
+msgid_plural "%d bosses"
+msgstr[0] "%d boss"
+msgstr[1] "%d boss"
+
+msgid "%d fight"
+msgid_plural "%d fights"
+msgstr[0] "%d combat"
+msgstr[1] "%d combats"
+
+msgid "dash: a burst of speed that passes through enemies and cannot be hit"
+msgstr "ruée : une pointe de vitesse qui traverse les ennemis et que rien ne peut toucher"
+
+msgid "slide while running, slam while in the air"
+msgstr "glissade en courant, frappe au sol en l'air"
+
+msgid "weapon special: each weapon has its own move, on a cooldown"
+msgstr "spécial de l'arme : chaque arme a le sien, avec un délai"
+
+msgid "weapon 1, 2, 3"
+msgstr "arme 1, 2, 3"
+
+msgid "next / previous weapon"
+msgstr "arme suivante / précédente"
+
+msgid "pick a card"
+msgstr "choisir une carte"
+
+msgid "1  2  3  or click"
+msgstr "1  2  3  ou clic"
+
+msgid "deal the upgrade cards again"
+msgstr "redistribuer les cartes d'amélioration"
+
+msgid "continue to the next room"
+msgstr "passer à la salle suivante"
+
+msgid "leave the altar, go back"
+msgstr "quitter l'autel, revenir en arrière"
+
+msgid "hide the hud"
+msgstr "cacher l'affichage de jeu"
+
+msgid "red circles and lanes on the floor are attacks about to land. get out of them."
+msgstr "les cercles et les bandes rouges au sol sont des attaques sur le point de tomber. sors-en."
+
+msgid "rings that travel along the floor can be jumped."
+msgstr "les anneaux qui courent au sol se sautent."
+
+msgid "hits to the head or a boss's glowing core do extra damage."
+msgstr "toucher la tête, ou le noyau brillant d'un boss, fait plus de dégâts."
+
+msgid "dash has charges. kills in quick succession build a combo that makes you faster."
+msgstr "la ruée a des charges. tuer vite et à la suite fait monter un combo qui te rend plus rapide."
+
+msgid "keyboard and mouse"
+msgstr "clavier et souris"
+
+msgid "%s controller"
+msgstr "manette %s"
+
+msgid "button names:  %s"
+msgstr "noms des boutons :  %s"
+
+msgid "pad layout:  %s"
+msgstr "disposition :  %s"
+
+msgid "no controller is connected; showing %s names."
+msgstr "aucune manette n'est branchée ; voici les noms %s."
+
+msgid "connected: %s."
+msgstr "branchée : %s."
+
+msgid "keys can be changed under settings, along with stick speed, aim assist and vibration."
+msgstr "les touches se changent dans les réglages, comme la vitesse des sticks, l'aide à la visée et les vibrations."
+
+msgid "move"
+msgstr "se déplacer"
+
+msgid "look"
+msgstr "regarder"
+
+msgid "fire"
+msgstr "tirer"
+
+msgid "pause"
+msgstr "pause"
+
+msgid "auto"
+msgstr "auto"
+
+msgid "the room is closed"
+msgstr "le salon est fermé"
+
+msgid "the game is over"
+msgstr "la partie est terminée"
+
+msgid "open a room"
+msgstr "ouvrir un salon"
+
+msgid "rooms anyone can join"
+msgstr "salons ouverts à tous"
+
+msgid "room code"
+msgstr "code du salon"
+
+msgid "paste"
+msgstr "coller"
+
+msgid "the host's address"
+msgstr "adresse de l'hôte"
+
+msgid "join"
+msgstr "rejoindre"
+
+msgid "copy"
+msgstr "copier"
+
+msgid "copied"
+msgstr "copié"
+
+msgid "leave"
+msgstr "quitter"
+
+msgid "together as:  %s"
+msgstr "ensemble, en :  %s"
+
+msgid "online"
+msgstr "en ligne"
+
+msgid "local network"
+msgstr "réseau local"
+
+msgid "open to anyone"
+msgstr "ouvert à tous"
+
+msgid "by code only"
+msgstr "par code seulement"
+
+msgid "cancel"
+msgstr "annuler"
+
+msgid "your connection broke. trying to get back in ..."
+msgstr "ta connexion a été coupée. on essaie de revenir..."
+
+msgid "the host starts the run."
+msgstr "c'est l'hôte qui lance la partie."
+
+msgid "%s (host)"
+msgstr "%s (hôte)"
+
+msgid "%s (you)"
+msgstr "%s (toi)"
+
+msgid "%s (away)"
+msgstr "%s (absent)"
+
+msgid "friends join with the code alone, from anywhere."
+msgstr "tes amis rejoignent avec le code seul, d'où ils veulent."
+
+msgid "on this network: friends join with the code and this computer's address."
+msgstr "sur ce réseau : tes amis rejoignent avec le code et l'adresse de cet ordinateur."
+
+msgid "on this network: friends join with the code and the address %s."
+msgstr "sur ce réseau : tes amis rejoignent avec le code et l'adresse %s."
+
+msgid "looking for the host ..."
+msgstr "on cherche l'hôte..."
+
+msgid "online play needs a server: add one under settings, online. on one network you need none."
+msgstr "jouer en ligne demande un serveur : ajoutes-en un dans les réglages, sous « en ligne ». sur un même réseau, pas besoin."
+
+msgid "your room is on the list of open rooms until you start."
+msgstr "ton salon reste dans la liste des salons ouverts jusqu'au départ."
+
+msgid "could not open a room"
+msgstr "impossible d'ouvrir un salon"
+
+msgid "a room code has %d letters and digits."
+msgstr "un code de salon compte %d lettres et chiffres."
+
+msgid "could not get in"
+msgstr "impossible d'entrer"
+
+msgid "2 to 20 letters"
+msgstr "2 à 20 lettres"
+
+msgid "the board and online play need a server. whoever runs one gives you its address, and a key if it has one."
+msgstr "le classement et le jeu en ligne demandent un serveur. qui en tient un te donne son adresse, et une clé s'il en a mis une."
+
+msgid "leave this empty for the server the game came with."
+msgstr "laisse vide pour garder le serveur fourni avec le jeu."
+
+msgid "server address"
+msgstr "adresse du serveur"
+
+msgid "server key"
+msgstr "clé du serveur"
+
+msgid "if it has one"
+msgstr "s'il y en a une"
+
+msgid "whatever goes to this server can be read on the way, your secret included. if it has a certificate, write https:// in front."
+msgstr "tout ce qui va à ce serveur peut être lu en chemin, ton secret compris. s'il a un certificat, écris https:// devant."
+
+msgid "your name"
+msgstr "ton nom"
+
+msgid "what the others see when you play on one network."
+msgstr "ce que les autres voient quand vous jouez sur un même réseau."
+
+msgid "change"
+msgstr "changer"
+
+msgid "yours alone on %s. the runs you play go on its board under this name."
+msgstr "il est à toi seul sur %s. tes parties y vont au classement sous ce nom."
+
+msgid "copy recovery code"
+msgstr "copier le code de récupération"
+
+msgid "copied. it gets your name back on another computer. whoever has it can play as you, so keep it to yourself."
+msgstr "copié. il te rend ton nom sur un autre ordinateur. qui l'a peut jouer à ta place, alors garde-le pour toi."
+
+msgid "remove"
+msgstr "supprimer"
+
+msgid "claim"
+msgstr "réserver"
+
+msgid "claim it, and nobody else can use it on %s, and your runs go on its board."
+msgstr "réserve-le : personne d'autre ne pourra le prendre sur %s, et tes parties iront à son classement."
+
+msgid "you have runs on %s from before names could be claimed. claim yours to get them back."
+msgstr "tu as des parties sur %s d'avant la réservation des noms. réserve le tien pour les retrouver."
+
+msgid "recovery code"
+msgstr "code de récupération"
+
+msgid "from another computer"
+msgstr "d'un autre ordinateur"
+
+msgid "use it"
+msgstr "l'utiliser"
+
+msgid "the name %s is yours."
+msgstr "le nom %s est à toi."
+
+msgid "your name and your runs are off the server."
+msgstr "ton nom et tes parties ont quitté le serveur."
+
+msgid "nobody is waiting for company right now. host a room and open it to anyone."
+msgstr "personne n'attend de compagnie pour l'instant. ouvre un salon, et laisse-le ouvert à tous."
+
+msgid "pick one to join."
+msgstr "choisis celui que tu veux rejoindre."
+
+msgid "%d of %d players"
+msgstr "joueurs : %d sur %d"
+
+msgid "%s: %s"
+msgstr "%s : %s"
+
+msgid "plays version %s, and you have %s"
+msgstr "joue en version %s, et tu as la %s"
+
+msgid "weapon variants"
+msgstr "variantes d'armes"
+
+msgid "starting perks"
+msgstr "atouts de départ"
+
+msgid "level %d / %d"
+msgstr "niveau %d / %d"
+
+msgid "maxed"
+msgstr "au maximum"
+
+msgid "next: %d shards"
+msgstr "suivant : %d éclats"
+
+msgid "owned"
+msgstr "acquis"
+
+msgid "%d of %d earned"
+msgstr "%d sur %d obtenus"
+
+msgid "earned"
+msgstr "obtenu"
+
+msgid "reward: %d shards"
+msgstr "récompense : %d éclats"
+
+msgid "time played: %d h %02d m"
+msgstr "temps de jeu : %d h %02d min"
+
+msgid "essence gathered: %d"
+msgstr "essence récoltée : %d"
+
+msgid "sprint wins: %d   ·   boss rush wins: %d"
+msgstr "sprints gagnés : %d   ·   boss rush gagnés : %d"
+
+msgid "best daily kills: %d"
+msgstr "meilleure quotidienne : %d tués"
+
+msgid "no runs yet. every run you finish or lose is listed here."
+msgstr "aucune partie pour l'instant. chaque partie gagnée ou perdue s'inscrit ici."
+
+msgid "your last %d runs. click one to copy its seed."
+msgstr "tes %d dernières parties. clique sur l'une d'elles pour copier sa graine."
+
+msgid "%d / %d rooms"
+msgstr "%d / %d salles"
+
+msgid "%d room"
+msgid_plural "%d rooms"
+msgstr[0] "%d salle"
+msgstr[1] "%d salles"
+
+msgid "won"
+msgstr "gagné"
+
+msgid "best combo %d"
+msgstr "meilleur combo %d"
+
+msgid "seed %d"
+msgstr "graine %d"
+
+msgid "seed %s copied"
+msgstr "graine %s copiée"
+
+msgid "%d upgrades can turn up in a run. a weapon's own upgrades only appear while you carry it."
+msgstr "%d améliorations peuvent apparaître dans une partie. celles d'une arme ne viennent que si tu la portes."
+
+msgid "search: a name, a word, a weapon..."
+msgstr "chercher : un nom, un mot, une arme..."
+
+msgid "stacks up to %d"
+msgstr "se cumule jusqu'à %d fois"
+
+msgid "mutations"
+msgstr "mutations"
+
+msgid "upgrades"
+msgstr "améliorations"
+
+msgid "unlocks"
+msgstr "déblocages"
+
+msgid "achievements"
+msgstr "succès"
+
+msgid "stats"
+msgstr "statistiques"
+
+msgid "history"
+msgstr "historique"
+
+msgid "codex"
+msgstr "codex"
+
+msgid "leaderboard"
+msgstr "classement"
+
+msgid "cosmetics"
+msgstr "ornements"
+
+msgid "move forward"
+msgstr "avancer"
+
+msgid "move backward"
+msgstr "reculer"
+
+msgid "move left"
+msgstr "aller à gauche"
+
+msgid "move right"
+msgstr "aller à droite"
+
+msgid "slide / slam"
+msgstr "glissade / frappe au sol"
+
+msgid "weapon special"
+msgstr "spécial de l'arme"
+
+msgid "weapon 1"
+msgstr "arme 1"
+
+msgid "weapon 2"
+msgstr "arme 2"
+
+msgid "weapon 3"
+msgstr "arme 3"
+
+msgid "language"
+msgstr "langue"
+
+msgid "audio"
+msgstr "son"
+
+msgid "master volume"
+msgstr "volume général"
+
+msgid "effects volume"
+msgstr "volume des effets"
+
+msgid "music volume"
+msgstr "volume de la musique"
+
+msgid "mouse sensitivity"
+msgstr "sensibilité de la souris"
+
+msgid "invert vertical look"
+msgstr "inverser la visée verticale"
+
+msgid "slide: press to toggle (off = hold)"
+msgstr "glisser sans maintenir la touche"
+
+msgid "controller"
+msgstr "manette"
+
+msgid "stick look speed"
+msgstr "vitesse de la visée au stick"
+
+msgid "stick dead zone"
+msgstr "zone morte des sticks"
+
+msgid "aim assist (controller only)"
+msgstr "aide à la visée (manette seulement)"
+
+msgid "vibration"
+msgstr "vibrations"
+
+msgid "button layout"
+msgstr "disposition des boutons"
+
+msgid "swap sticks"
+msgstr "échanger les sticks"
+
+msgid "button names"
+msgstr "noms des boutons"
+
+msgid "display"
+msgstr "affichage"
+
+msgid "field of view"
+msgstr "champ de vision"
+
+msgid "window"
+msgstr "fenêtre"
+
+msgid "vertical sync"
+msgstr "synchronisation verticale"
+
+msgid "no cap"
+msgstr "sans limite"
+
+msgid "frame rate cap"
+msgstr "limite d'images par seconde"
+
+msgid "graphics quality"
+msgstr "qualité des graphismes"
+
+msgid "render scale (lower is faster)"
+msgstr "échelle de rendu (bas = fluide)"
+
+msgid "show frame rate"
+msgstr "montrer les images par seconde"
+
+msgid "feel"
+msgstr "sensations"
+
+msgid "screen shake"
+msgstr "secousses de l'écran"
+
+msgid "hit stop"
+msgstr "temps d'arrêt à l'impact"
+
+msgid "hud size"
+msgstr "taille de l'affichage de jeu"
+
+msgid "damage numbers"
+msgstr "chiffres des dégâts"
+
+msgid "crosshair"
+msgstr "viseur"
+
+msgid "crosshair size"
+msgstr "taille du viseur"
+
+msgid "crosshair colour"
+msgstr "couleur du viseur"
+
+msgid "accessibility"
+msgstr "accessibilité"
+
+msgid "floor warning colour"
+msgstr "couleur des alertes au sol"
+
+msgid "reduce flashing"
+msgstr "réduire les éclairs de lumière"
+
+msgid "name tags over other players"
+msgstr "noms au-dessus des autres joueurs"
+
+msgid "convenience"
+msgstr "confort"
+
+msgid "go on to the next room by itself"
+msgstr "passer de soi-même à la salle suivante"
+
+msgid "pause a solo run when the window loses focus"
+msgstr "mettre une partie solo en pause quand la fenêtre passe derrière"
+
+msgid "mute when the window loses focus"
+msgstr "couper le son quand la fenêtre passe derrière"
+
+msgid "screenshots: F12, saved in the game's user folder under screenshots."
+msgstr "captures d'écran : F12, enregistrées dans le dossier du jeu, sous screenshots."
+
+msgid "online (optional)"
+msgstr "en ligne (facultatif)"
+
+msgid "key bindings"
+msgstr "touches"
+
+msgid "reset all keys"
+msgstr "rétablir toutes les touches"
+
+msgid "reset every setting"
+msgstr "rétablir tous les réglages"
+
+msgid "on"
+msgstr "oui"
+
+msgid "off"
+msgstr "non"
+
+msgid "default"
+msgstr "par défaut"
+
+msgid "press a key..."
+msgstr "appuie sur une touche..."
+
+msgid "unbound"
+msgstr "aucune"
+
+msgid "windowed"
+msgstr "fenêtré"
+
+msgid "borderless"
+msgstr "sans bordure"
+
+msgid "fullscreen"
+msgstr "plein écran"
+
+msgid "cross"
+msgstr "croix"
+
+msgid "dot"
+msgstr "point"
+
+msgid "circle"
+msgstr "cercle"
+
+msgid "white"
+msgstr "blanc"
+
+msgid "green"
+msgstr "vert"
+
+msgid "cyan"
+msgstr "cyan"
+
+msgid "yellow"
+msgstr "jaune"
+
+msgid "magenta"
+msgstr "magenta"
+
+msgid "red"
+msgstr "rouge"
+
+msgid "low"
+msgstr "basse"
+
+msgid "medium"
+msgstr "moyenne"
+
+msgid "high"
+msgstr "haute"
+
+msgid "light"
+msgstr "légère"
+
+msgid "strong"
+msgstr "forte"
+
+msgid "system"
+msgstr "celle du système"
+
+msgid "paused"
+msgstr "pause"
+
+msgid "menu"
+msgstr "menu"
+
+msgid "resume"
+msgstr "reprendre"
+
+msgid "start over"
+msgstr "recommencer"
+
+msgid "restart run"
+msgstr "recommencer la partie"
+
+msgid "main menu"
+msgstr "menu principal"
+
+msgid "quit game"
+msgstr "quitter le jeu"
+
+# in the game
+msgid "could not take a screenshot"
+msgstr "capture d'écran impossible"
+
+msgid "could not save the screenshot"
+msgstr "la capture d'écran n'a pas pu être enregistrée"
+
+msgid "screenshot saved: %s"
+msgstr "capture d'écran enregistrée : %s"
+
+msgid "yellow (red-green safe)"
+msgstr "jaune (contre la confusion rouge-vert)"
+
+msgid "magenta (blue-yellow safe)"
+msgstr "magenta (contre la confusion bleu-jaune)"
+
+msgid "%d fps"
+msgstr "%d ips"
+
+msgid "ping %d ms"
+msgstr "ping %d ms"
+
+msgid "%s  ·  act %d"
+msgstr "%s  ·  acte %d"
+
+msgid "%s  ·  depth %d"
+msgstr "%s  ·  profondeur %d"
+
+msgid "fracture: %s"
+msgstr "fracture : %s"
+
+msgid "no answer for %d s"
+msgstr "sans réponse depuis %d s"
+
+msgid "pvp health %d"
+msgstr "vie en duel %d"
+
+msgid "phase %d"
+msgstr "phase %d"
+
+msgid "%d remaining"
+msgid_plural "%d remaining"
+msgstr[0] "%d restant"
+msgstr[1] "%d restants"
+
+msgid "mutate"
+msgstr "muter"
+
+msgid "permanent for this run. each one costs you something."
+msgstr "pour toute la partie. chacune te coûte quelque chose."
+
+msgid "mutation"
+msgstr "mutation"
+
+msgid "take it"
+msgstr "la prendre"
+
+msgid "stay as you are"
+msgstr "rester comme tu es"
+
+msgid "or"
+msgstr "ou"
+
+msgid "low threat"
+msgstr "peu dangereux"
+
+msgid "choose your path"
+msgstr "choisis ton chemin"
+
+msgid "floor %d of %d"
+msgstr "étape %d sur %d"
+
+msgid "threat"
+msgstr "menace"
+
+msgid "pays: %s"
+msgstr "rapporte : %s"
+
+msgid "safe"
+msgstr "sans danger"
+
+msgid "dangerous"
+msgstr "dangereux"
+
+msgid "deadly"
+msgstr "mortel"
+
+msgid "go"
+msgstr "y aller"
+
+msgid "%d of %d"
+msgstr "%d sur %d"
+
+msgid "cleared"
+msgstr "salle vidée"
+
+msgid "duel won"
+msgstr "duel gagné"
+
+msgid "you fell"
+msgstr "tu es tombé"
+
+msgid "cut short"
+msgstr "partie interrompue"
+
+msgid "depth %d"
+msgstr "profondeur %d"
+
+msgid "time"
+msgstr "temps"
+
+msgid "kills"
+msgstr "ennemis tués"
+
+msgid "best combo"
+msgstr "meilleur combo"
+
+msgid "score"
+msgstr "score"
+
+msgid "rooms"
+msgstr "salles"
+
+msgid "bosses"
+msgstr "boss"
+
+msgid "elites"
+msgstr "élites"
+
+msgid "critical hits"
+msgstr "coups critiques"
+
+msgid "damage dealt"
+msgstr "dégâts infligés"
+
+msgid "damage taken"
+msgstr "dégâts subis"
+
+msgid "weak-point hits"
+msgstr "points faibles touchés"
+
+msgid "what you were by the end"
+msgstr "ce que tu étais à la fin"
+
+msgid "+%d shard"
+msgid_plural "+%d shards"
+msgstr[0] "+%d éclat"
+msgstr[1] "+%d éclats"
+
+msgid "achievement: %s (+%d shards)"
+msgstr "succès : %s (+%d éclats)"
+
+msgid "ascension %d unlocked"
+msgstr "ascension %d débloquée"
+
+msgid "run it back"
+msgstr "on recommence"
+
+msgid "copy seed"
+msgstr "copier la graine"
+
+msgid "the game with the others is over: %s."
+msgstr "la partie avec les autres est terminée : %s."
+
+msgid "new best"
+msgstr "record"
+
+msgid "completed"
+msgstr "partie finie"
+
+msgid "essence"
+msgstr "essence"
+
+msgid "combo"
+msgstr "combo"
+
+msgid "take one pact, or walk away. you hold %d essence"
+msgstr "accepte un pacte, ou va-t'en. tu portes %d d'essence"
+
+msgid "%d essence to spend"
+msgstr "%d d'essence à dépenser"
+
+msgid "walk away"
+msgstr "s'en aller"
+
+msgid "leave the altar"
+msgstr "quitter l'autel"
+
+msgid "taken"
+msgstr "pris"
+
+msgid "%s: sure? press again"
+msgstr "%s : sûr ? appuie encore"
+
+msgid "D-pad"
+msgstr "croix"
+
+msgid "it stays with you for the rest of the run"
+msgstr "elle te reste jusqu'à la fin de la partie"
+
+msgid "held"
+msgstr "en jeu"
+
+msgid "deal again  ·  %d left"
+msgstr "redistribuer  ·  encore %d"
+
+msgid "choose"
+msgstr "choisir"

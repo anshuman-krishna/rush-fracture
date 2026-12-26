@@ -83,6 +83,6 @@ func _draw() -> void:
 	var number: String = "%d / %d" % [count, most] if most > 1 and count > 0 else ""
 	var number_width: float = UiKit.font_bold().get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
 	var base: float = size.y * 0.5 + 6.0
-	draw_string(font, Vector2(46.0, base), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 62.0 - number_width, NAME_SIZE,
+	draw_string(font, Vector2(46.0, base), tr(title), HORIZONTAL_ALIGNMENT_LEFT, size.x - 62.0 - number_width, NAME_SIZE,
 			Color(UiKit.TEXT, ink.a) if lit or over else Color(UiKit.TEXT_DIM, ink.a), TextServer.JUSTIFICATION_NONE)
 	draw_string(UiKit.font_bold(), Vector2(size.x - 12.0 - number_width, base), number, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, ink)

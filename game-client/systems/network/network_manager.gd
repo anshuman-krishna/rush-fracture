@@ -98,7 +98,7 @@ func quiet_for() -> float:
 
 
 func name_of(peer_id: int) -> String:
-	return names.get(peer_id, "player")
+	return names.get(peer_id, Words.of("player"))
 
 
 # --- coming and going -------------------------------------------------------------
@@ -364,9 +364,9 @@ func _free_name(wanted: String) -> String:
 	var number: int = 1
 	var out: String = base
 	if base.is_empty():
-		base = "player"
+		base = Words.of("player")
 		number = names.size() + 1
-		out = "player %d" % number
+		out = "%s %d" % [base, number]
 	while names.values().has(out):
 		number += 1
 		out = "%s %d" % [base, number]
@@ -387,7 +387,7 @@ func _rpc_names(given: Dictionary) -> void:
 	# the server knows better than the host who the host is
 	if via_relay:
 		var proven: String = OnlineAccount.clean_name(_relay.names.get(1, ""))
-		names[1] = proven if not proven.is_empty() else "player 1"
+		names[1] = proven if not proven.is_empty() else Words.of("player 1")
 	names_changed.emit()
 
 

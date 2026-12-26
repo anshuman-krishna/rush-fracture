@@ -143,7 +143,7 @@ func _build() -> void:
 	purse.add_child(_shards_label)
 	_stats_label = UiKit.label("", 14, UiKit.TEXT_DIM)
 	_stats_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stats_label.clip_text = true
+	_stats_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	purse.add_child(_stats_label)
 
 	var start_row: HBoxContainer = HBoxContainer.new()
@@ -169,7 +169,7 @@ func _build() -> void:
 	for i: int in RUN_MODES.size():
 		var tab: IconTab = IconTab.new()
 		tab.glyph = GameModeManager.run_mode_glyph(RUN_MODES[i])
-		tab.caption = GameModeManager.run_mode_name(RUN_MODES[i])
+		tab.caption = GameModeManager.RUN_MODES[RUN_MODES[i]].name
 		var index: int = i
 		tab.pressed.connect(func() -> void:
 			_run_mode_index = index
@@ -205,7 +205,7 @@ func _build() -> void:
 	diff_row.add_theme_constant_override("separation", 8)
 	col.add_child(diff_row)
 	for id: StringName in Difficulty.ORDER:
-		var b: Button = UiKit.button(Difficulty.display_name(id), 16, Vector2(0, 36))
+		var b: Button = UiKit.button(Difficulty.DEFS[id].name, 16, Vector2(0, 36))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var chosen: StringName = id
 		b.pressed.connect(func() -> void:
@@ -347,8 +347,8 @@ func _refresh() -> void:
 	var hosting: bool = _network.is_host()
 	var versus: bool = online and _lobby.together != GameModeManager.GameMode.COOP
 
-	_shards_label.text = "%d shards" % _profile.fracture_shards
-	_stats_label.text = "   ·   ".join(_profile.get_stat_summary())
+	_shards_label.text = tr_n("%d shard", "%d shards", _profile.fracture_shards) % _profile.fracture_shards
+	_stats_label.text = "   ·   ".join(_profile.get_stat_summary().slice(0, 3))
 
 	_mode_name.text = GameModeManager.run_mode_name(mode)
 	_mode_blurb.text = GameModeManager.run_mode_description(mode)
@@ -371,9 +371,9 @@ func _refresh() -> void:
 	_rush_button.visible = mode == RunData.MODE_BOSS_RUSH and not locked
 	if mode == RunData.MODE_BOSS_RUSH and not locked:
 		_mode_blurb.text = "%s\n%s" % [GameModeManager.run_mode_description(mode),
-			BossRushPanel.summary_text(RoomGenerator.rush_lineup(_profile.rush_lineup).size(), _profile.rush_level).get_slice("  ·  a short", 0)]
+			BossRushPanel.summary_text(RoomGenerator.rush_lineup(_profile.rush_lineup).size(), _profile.rush_level)]
 	if mode == RunData.MODE_DAILY and _profile.daily_last_played == GameModeManager.daily_key():
-		_mode_blurb.text += " (already played today: best %d kills)" % _profile.daily_best_kills
+		_mode_blurb.text += " " + tr("(already played today: best %d kills)") % _profile.daily_best_kills
 	_mode_button.disabled = versus or (online and not hosting)
 
 	_ascension = clampi(_ascension, 0, _profile.ascension_unlocked)
@@ -396,7 +396,7 @@ func _refresh() -> void:
 		_start_button.disabled = false
 	elif hosting:
 		var others: int = _network.connected_peers.size() - 1
-		_start_button.text = "start for everyone (%d joined)" % others
+		_start_button.text = tr("start for everyone (%d joined)") % others
 		_start_button.disabled = false
 	else:
 		_start_button.text = "waiting for the host"

@@ -149,4 +149,4 @@ class RoomData extends RefCounted:
 	func title() -> String:
 		if type == RoomDefinitions.RoomType.BOSS and boss_id != &"":
 			return BossDefs.display_name(boss_id, boss_tier())
-		return RoomDefinitions.type_to_string(type)
+		return RoomDefinitions.display_name(type)

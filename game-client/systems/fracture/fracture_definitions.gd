@@ -29,11 +29,11 @@ const EVENTS: Dictionary = {
 
 
 static func get_event_name(type: int) -> String:
-	return EVENTS.get(type, {}).get("name", "")
+	return Words.of(EVENTS[type].name)
 
 
 static func get_description(type: int) -> String:
-	return EVENTS.get(type, {}).get("description", "")
+	return Words.of(EVENTS[type].description)
 
 
 static func get_duration(type: int) -> float:

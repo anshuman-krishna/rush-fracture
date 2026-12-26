@@ -20,7 +20,7 @@ func _init() -> void:
 func show_options(room_options: Array, floor_number: int, total_floors: int) -> void:
 	options = room_options
 	_clear_content()
-	_heading("choose your path", UiKit.BONE, "floor %d of %d" % [floor_number, total_floors])
+	_heading("choose your path", UiKit.BONE, tr("floor %d of %d") % [floor_number, total_floors])
 	_cards = _card_row()
 
 	var count: int = options.size()
@@ -38,10 +38,10 @@ func show_options(room_options: Array, floor_number: int, total_floors: int) -> 
 		card.pips = danger
 		card.pips_max = 3
 		card.pips_label = "threat"
-		card.footer = "pays: %s" % RoomDefinitions.reward_name(room.reward)
+		card.footer = tr("pays: %s") % RoomDefinitions.reward_name(room.reward)
 		var condition: StringName = RoomConditions.of(room)
 		if condition != &"":
-			card.chips.append(["%s: %s" % [RoomConditions.display_name(condition), RoomConditions.text(condition)], RoomConditions.color(condition)])
+			card.chips.append([RoomConditions.sentence(condition), RoomConditions.color(condition)])
 		card.tilt = (float(i) - float(count - 1) * 0.5) * 0.028
 		card.appear_delay = 0.07 * float(i)
 		var index: int = i

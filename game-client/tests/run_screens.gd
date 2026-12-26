@@ -5,15 +5,23 @@ extends SceneTree
 #
 #   godot --resolution 1280x720 --path game-client -s res://tests/run_screens.gd -- --out=C:/some/dir
 #
-# also: --only=part,of,names. needs a real renderer (do not pass --headless).
+# also: --only=part,of,names and --language=fr. this needs a real renderer. with
+# --words it takes no pictures, works headless, and fails if a screen shows a
+# text that no catalogue has.
 # the names, scores and rooms in them are made up here.
 
 const HttpStub: Script = preload("res://tests/unit/http_stub.gd")
-const Summary: Script = preload("res://systems/ui/run_summary_ui.gd")
 const SECRET: String = "rfp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+## what players and machines are called, and no language changes
+const NAMES: Array[String] = ["RUSH FRACTURE", "magpie", "rook", "wren", "corvid", "Ворон", "a name of twenty let",
+		"xbox", "playstation", "nintendo", "http", "rush.example.com", "English", "français", "Ctrl", "Alt"]
 
 var _out: String = "user://screens"
 var _only: PackedStringArray = PackedStringArray()
+var _language: String = "en"
+var _words_only: bool = false
+var _untranslated: Dictionary[String, String] = {}
+var _marked: RegEx = RegEx.create_from_string("‹[^‹›]*›")
 var _server: Node
 
 
@@ -23,6 +31,10 @@ func _initialize() -> void:
 			_out = arg.get_slice("=", 1)
 		elif arg.begins_with("--only="):
 			_only = arg.get_slice("=", 1).split(",")
+		elif arg.begins_with("--language="):
+			_language = arg.get_slice("=", 1)
+		elif arg == "--words":
+			_words_only = true
 	PlayerProfile.save_path = "user://screens_profile.cfg"
 	GameSettings.save_path = "user://screens_settings.cfg"
 	OnlineAccount.save_path = "user://screens_online.cfg"
@@ -31,6 +43,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
+	if _words_only:
+		_speak_in_marks()
 	var taken: int = 0
 	for method: Dictionary in get_script().get_script_method_list():
 		var screen: String = String(method.name)
@@ -39,13 +53,62 @@ func _run() -> void:
 		_start_over()
 		await call(screen)
 		await create_timer(0.8).timeout
+		if _words_only:
+			_read(root, screen.trim_prefix("screen_"))
+			taken += 1
+			continue
 		await RenderingServer.frame_post_draw
 		var path: String = "%s/%s.png" % [_out, screen.trim_prefix("screen_")]
 		if root.get_texture().get_image().save_png(path) == OK:
 			taken += 1
 			print("[screens] %s" % path)
+	if _words_only:
+		for text: String in _untranslated:
+			print("[screens] FAIL %s: nobody translates \"%s\"" % [_untranslated[text], text])
+		print("[screens] %d read, %d texts to translate" % [taken, _untranslated.size()])
+		quit(1 if taken == 0 or not _untranslated.is_empty() else 0)
+		return
 	print("[screens] %d taken" % taken)
 	quit()
+
+
+# --- reading the screens --------------------------------------------------------------
+
+## in place of french, a language that puts ‹marks› around every text french has.
+func _speak_in_marks() -> void:
+	var french: Translation = load("res://locale/fr.po")
+	var marks: Translation = Translation.new()
+	marks.locale = "fr"
+	marks.plural_rules_override = "nplurals=2; plural=(n > 1);"
+	for text: String in french.get_message_list():
+		marks.add_message(text, "‹%s›" % text)
+	var several: RegEx = RegEx.create_from_string("msgid \"(.*)\"\\s+msgid_plural \"(.*)\"")
+	for found: RegExMatch in several.search_all(FileAccess.get_file_as_string("res://locale/fr.po")):
+		marks.add_plural_message(found.get_string(1), ["‹%s›" % found.get_string(1), "‹%s›" % found.get_string(2)])
+	TranslationServer.remove_translation(french)
+	TranslationServer.add_translation(marks)
+	_language = "fr"
+
+
+func _read(node: Node, screen: String) -> void:
+	if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
+		return
+	var text: String = ""
+	if node is Label:
+		text = node.atr((node as Label).text)
+	elif node is Button:
+		text = node.atr((node as Button).text)
+	elif node is LineEdit:
+		text = node.atr((node as LineEdit).placeholder_text)
+	var rest: String = text
+	while _marked.search(rest):
+		rest = _marked.sub(rest, "", true)
+	for name: String in NAMES:
+		rest = rest.replace(name, "")
+	if RegEx.create_from_string("\\p{L}{3}").search(rest):
+		_untranslated[text] = screen
+	for child: Node in node.get_children():
+		_read(child, screen)
 
 
 ## a fresh player, and nothing on the tree from the screen before.
@@ -56,6 +119,11 @@ func _start_over() -> void:
 	for node: Node in root.get_children():
 		root.remove_child(node)
 		node.free()
+	var settings: GameSettings = GameSettings.new()
+	settings.has_seen_onboarding = true
+	settings.language = _language
+	settings.save()
+	Words.speak(_language)
 	_server = HttpStub.new()
 	_server.name = "Server"
 	root.add_child(_server)
@@ -78,7 +146,7 @@ func _find_menu() -> Control:
 
 ## the stand-in is the game's server, and we may have a name there.
 func _with_server(our_name: String = "") -> void:
-	var settings: GameSettings = GameSettings.new()
+	var settings: GameSettings = GameSettings.load_settings()
 	settings.server_url = _server.address()
 	settings.player_name = our_name
 	settings.save()
@@ -116,10 +184,113 @@ func screen_title_with_a_server() -> void:
 	await _menu()
 
 
+## somebody who has played for a while.
+func _a_player_with_a_past() -> void:
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.fracture_shards = 1240
+	profile.total_runs = 61
+	profile.runs_completed = 14
+	profile.total_kills = 4210
+	profile.best_combo = 31
+	profile.best_time = 745.0
+	profile.total_time_played = 41000.0
+	profile.bosses_defeated = 38
+	profile.elites_killed = 96
+	profile.ascension_unlocked = 4
+	profile.ascension_selected = 3
+	profile.mode_selected = "boss_rush"
+	for id: String in ["rapid_beam", "head_start", "skin:ember", "ripper"]:
+		profile.unlocks[id] = true
+	for id: String in ["first_blood", "gatekeeper"]:
+		profile.achievements[id] = true
+	var modes: Array = GameModeManager.RUN_MODES.keys()
+	modes.erase(RunData.MODE_TRAINING)
+	for i: int in modes.size():
+		var run: RunData = RunData.new()
+		run.mode = modes[i]
+		run.seed_value = 1000 + i
+		run.rooms_cleared = 4 + i
+		run.total_enemies_killed = 40 * i
+		run.elapsed_time = 200.0 + 31.0 * i
+		run.status = RunData.RunStatus.COMPLETED if i % 2 else RunData.RunStatus.FAILED
+		profile.record_history(run, 3 + i)
+	profile.save()
+
+
+func screen_title_later_on() -> void:
+	_a_player_with_a_past()
+	await _menu()
+
+
+func screen_boss_rush() -> void:
+	(await _menu()).call("_open_rush")
+
+
+func screen_armory() -> void:
+	_a_player_with_a_past()
+	(await _menu()).call("_open_armory")
+
+
+func screen_controls() -> void:
+	(await _menu()).call("_open_controls")
+
+
+func _progression(tab: String) -> void:
+	_a_player_with_a_past()
+	var menu: Control = await _menu()
+	menu.get("_progression").set("_tab", tab)
+	menu.call("_open_progression")
+
+
+func screen_progression_upgrades() -> void:
+	await _progression("upgrades")
+
+
+func screen_progression_unlocks() -> void:
+	await _progression("unlocks")
+
+
+func screen_progression_achievements() -> void:
+	await _progression("achievements")
+
+
+func screen_progression_stats() -> void:
+	await _progression("stats")
+
+
+func screen_progression_history() -> void:
+	await _progression("history")
+
+
+func screen_progression_codex() -> void:
+	await _progression("codex")
+
+
+## the settings are longer than the screen.
+func _settings_at(share: float) -> void:
+	var menu: Control = await _menu()
+	menu.call("_open_settings")
+	await create_timer(0.3).timeout
+	var list: VBoxContainer = menu.get("_settings_panel").get("_list")
+	(list.get_parent() as ScrollContainer).scroll_vertical = int(list.size.y * share)
+
+
+func screen_settings() -> void:
+	await _settings_at(0.0)
+
+
+func screen_settings_further_down() -> void:
+	await _settings_at(0.25)
+
+
+func screen_settings_keys() -> void:
+	await _settings_at(0.8)
+
+
 func screen_lobby_as_host() -> void:
 	_with_server("magpie")
 	var menu: Control = await _menu()
-	_in_a_room(menu, 1, {1: "magpie", 7: "rook", 9: "player 3"})
+	_in_a_room(menu, 1, {1: "magpie", 7: "rook", 9: "wren"})
 	(menu.get("_lobby").get("_public_button") as Button).pressed.emit()
 
 
@@ -191,7 +362,7 @@ func screen_online_old_player() -> void:
 
 
 func screen_online_readable_on_the_way() -> void:
-	var settings: GameSettings = GameSettings.new()
+	var settings: GameSettings = GameSettings.load_settings()
 	settings.server_url = "http://rush.example.com"
 	settings.save()
 	await _online_settings()
@@ -221,6 +392,124 @@ func screen_leaderboard_no_answer() -> void:
 
 
 # --- in a run -----------------------------------------------------------------------
+
+## starts a run, and waits until the first room is on the screen.
+func _in_a_run(mode: StringName, taught: bool = true) -> GameManager:
+	if not taught:
+		var settings: GameSettings = GameSettings.load_settings()
+		settings.has_seen_onboarding = false
+		settings.save()
+	var modes: GameModeManager = GameModeManager.new()
+	modes.name = "GameModeManager"
+	modes.run_mode = mode
+	modes.custom_seed = 11
+	root.add_child(modes)
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	var game: GameManager = main.get_node("GameManager")
+	await create_timer(1.6).timeout
+	game.player.grant_invulnerability(60.0)
+	return game
+
+
+func screen_fight() -> void:
+	await _in_a_run(RunData.MODE_STANDARD)
+
+
+func screen_fight_boss() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_SPRINT)
+	while not game.run_manager.data.current_room().is_boss():
+		game.run_manager.advance_to_next_room(0)
+	await create_timer(3.0).timeout
+
+
+func screen_fight_against_the_clock() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_DEADLINE)
+	game.fracture_manager.start_fracture(0)
+
+
+## what a room pays, asked for without playing it.
+func _paid(type: RoomDefinitions.RoomType, reward: StringName) -> GameManager:
+	var game: GameManager = await _in_a_run(RunData.MODE_STANDARD)
+	game.run_manager.add_essence(140)
+	var room: RunData.RoomData = RunData.RoomData.new()
+	room.type = type
+	room.reward = reward
+	game.rewards.pay_for(room)
+	return game
+
+
+func screen_pick_upgrade() -> void:
+	await _paid(RoomDefinitions.RoomType.COMBAT, RoomDefinitions.REWARD_UPGRADE)
+
+
+func screen_pick_mutation() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_STANDARD)
+	(game.get_node("../UI/MutationSelection") as MutationSelectionUI).show_choices(MutationDefinitions.pick_choices(2))
+
+
+func screen_pick_altar() -> void:
+	await _paid(RoomDefinitions.RoomType.SHOP, RoomDefinitions.REWARD_SHOP)
+
+
+func screen_pick_bargain() -> void:
+	await _paid(RoomDefinitions.RoomType.EVENT, RoomDefinitions.REWARD_EVENT)
+
+
+func screen_pick_path() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_STANDARD)
+	var rooms: Array[RunData.RoomData] = []
+	for type: RoomDefinitions.RoomType in [RoomDefinitions.RoomType.GAUNTLET, RoomDefinitions.RoomType.SHOP, RoomDefinitions.RoomType.ELITE]:
+		var room: RunData.RoomData = RunData.RoomData.new()
+		room.type = type
+		room.reward = RoomDefinitions.default_reward(type)
+		rooms.append(room)
+	rooms[0].metadata[RoomConditions.KEY] = "overgrowth"
+	(game.get_node("../UI/PathChoice") as PathChoiceUI).show_options(rooms, 4, 15)
+
+
+func screen_pause() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_STANDARD)
+	for id: StringName in [&"brutal_rounds", &"twin_dash", &"storm_caller"]:
+		game.run_manager.apply_upgrade(UpgradeDefinitions.find(id))
+	(game.get_node("../UI/PauseMenu") as PauseMenu).open_if_allowed()
+
+
+func screen_lesson() -> void:
+	await _in_a_run(RunData.MODE_SPRINT, false)
+
+
+func screen_lesson_slide() -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_SPRINT, false)
+	game.training.lesson.call("_go_to", 5)
+
+
+func screen_training() -> void:
+	await _in_a_run(RunData.MODE_TRAINING)
+
+
+func _bench(page: BenchUI.Page) -> void:
+	var game: GameManager = await _in_a_run(RunData.MODE_TRAINING)
+	var bench: BenchUI = game.training.get("_bench")
+	bench.set("_page", page)
+	bench.open()
+
+
+func screen_bench_weapons() -> void:
+	await _bench(BenchUI.Page.WEAPONS)
+
+
+func screen_bench_upgrades() -> void:
+	await _bench(BenchUI.Page.UPGRADES)
+
+
+func screen_bench_mutations() -> void:
+	await _bench(BenchUI.Page.MUTATIONS)
+
+
+func screen_bench_targets() -> void:
+	await _bench(BenchUI.Page.TARGETS)
+
 
 func _over_the_game(panel: Control) -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -257,11 +546,11 @@ func _summary(report: RunReporter.Report, session_over: String = "") -> void:
 	data.damage_taken = 132
 	for i: int in 6:
 		data.room_sequence.append(RunData.RoomData.new())
-	data.run_tags = PackedStringArray(["untouchable", "fast hands"])
+	data.run_tags = RunTags.generate(data, 23)
 	report.data = data
 	report.mode = "sprint"
 	report.best_combo = func() -> int: return 23
-	var summary: Control = Summary.new()
+	var summary: RunSummaryUI = RunSummaryUI.new()
 	_over_the_game(summary)
 	summary.show_summary(data, {"best_combo": 23, "damage_dealt": 18220, "crits": 61, "weak_hits": 17, "mode_name": "sprint",
 			"shards_earned": 84, "shard_breakdown": {"kills": 32, "rooms": 30, "bosses": 12, "completed": 10}, "report": report, "session_over": session_over})

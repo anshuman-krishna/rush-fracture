@@ -75,7 +75,7 @@ func take_screenshot() -> String:
 	if image.save_png(path) != OK:
 		toast("could not save the screenshot")
 		return ""
-	toast("screenshot saved: %s" % ProjectSettings.globalize_path(path))
+	toast(tr("screenshot saved: %s") % ProjectSettings.globalize_path(path))
 	return path
 
 

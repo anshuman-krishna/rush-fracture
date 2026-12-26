@@ -41,16 +41,16 @@ func _ready() -> void:
 func _on_line_changed() -> void:
 	for id: int in _network.away:
 		if not _away_before.has(id):
-			_toast("%s lost the connection. their place is kept for a while" % _network.name_of(id))
+			_toast(tr("%s lost the connection. their place is kept for a while") % _network.name_of(id))
 	for id: int in _away_before:
 		if not _network.away.has(id) and _network.connected_peers.has(id):
-			_toast("%s is back" % _network.name_of(id))
+			_toast(tr("%s is back") % _network.name_of(id))
 	_away_before = _network.away.keys()
 
 
 func _on_player_left(id: int) -> void:
 	_away_before.erase(id)
-	_toast("%s is gone" % _network.name_of(id))
+	_toast(tr("%s is gone") % _network.name_of(id))
 
 
 func _process(_delta: float) -> void:
@@ -64,7 +64,7 @@ func _process(_delta: float) -> void:
 		_open()
 	get_tree().paused = true
 	_who.text = "your connection broke. trying to get back in" if missing == _network.local_peer_id \
-			else "waiting for %s, whose connection broke" % _network.name_of(missing)
+			else tr("waiting for %s, whose connection broke") % _network.name_of(missing)
 	_countdown.text = "%d" % _network.seconds_left(missing)
 
 

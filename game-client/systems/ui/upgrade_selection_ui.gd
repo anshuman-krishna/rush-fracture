@@ -58,7 +58,7 @@ func show_choices(upgrade_choices: Array[Dictionary], heading: String = "choose 
 
 	var hints: Array = [_pick_hint(count, "choose")]
 	if _rerolls > 0:
-		hints.append([InputSetup.prompt_label("reroll"), "deal again  ·  %d left" % _rerolls])
+		hints.append([InputSetup.prompt_label("reroll"), tr("deal again  ·  %d left") % _rerolls])
 	_hints(hints)
 
 	if not was_open:

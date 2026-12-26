@@ -133,7 +133,8 @@ func _show(answer: Dictionary, every_mode: bool) -> void:
 func _row(row: Dictionary, mine: bool, every_mode: bool) -> void:
 	var color: Color = UiKit.ACCENT if mine else UiKit.TEXT
 	_cell(str(ServerClient.number(row.get("rank"))), color, true)
-	_cell(OnlineAccount.clean_name(str(row.get("name"))), color, false)
+	# somebody may well be called "dash"
+	_cell(OnlineAccount.clean_name(str(row.get("name"))), color, false).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_cell(str(ServerClient.number(row.get("score"))), color, true)
 	_cell(str(ServerClient.number(row.get("rooms"))), color, true)
 	_cell(str(ServerClient.number(row.get("kills"))), color, true)
@@ -145,16 +146,17 @@ func _row(row: Dictionary, mine: bool, every_mode: bool) -> void:
 	if difficulty != Difficulty.DEFAULT:
 		notes.append(Difficulty.display_name(difficulty))
 	if ServerClient.number(row.get("ascension")) > 0:
-		notes.append("ascension %d" % ServerClient.number(row.ascension))
+		notes.append(tr("ascension %d") % ServerClient.number(row.ascension))
 	if row.get("completed") != true:
-		notes.append("fell")
+		notes.append(tr("fell"))
 	if row.get("checked") != true:
-		notes.append("from before runs were checked")
+		notes.append(tr("from before runs were checked"))
 	_cell("  ·  ".join(notes), UiKit.TEXT_DIM, false, 15)
 
 
-func _cell(text: String, color: Color, right: bool, size: int = 18) -> void:
+func _cell(text: String, color: Color, right: bool, size: int = 18) -> Label:
 	var l: Label = UiKit.label(text, size, color)
 	if right:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_table.add_child(l)
+	return l

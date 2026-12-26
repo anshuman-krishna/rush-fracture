@@ -12,7 +12,7 @@ signal closed
 ## each row: what it does, the action it reads (or ""), fixed keyboard text
 ## (used when there is no action), fixed controller text
 const ROWS: Array = [
-	["move", "", "W A S D", "stick:move"],
+	["move", "", "", "stick:move"],
 	["look", "", "mouse", "stick:look"],
 	["fire", "shoot", "", ""],
 	["jump", "jump", "", ""],
@@ -151,7 +151,7 @@ func _rebuild() -> void:
 	var style: String = InputSetup.pad_style()
 	_head_cell("")
 	_head_cell("keyboard and mouse")
-	_pad_heading = _head_cell("%s controller" % style)
+	_pad_heading = _head_cell(tr("%s controller") % style)
 
 	for row: Array in ROWS:
 		var what: Label = UiKit.label(String(row[0]), 16, UiKit.TEXT_DIM)
@@ -161,13 +161,13 @@ func _rebuild() -> void:
 		_grid.add_child(_caps(keyboard_text(row)))
 		_grid.add_child(_caps(pad_text(row, style)))
 
-	_style_button.text = "button names:  %s" % STYLE_NAMES.get(_settings.pad_style, "auto")
-	_layout_button.text = "pad layout:  %s" % InputSetup.pad_layout
+	_style_button.text = tr("button names:  %s") % tr(STYLE_NAMES.get(_settings.pad_style, "auto"))
+	_layout_button.text = tr("pad layout:  %s") % tr(InputSetup.pad_layout)
 	var pads: Array[int] = Input.get_connected_joypads()
-	var seen: String = "no controller is connected; showing %s names." % style
+	var seen: String = tr("no controller is connected; showing %s names.") % style
 	if not pads.is_empty():
-		seen = "connected: %s." % Input.get_joy_name(pads[0])
-	_note.text = "%s keys can be changed under settings, along with stick speed, aim assist and vibration." % seen
+		seen = tr("connected: %s.") % Input.get_joy_name(pads[0])
+	_note.text = "%s %s" % [seen, tr("keys can be changed under settings, along with stick speed, aim assist and vibration.")]
 
 
 ## the keys for one row, as a list of caps.
@@ -175,6 +175,10 @@ static func keyboard_text(row: Array) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var action: String = row[1]
 	match String(row[0]):
+		"move":
+			for a: String in ["move_forward", "move_left", "move_backward", "move_right"]:
+				out.append(InputSetup.key_label(a))
+			return out
 		"weapon 1, 2, 3":
 			for a: String in ["weapon_1", "weapon_2", "weapon_3"]:
 				out.append(InputSetup.key_label(a))
@@ -188,11 +192,9 @@ static func keyboard_text(row: Array) -> PackedStringArray:
 		return out
 	# every key on the action, not only the first (slide has two)
 	for ev: InputEvent in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			var k: InputEventKey = ev as InputEventKey
-			out.append(OS.get_keycode_string(k.physical_keycode if k.physical_keycode != 0 else k.keycode))
-		elif ev is InputEventMouseButton:
-			out.append(InputSetup.mouse_label((ev as InputEventMouseButton).button_index))
+		var label: String = InputSetup.event_name(ev)
+		if not label.is_empty():
+			out.append(label)
 	if out.is_empty():
 		out.append("unbound")
 	return out

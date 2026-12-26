@@ -61,10 +61,10 @@ func _makes_sense() -> bool:
 func _write_tag() -> void:
 	_tag.visible = show_tags
 	if _player.is_away:
-		_tag.text = "%s  ·  reconnecting" % _player.display_name
+		_tag.text = tr("%s  ·  reconnecting") % _player.display_name
 		_tag.modulate = Color(0.7, 0.7, 0.7)
 	elif _player.is_dead:
-		_tag.text = "%s  ·  down" % _player.display_name
+		_tag.text = tr("%s  ·  down") % _player.display_name
 		_tag.modulate = Color(1.0, 0.35, 0.3)
 	else:
 		var ratio: float = float(_player.health) / float(_player.max_health)

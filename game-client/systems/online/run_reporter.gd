@@ -67,18 +67,18 @@ class Report extends RefCounted:
 			var points: int = data.score(int(best_combo.call()))
 			match held_up_by:
 				"":
-					return "%d points. asking the board for your place" % points
+					return tr("%d points. asking the board for your place") % points
 				"unreachable":
-					return "%d points. the server does not answer, trying again" % points
-			return "%d points. the server cannot take them right now, trying again" % points
+					return tr("%d points. the server does not answer, trying again") % points
+			return tr("%d points. the server cannot take them right now, trying again") % points
 		if state == State.NOT_COUNTED:
 			return OnlineWords.say(why)
-		var said: String = "%d points" % score
+		var said: String = tr("%d points") % score
 		if best.is_empty():
 			return said
 		if ServerClient.number(best.get("score")) > score:
-			said += ". your best is still %d" % ServerClient.number(best.score)
-		return "%s, number %d on %s" % [said, ServerClient.number(best.get("rank")), RunReporter.board_name(mode, players > 1)]
+			said = tr("%d points. your best is still %d") % [score, ServerClient.number(best.score)]
+		return tr("%s, number %d on %s") % [said, ServerClient.number(best.get("rank")), RunReporter.board_name(mode, players > 1)]
 
 
 ## the run being played, or the last one. null when it is no business of the server's
@@ -111,11 +111,13 @@ static func board_of(data: RunData) -> String:
 
 
 static func mode_name(board: String) -> String:
-	return "picked boss rush" if board == "boss_rush_custom" else GameModeManager.run_mode_name(StringName(board))
+	return Words.of("picked boss rush") if board == "boss_rush_custom" else GameModeManager.run_mode_name(StringName(board))
 
 
 static func board_name(board: String, team: bool = false) -> String:
-	return ("today's daily board" if board == "daily" else "the %s board" % mode_name(board)) + (" for teams" if team else "")
+	if board == "daily":
+		return Words.of("today's daily board for teams" if team else "today's daily board")
+	return Words.of("the %s board for teams" if team else "the %s board") % mode_name(board)
 
 
 ## follows a run that is about to start. best_combo is asked for at the end.

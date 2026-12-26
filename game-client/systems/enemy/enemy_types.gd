@@ -92,7 +92,7 @@ static func exists(id: StringName) -> bool:
 
 
 static func display_name(id: StringName) -> String:
-	return DEFS.get(id, {}).get("name", String(id))
+	return Words.of(DEFS.get(id, {}).get("name", String(id)))
 
 
 static func cost(id: StringName) -> float:

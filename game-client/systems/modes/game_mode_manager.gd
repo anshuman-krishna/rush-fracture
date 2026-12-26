@@ -105,11 +105,11 @@ func get_mode_name() -> String:
 
 ## "" for one that does not exist: a server may know modes we do not.
 static func run_mode_name(mode: StringName) -> String:
-	return RUN_MODES.get(mode, {}).get("name", "")
+	return Words.of(RUN_MODES.get(mode, {}).get("name", ""))
 
 
 static func run_mode_description(mode: StringName) -> String:
-	return RUN_MODES[mode].text
+	return Words.of(RUN_MODES[mode].text)
 
 
 static func run_mode_glyph(mode: StringName) -> StringName:

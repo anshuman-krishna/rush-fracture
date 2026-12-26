@@ -7,6 +7,7 @@
 *.go text eol=lf
 *.sh text eol=lf
 *.json text eol=lf
+*.po text eol=lf
 *.db binary
 *.glb binary
 *.png binary

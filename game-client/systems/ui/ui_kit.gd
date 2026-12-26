@@ -157,7 +157,7 @@ static func ask_twice(b: Button, act: Callable) -> void:
 			act.call()
 			return
 		b.set_meta(&"asked", true)
-		b.text = "%s: sure? press again" % text
+		b.text = b.tr("%s: sure? press again") % b.tr(text)
 		b.get_tree().create_timer(3.0, true, false, true).timeout.connect(func() -> void:
 			if is_instance_valid(b):
 				withdraw.call()))
@@ -269,7 +269,7 @@ static func _card_box(bg: Color, edge: Color, lit: bool) -> StyleBoxFlat:
 static func format_number(value: int) -> String:
 	var digits: String = str(absi(value))
 	for at: int in range(digits.length() - 3, 0, -3):
-		digits = digits.insert(at, "\u202f")
+		digits = digits.insert(at, "\u00a0")
 	return digits if value >= 0 else "-" + digits
 
 

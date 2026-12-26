@@ -117,7 +117,7 @@ func test_special_rooms() -> void:
 
 func test_the_bargain_room_is_described() -> void:
 	var t: int = RoomDefinitions.RoomType.EVENT
-	eq(RoomDefinitions.type_to_string(t), "the bargain", "its name")
+	eq(RoomDefinitions.display_name(t), "the bargain", "its name")
 	check(RoomDefinitions.is_peaceful(t), "it is peaceful")
 	eq(RoomDefinitions.INFO[t].reward, RoomDefinitions.REWARD_EVENT, "its reward is the bargain")
 	check(RoomDefinitions.REWARD_NAMES.has(RoomDefinitions.REWARD_EVENT), "the reward has a name for the path card")

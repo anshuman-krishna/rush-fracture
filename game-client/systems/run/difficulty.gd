@@ -47,11 +47,11 @@ static func valid(id: Variant) -> StringName:
 
 
 static func display_name(id: StringName) -> String:
-	return DEFS[valid(id)].name
+	return Words.of(DEFS[valid(id)].name)
 
 
 static func text(id: StringName) -> String:
-	return DEFS[valid(id)].text
+	return Words.of(DEFS[valid(id)].text)
 
 
 static func color(id: StringName) -> Color:

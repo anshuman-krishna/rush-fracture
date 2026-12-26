@@ -186,12 +186,31 @@ static func _add_mouse_event(action: String, button: MouseButton) -> void:
 ## what a mouse button is called on screen.
 static func mouse_label(button: MouseButton) -> String:
 	match button:
-		MOUSE_BUTTON_LEFT: return "LMB"
-		MOUSE_BUTTON_RIGHT: return "RMB"
-		MOUSE_BUTTON_MIDDLE: return "MMB"
-		MOUSE_BUTTON_WHEEL_UP: return "wheel up"
-		MOUSE_BUTTON_WHEEL_DOWN: return "wheel down"
-	return "mouse %d" % button
+		MOUSE_BUTTON_LEFT: return Words.of("LMB")
+		MOUSE_BUTTON_RIGHT: return Words.of("RMB")
+		MOUSE_BUTTON_MIDDLE: return Words.of("MMB")
+		MOUSE_BUTTON_WHEEL_UP: return Words.of("wheel up")
+		MOUSE_BUTTON_WHEEL_DOWN: return Words.of("wheel down")
+	return Words.of("mouse %d") % button
+
+
+## what is printed on a key. bindings are places on the keyboard, and the key
+## left of S reads Q in france.
+static func key_name(physical: Key) -> String:
+	var key: Key = physical
+	if DisplayServer.get_name() != "headless":
+		key = DisplayServer.keyboard_get_label_from_physical(physical)
+	return Words.of(OS.get_keycode_string(key if key != KEY_NONE else physical))
+
+
+## what a key or a mouse button is called on screen. "" for anything else.
+static func event_name(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var key: InputEventKey = event as InputEventKey
+		return key_name(key.physical_keycode) if key.physical_keycode != KEY_NONE else Words.of(OS.get_keycode_string(key.keycode))
+	if event is InputEventMouseButton:
+		return mouse_label((event as InputEventMouseButton).button_index)
+	return ""
 
 
 static func _add_menu_button(action: String, button: JoyButton) -> void:
@@ -296,9 +315,9 @@ static func pad_style() -> String:
 ## what a pad input is called ("A", "Cross", "R2", "left stick").
 static func code_label(code: int, style: String = "") -> String:
 	if SHARED_LABELS.has(code):
-		return SHARED_LABELS[code]
+		return Words.of(SHARED_LABELS[code])
 	var names: Dictionary = BUTTON_LABELS.get(style if PAD_STYLES.has(style) else pad_style(), {})
-	return names.get(code, "?")
+	return Words.of(names.get(code, "?"))
 
 
 ## every pad input bound to an action in the current layout, as text.
@@ -318,22 +337,14 @@ static func pad_label(action: String, style: String = "") -> String:
 	return labels[0] if not labels.is_empty() else "?"
 
 
-## first keyboard key bound to an action, as display text ("Ctrl", "Q").
+## the first key or mouse button bound to an action.
 static func key_label(action: String) -> String:
 	if not InputMap.has_action(action):
 		return "?"
 	for ev: InputEvent in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			var k: InputEventKey = ev as InputEventKey
-			var code: int = k.physical_keycode if k.physical_keycode != 0 else k.keycode
-			return OS.get_keycode_string(code)
-		if ev is InputEventMouseButton:
-			match (ev as InputEventMouseButton).button_index:
-				MOUSE_BUTTON_LEFT: return "LMB"
-				MOUSE_BUTTON_RIGHT: return "RMB"
-				MOUSE_BUTTON_MIDDLE: return "MMB"
-				MOUSE_BUTTON_WHEEL_UP: return "Wheel Up"
-				MOUSE_BUTTON_WHEEL_DOWN: return "Wheel Down"
+		var label: String = event_name(ev)
+		if not label.is_empty():
+			return label
 	return "?"
 
 

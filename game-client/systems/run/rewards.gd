@@ -122,7 +122,7 @@ func _pay(kind: StringName) -> void:
 				_mutation_ui.show_choices(options)
 		&"heal":
 			var healed: int = _player.heal(int(_player.max_health * HEAL_ROOM_RATIO))
-			_announce.show_text("restored %d health" % healed, Color(0.4, 1.0, 0.5))
+			_announce.show_text(tr("restored %d health") % healed, Color(0.4, 1.0, 0.5))
 			Game.sfx(&"heal", -4.0)
 		&"boss_heal":
 			_player.heal(int(_player.max_health * BOSS_HEAL_RATIO))
@@ -210,7 +210,7 @@ func _take_pact(index: int) -> void:
 		return
 	_queue.push_front(worth)
 	Game.sfx(&"upgrade_pick", -5.0)
-	_announce.show_text("the pact is made: %s" % altar.items[index].name, PACT_COLOR)
+	_announce.show_text(tr("the pact is made: %s") % tr(altar.items[index].name), PACT_COLOR)
 	# one pact per bargain: the screen closes and the reward follows
 	_altar_ui.hide_panel()
 	_next()

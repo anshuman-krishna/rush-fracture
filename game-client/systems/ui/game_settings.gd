@@ -65,6 +65,8 @@ var pause_unfocused: bool = true
 var mute_unfocused: bool = false
 
 # accessibility
+## a key of Words.LANGUAGES
+var language: String = ""
 ## Vfx.WARNING_PALETTE_NAMES index for floor warnings
 var warning_palette: int = 0
 var reduce_flashing: bool = false
@@ -132,6 +134,9 @@ static func load_settings() -> GameSettings:
 	s.auto_continue = _flag(config, "flags", "auto_continue", false)
 	s.pause_unfocused = _flag(config, "flags", "pause_unfocused", true)
 	s.mute_unfocused = _flag(config, "flags", "mute_unfocused", false)
+	s.language = _text(config, "access", "language", 8)
+	if not Words.LANGUAGES.has(s.language):
+		s.language = ""
 	s.warning_palette = int(_num(config, "access", "warning_palette", 0.0, 0.0, float(Vfx.WARNING_COLORS.size() - 1)))
 	s.reduce_flashing = _flag(config, "access", "reduce_flashing", false)
 	s.name_tags = _flag(config, "access", "name_tags", true)
@@ -219,6 +224,7 @@ func save() -> void:
 	config.set_value("flags", "auto_continue", auto_continue)
 	config.set_value("flags", "pause_unfocused", pause_unfocused)
 	config.set_value("flags", "mute_unfocused", mute_unfocused)
+	config.set_value("access", "language", language)
 	config.set_value("access", "warning_palette", warning_palette)
 	config.set_value("access", "reduce_flashing", reduce_flashing)
 	config.set_value("access", "name_tags", name_tags)
@@ -256,6 +262,7 @@ func save() -> void:
 func apply() -> void:
 	InputSetup.ensure()
 	AppWatch.ensure()
+	Words.speak(language)
 	AppWatch.pause_unfocused = pause_unfocused
 	AppWatch.mute_unfocused = mute_unfocused
 	Vfx.warning_palette = warning_palette

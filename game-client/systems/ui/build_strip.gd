@@ -27,7 +27,7 @@ func is_empty() -> bool:
 func names() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for e: Dictionary in _entries:
-		out.append(e.name if e.count == 1 else "%s x%d" % [e.name, e.count])
+		out.append(tr(e.name) if e.count == 1 else "%s x%d" % [tr(e.name), e.count])
 	return out
 
 

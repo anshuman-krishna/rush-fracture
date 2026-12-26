@@ -92,15 +92,15 @@ func offer_pacts() -> void:
 	var mutations: bool = not _mutations.deal().is_empty()
 	if rares:
 		items.append({"kind": "blood", "name": "blood price", "cost": 0,
-			"description": "lose %d max health for the rest of the run. choose a rare upgrade." % PACT_BLOOD_HEALTH,
-			"price_text": "%d max hp" % PACT_BLOOD_HEALTH, "can_afford": _player.max_health > PACT_BLOOD_HEALTH + 25, "sold": false})
+			"description": tr("lose %d max health for the rest of the run. choose a rare upgrade.") % PACT_BLOOD_HEALTH,
+			"price_text": tr("%d max hp") % PACT_BLOOD_HEALTH, "can_afford": _player.max_health > PACT_BLOOD_HEALTH + 25, "sold": false})
 	if mutations:
 		var cost: int = maxi(1, int(_player.health * PACT_HOLLOW_RATIO))
 		items.append({"kind": "hollow", "name": "hollow offer", "cost": 0,
-			"description": "give up %d%% of the health you have now. take a mutation." % int(PACT_HOLLOW_RATIO * 100.0),
-			"price_text": "%d hp" % cost, "can_afford": _player.health > 20, "sold": false, "health": cost})
+			"description": tr("give up %d%% of the health you have now. take a mutation.") % int(PACT_HOLLOW_RATIO * 100.0),
+			"price_text": tr("%d hp") % cost, "can_afford": _player.health > 20, "sold": false, "health": cost})
 	if rares:
-		items.append({"kind": "tithe", "name": "tithe of shards", "cost": PACT_TITHE_ESSENCE,
+		items.append({"kind": "tithe", "name": "tithe of essence", "cost": PACT_TITHE_ESSENCE,
 			"description": "pay essence instead of flesh. choose a rare upgrade.",
 			"can_afford": _run.data.essence >= PACT_TITHE_ESSENCE, "sold": false})
 

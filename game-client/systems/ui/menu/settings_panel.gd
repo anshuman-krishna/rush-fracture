@@ -97,6 +97,11 @@ func _rebuild() -> void:
 		child.queue_free()
 	_key_buttons.clear()
 
+	var languages: Array = Words.LANGUAGES.keys()
+	_choice("language", Array(Words.LANGUAGES.values(), TYPE_STRING, "", null), languages.find(_settings.language), func(i: int) -> void:
+		_settings.language = languages[i]
+		_rebuild.call_deferred())
+
 	_heading("audio")
 	_slider("master volume", _settings.master_volume, 0.0, 1.0, 0.05, func(v: float) -> void: _settings.master_volume = v, true)
 	_slider("effects volume", _settings.sfx_volume, 0.0, 1.0, 0.05, func(v: float) -> void: _settings.sfx_volume = v, true)
@@ -266,4 +271,4 @@ func _refresh_keys() -> void:
 			b.text = "press a key..."
 		else:
 			var code: int = _settings.get_key_for_action(action)
-			b.text = OS.get_keycode_string(code) if code != KEY_NONE else "unbound"
+			b.text = InputSetup.key_name(code) if code != KEY_NONE else "unbound"

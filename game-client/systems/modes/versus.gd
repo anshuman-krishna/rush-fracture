@@ -146,8 +146,8 @@ func _on_match_over(winner_peer_id: int) -> void:
 		return
 	data.status = RunData.RunStatus.COMPLETED if won else RunData.RunStatus.FAILED
 	_run.is_active = false
-	data.run_tags = PackedStringArray(["mode: %s" % _modes.get_mode_name(), "victory" if won else "defeat"])
+	data.run_tags = PackedStringArray([tr("mode: %s") % _modes.get_mode_name(), tr("victory") if won else tr("defeat")])
 	var scores: Dictionary = _modes.get_score_summary()
 	for peer_id: int in scores:
-		data.run_tags.append("%s: %d pts" % ["you" if peer_id == Game.peer_id() else "p%d" % peer_id, scores[peer_id].total])
+		data.run_tags.append(tr("%s: %d pts") % [tr("you") if peer_id == Game.peer_id() else _net.name_of(peer_id), scores[peer_id].total])
 	decided.emit(won)

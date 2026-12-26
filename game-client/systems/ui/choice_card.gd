@@ -151,8 +151,9 @@ func _draw_tall(o: Vector2, ink: Color, dim: float) -> void:
 	_draw_keycap(o + Vector2(CUT + 6.0, 14.0), faint)
 	if not tag.is_empty():
 		var tag_font: Font = UiKit.font_tag()
-		var tw: float = tag_font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string(tag_font, o + Vector2(w - 18.0 - tw, 32.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		var shown: String = tr(tag)
+		var tw: float = tag_font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(tag_font, o + Vector2(w - 18.0 - tw, 32.0), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
 
 	# the glyph sits on a medallion: a hexagon with a tick either side
 	var gc: Vector2 = o + Vector2(w * 0.5, 122.0)
@@ -206,7 +207,7 @@ func _draw_wide(o: Vector2, ink: Color, dim: float) -> void:
 	draw_polyline(hexagon, Color(ink.r, ink.g, ink.b, 0.38 * dim), 1.2, true)
 	UiGlyphs.draw(self, glyph, gc, 23.0 + 2.0 * _hover, ink)
 
-	var right: float = 104.0 if not price.is_empty() else 22.0
+	var right: float = 22.0 if price.is_empty() else UiKit.font_bold().get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 52.0
 	var y: float = 18.0
 	y = _para(UiKit.font_title(), o, 122.0, y, title, w - 122.0 - right, 21, Color(1, 1, 1, dim).lerp(ink, 0.35), 1, HORIZONTAL_ALIGNMENT_LEFT) + 4.0
 	_para(UiKit.font(), o, 122.0, y, body, w - 122.0 - right, 15, text, 3, HORIZONTAL_ALIGNMENT_LEFT)
@@ -226,12 +227,13 @@ func _draw_keycap(at: Vector2, color: Color) -> void:
 
 func _draw_pips(at: Vector2, ink: Color, faint: Color) -> void:
 	var gap: float = 16.0
+	var label: String = tr(pips_label)
 	var label_w: float = 0.0
-	if not pips_label.is_empty():
-		label_w = UiKit.font().get_string_size(pips_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
+	if not label.is_empty():
+		label_w = UiKit.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
 	var x: float = at.x - (float(pips_max - 1) * gap + label_w) * 0.5
-	if not pips_label.is_empty():
-		draw_string(UiKit.font(), Vector2(x, at.y + 5.0), pips_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, faint)
+	if not label.is_empty():
+		draw_string(UiKit.font(), Vector2(x, at.y + 5.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, faint)
 		x += label_w
 	for i: int in pips_max:
 		var p: Vector2 = Vector2(x + float(i) * gap, at.y)
@@ -266,8 +268,9 @@ func _dashes(from: Vector2, length: float, color: Color) -> void:
 
 ## one centred line of text with its baseline at `at`.
 func _line(font: Font, at: Vector2, text: String, px: int, color: Color) -> void:
-	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	draw_string(font, Vector2(at.x - tw * 0.5, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	var shown: String = tr(text)
+	var tw: float = font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_string(font, Vector2(at.x - tw * 0.5, at.y), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## a wrapped paragraph whose top-left is (x, y) on the card, the card itself
@@ -276,5 +279,6 @@ func _para(font: Font, o: Vector2, x: float, y: float, text: String, width: floa
 		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> float:
 	if text.is_empty():
 		return y
-	draw_multiline_string(font, o + Vector2(x, y + font.get_ascent(px)), text, align, width, px, max_lines, color)
-	return y + font.get_multiline_string_size(text, align, width, px, max_lines).y
+	var shown: String = tr(text)
+	draw_multiline_string(font, o + Vector2(x, y + font.get_ascent(px)), shown, align, width, px, max_lines, color)
+	return y + font.get_multiline_string_size(shown, align, width, px, max_lines).y

@@ -31,9 +31,9 @@ func show_shop(items: Array[Dictionary], essence: int, bargain: bool = false) ->
 	_clear_content()
 	var color: Color = BARGAIN_COLOR if bargain else SHOP_COLOR
 	if bargain:
-		_heading("the bargain", color, "take one pact, or walk away. you hold %d essence" % essence)
+		_heading("the bargain", color, tr("take one pact, or walk away. you hold %d essence") % essence)
 	else:
-		_heading("tithe altar", color, "%d essence to spend" % essence)
+		_heading("tithe altar", color, tr("%d essence to spend") % essence)
 
 	_cards = GridContainer.new()
 	_cards.columns = 2
@@ -68,7 +68,7 @@ func show_shop(items: Array[Dictionary], essence: int, bargain: bool = false) ->
 				buy_requested.emit(index))
 		_cards.add_child(card)
 
-	var row: HBoxContainer = _hints([[InputSetup.code_label(JOY_BUTTON_B) if InputSetup.pad_active else "esc", "leave"]])
+	var row: HBoxContainer = _hints([[InputSetup.code_label(JOY_BUTTON_B) if InputSetup.pad_active else InputSetup.key_name(KEY_ESCAPE), "leave"]])
 	var leave: Button = UiKit.button("walk away" if bargain else "leave the altar", 16, Vector2(190, 36))
 	leave.pressed.connect(_close)
 	var gap: Control = Control.new()

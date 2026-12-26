@@ -57,6 +57,6 @@ func test_every_husk_has_a_place_on_the_range() -> void:
 func test_big_numbers_come_in_threes() -> void:
 	eq(UiKit.format_number(0), "0")
 	eq(UiKit.format_number(999), "999")
-	eq(UiKit.format_number(1000), "1\u202f000")
-	eq(UiKit.format_number(1234567), "1\u202f234\u202f567")
-	eq(UiKit.format_number(-12345), "-12\u202f345")
+	eq(UiKit.format_number(1000), "1\u00a0000")
+	eq(UiKit.format_number(1234567), "1\u00a0234\u00a0567")
+	eq(UiKit.format_number(-12345), "-12\u00a0345")

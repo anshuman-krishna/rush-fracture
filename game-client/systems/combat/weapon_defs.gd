@@ -86,7 +86,7 @@ static func exists(id: StringName) -> bool:
 
 
 static func display_name(id: StringName) -> String:
-	return CATALOG.get(id, {}).get("name", String(id))
+	return Words.of(CATALOG[id].name)
 
 
 static func is_free(id: StringName) -> bool:

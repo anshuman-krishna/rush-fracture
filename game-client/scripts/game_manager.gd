@@ -357,9 +357,9 @@ func _announce(room: RunData.RoomData) -> void:
 	var condition: StringName = RoomConditions.of(room)
 	room_announce.show_room_enter(room, data.current_room_index + 1, data.total_rooms())
 	if condition != &"":
-		room_announce.show_subtitle("%s: %s" % [RoomConditions.display_name(condition), RoomConditions.text(condition)], RoomConditions.color(condition))
+		room_announce.show_subtitle(RoomConditions.sentence(condition), RoomConditions.color(condition))
 	elif data.current_room_index == 0 or data.room_sequence[data.current_room_index - 1].act != room.act:
-		room_announce.show_subtitle("act %d: %s. %s" % [room.act + 1, Biome.display_name(room.biome), Biome.tagline(room.biome)])
+		room_announce.show_subtitle(tr("act %d: %s. %s") % [room.act + 1, Biome.display_name(room.biome), Biome.tagline(room.biome)])
 
 
 func _on_room_cleared(room: RunData.RoomData) -> void:

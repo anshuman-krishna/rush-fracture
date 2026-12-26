@@ -278,12 +278,35 @@ static func is_requirement_met(profile: PlayerProfile, unlock_id: String) -> boo
 	return _check_requirement(profile, unlock_entry(unlock_id).get("requirement", ""))
 
 
-## turns "total_kills >= 200" into "200 total kills".
+## what the left side of a requirement counts, for one and for several
+const REQUIREMENTS: Dictionary[String, Array] = {
+	"total_kills": ["%d kill", "%d kills"],
+	"total_runs": ["%d run", "%d runs"],
+	"runs_completed": ["%d run completed", "%d runs completed"],
+	"pvp_wins": ["%d pvp win", "%d pvp wins"],
+	"bosses_defeated": ["%d boss defeated", "%d bosses defeated"],
+	"best_combo": ["a combo of %d"],
+	"elites_killed": ["%d elite killed", "%d elites killed"],
+	"ascension": ["ascension %d"],
+	"endless_depth": ["depth %d in endless"],
+}
+
+
+## turns "total_kills >= 200" into "200 kills". "" when nothing is asked for.
 static func requirement_text(req: String) -> String:
-	var parts: PackedStringArray = req.split(" ")
-	if parts.size() != 3:
+	if req.is_empty():
 		return ""
-	return "%s %s" % [parts[2], parts[0].replace("_", " ")]
+	var forms: Array = REQUIREMENTS[req.get_slice(" ", 0)]
+	var needed: int = req.get_slice(" ", 2).to_int()
+	return Words.count(forms[0], forms[1], needed) if forms.size() > 1 else Words.of(forms[0]) % needed
+
+
+## for the line under something that can be unlocked. empty when it asks for nothing.
+static func still_needed(profile: PlayerProfile, unlock_id: String) -> PackedStringArray:
+	var asked: String = requirement_text(unlock_entry(unlock_id).get("requirement", ""))
+	if asked.is_empty():
+		return []
+	return [Words.of("needs %s" if is_requirement_met(profile, unlock_id) else "needs %s (not yet)") % asked]
 
 
 static func _check_requirement(profile: PlayerProfile, req: String) -> bool:
@@ -313,14 +336,14 @@ static func _check_requirement(profile: PlayerProfile, req: String) -> bool:
 ## what a given ascension tier changes, for the menu.
 static func ascension_description(level: int) -> String:
 	if level <= 0:
-		return "standard difficulty."
+		return Words.of("standard difficulty.")
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("enemies +%d%% tougher" % int(round(level * RoomGenerator.ASCENSION_STEP * 90.0)))
-	lines.append("+%d%% shards" % int(round(level * SHARDS_PER_ASCENSION * 100.0)))
+	lines.append(Words.of("enemies +%d%% tougher") % int(round(level * RoomGenerator.ASCENSION_STEP * 90.0)))
+	lines.append(Words.of("+%d%% shards") % int(round(level * SHARDS_PER_ASCENSION * 100.0)))
 	if level >= 2:
-		lines.append("the fracture core waits after the titan")
+		lines.append(Words.of("the fracture core waits after the titan"))
 	if level >= 4:
-		lines.append("more elites")
+		lines.append(Words.of("more elites"))
 	return ", ".join(lines) + "."
 
 

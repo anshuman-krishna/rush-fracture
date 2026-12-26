@@ -129,7 +129,8 @@ func _list_weapons() -> void:
 	var grid: GridContainer = _grid()
 	for id: StringName in WeaponDefs.ORDER:
 		var def: Dictionary = WeaponDefs.CATALOG[id]
-		var tile: BenchTile = _tile(grid, def.name, "%s\n%s: %s" % [def.description, def.special, def.special_text], UiGlyphs.WEAPON_GLYPHS[id], COLOR)
+		var tile: BenchTile = _tile(grid, def.name, tr(def.description) + "\n" + Words.about(tr(def.special), tr(def.special_text)),
+				UiGlyphs.WEAPON_GLYPHS[id], COLOR)
 		tile.lit = _training.weapons.has(id)
 		tile.picked.connect(func() -> void:
 			_training.carry(_slot, id)

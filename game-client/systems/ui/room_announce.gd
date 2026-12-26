@@ -59,7 +59,7 @@ func show_room_enter(room: RunData.RoomData, room_number: int, total: int) -> vo
 		RoomDefinitions.RoomType.EVENT:
 			color = Color(0.85, 0.45, 1.0)
 	_show(room.title(), color, 1.3)
-	show_subtitle("%d of %d" % [room_number, total])
+	show_subtitle(tr("%d of %d") % [room_number, total])
 
 
 func show_subtitle(text: String, color: Color = Color(1, 1, 1, 0.8)) -> void:

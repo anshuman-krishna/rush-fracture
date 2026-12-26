@@ -146,7 +146,7 @@ func _on_death_defied() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	if total > 1 and index > 1:
-		_announce.show_text("wave %d of %d" % [index, total], Color(1.0, 0.5, 0.2))
+		_announce.show_text(tr("wave %d of %d") % [index, total], Color(1.0, 0.5, 0.2))
 
 
 func _on_boss_spawned(boss: BossBase) -> void:

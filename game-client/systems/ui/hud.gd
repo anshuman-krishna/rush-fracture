@@ -81,7 +81,7 @@ func set_boss(boss: BossBase) -> void:
 
 
 func show_prompt(text: String) -> void:
-	_prompt = text
+	_prompt = tr(text)
 	_prompt_alpha = 0.0
 
 
@@ -184,7 +184,7 @@ func _draw_corner_info(k: float) -> void:
 		parts.append("%d fps" % Engine.get_frames_per_second())
 	var net: Node = get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("is_online") and net.is_online() and not net.is_host():
-		parts.append("ping %d ms" % int(net.get("estimated_ping_ms")))
+		parts.append(tr("ping %d ms") % int(net.get("estimated_ping_ms")))
 	if not parts.is_empty():
 		_text(Vector2(12, 18), "   ".join(parts), int(13 * k), Color(1, 1, 1, 0.6))
 
@@ -331,8 +331,8 @@ func _draw_weapons(anchor: Vector2, k: float) -> void:
 		var active: bool = i == _weapons.active_index
 		var px: int = int((26 if active else 17) * k)
 		var col: Color = Color.WHITE if active else Color(1, 1, 1, 0.45)
-		_text(Vector2(anchor.x, y), weapon.display_name, px, col, HORIZONTAL_ALIGNMENT_RIGHT, active)
-		var name_w: float = (UiKit.font_bold() if active else UiKit.font()).get_string_size(weapon.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		_text(Vector2(anchor.x, y), tr(weapon.display_name), px, col, HORIZONTAL_ALIGNMENT_RIGHT, active)
+		var name_w: float = (UiKit.font_bold() if active else UiKit.font()).get_string_size(tr(weapon.display_name), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		_text(Vector2(anchor.x - name_w - 14.0 * k, y), "%d" % (i + 1), int(15 * k), accent if active else Color(1, 1, 1, 0.35), HORIZONTAL_ALIGNMENT_RIGHT, true)
 		y -= float(px) + 6.0 * k
 
@@ -346,7 +346,7 @@ func _draw_weapons(anchor: Vector2, k: float) -> void:
 				if not label.is_empty():
 					var warn: bool = state.get("warn", false)
 					var blink: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.02) if warn else 1.0
-					_text(Vector2(anchor.x - bw - 10.0 * k, y + 7.0 * k), label, int(14 * k),
+					_text(Vector2(anchor.x - bw - 10.0 * k, y + 7.0 * k), tr(label), int(14 * k),
 						Color(1.0, 0.3, 0.2, blink) if warn else Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
 				y -= 22.0 * k
 			if weapon.has_special():
@@ -356,7 +356,7 @@ func _draw_weapons(anchor: Vector2, k: float) -> void:
 				var srect: Rect2 = Rect2(anchor.x - sw, y + 2.0 * k, sw, 4.0 * k)
 				_bar(srect, weapon.special_ratio(), accent if ready else Color(1, 1, 1, 0.35))
 				var key: String = InputSetup.prompt_label("ability")
-				_text(Vector2(anchor.x - sw - 10.0 * k, y + 8.0 * k), "%s  [%s]" % [weapon.special_name, key], int(14 * k),
+				_text(Vector2(anchor.x - sw - 10.0 * k, y + 8.0 * k), "%s  [%s]" % [tr(weapon.special_name), key], int(14 * k),
 					Color(1, 1, 1, 0.85) if ready else Color(1, 1, 1, 0.4), HORIZONTAL_ALIGNMENT_RIGHT)
 				y -= 20.0 * k
 
@@ -371,16 +371,16 @@ func _draw_top(c: Vector2, k: float) -> void:
 	if room.type == RoomDefinitions.RoomType.TRAINING:
 		_text(c, room.title(), int(15 * k), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	var head: String = "%s  ·  act %d" % [Biome.display_name(room.biome), room.act + 1]
+	var head: String = tr("%s  ·  act %d") % [Biome.display_name(room.biome), room.act + 1]
 	if data.is_endless():
-		head = "%s  ·  depth %d" % [Biome.display_name(room.biome), data.current_room_index + 1]
+		head = tr("%s  ·  depth %d") % [Biome.display_name(room.biome), data.current_room_index + 1]
 	_text(c, head, int(15 * k), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
 	var line: String = "%s   %s" % [room.title(), UiKit.format_time(data.elapsed_time)]
 	if not data.is_endless():
 		line = "%d / %d   %s" % [data.current_room_index + 1, data.total_rooms(), line]
 	_text(c + Vector2(0, 26 * k), line, int(22 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if _enemy_count > 0:
-		_text(c + Vector2(0, 50 * k), "%d remaining" % _enemy_count, int(15 * k), Color(1.0, 0.6, 0.4, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		_text(c + Vector2(0, 50 * k), tr_n("%d remaining", "%d remaining", _enemy_count) % _enemy_count, int(15 * k), Color(1.0, 0.6, 0.4, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 	var condition: StringName = RoomConditions.of(room)
 	if condition != &"":
 		_text(c + Vector2(0, -22 * k), RoomConditions.display_name(condition), int(15 * k), RoomConditions.color(condition), HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -392,14 +392,14 @@ func _draw_top(c: Vector2, k: float) -> void:
 		var tint: Color = Color(1.0, 0.3, 0.22) if urgent else Color(1.0, 0.86, 0.5)
 		if urgent:
 			tint = tint.lerp(Color.WHITE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.015))
-		_text(c + Vector2(236 * k, 4 * k), "deadline", int(13 * k), Color(tint.r, tint.g, tint.b, 0.8))
+		_text(c + Vector2(236 * k, 4 * k), tr("deadline"), int(13 * k), Color(tint.r, tint.g, tint.b, 0.8))
 		_text(c + Vector2(236 * k, 40 * k), "%d:%04.1f" % [int(left) / 60, fmod(left, 60.0)], int(40 * k), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 	if is_instance_valid(_fracture) and _fracture.is_active:
 		var fy: float = c.y + 74.0 * k
 		var bw: float = 300.0 * k
 		var col: Color = Color(0.95, 0.3, 1.0)
-		_text(Vector2(c.x, fy), "fracture: %s" % _fracture.get_active_name(), int(17 * k), col, HORIZONTAL_ALIGNMENT_CENTER, true)
+		_text(Vector2(c.x, fy), tr("fracture: %s") % _fracture.get_active_name(), int(17 * k), col, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_bar(Rect2(c.x - bw * 0.5, fy + 8.0 * k, bw, 5.0 * k), _fracture.get_time_ratio(), col)
 
 
@@ -430,7 +430,7 @@ func _draw_combo(anchor: Vector2, k: float) -> void:
 	var mult: int = _combo.combo_multiplier
 	var col: Color = Color(1.0, 0.85, 0.3) if mult >= 2 else Color(1, 1, 1, 0.8)
 	var w: float = _text(anchor, "x%d" % mult, int(54 * k), col, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_text(anchor + Vector2(w + 12.0 * k, -8.0 * k), "%d kills" % _combo.combo_count, int(20 * k), Color(1, 1, 1, 0.8))
+	_text(anchor + Vector2(w + 12.0 * k, -8.0 * k), tr_n("%d kill", "%d kills", _combo.combo_count) % _combo.combo_count, int(20 * k), Color(1, 1, 1, 0.8))
 	_bar(Rect2(anchor.x, anchor.y + 10.0 * k, 190.0 * k, 5.0 * k), _combo.time_ratio(), col)
 
 
@@ -463,12 +463,12 @@ func _draw_radar(c: Vector2, k: float) -> void:
 		var pc: Color = Color(0.5, 0.95, 0.55) if ms < 80 else (Color(0.95, 0.8, 0.3) if ms < 180 else Color(1.0, 0.4, 0.3))
 		if quiet > 2.5:
 			pc = Color(1.0, 0.4, 0.3)
-		_text(Vector2(c.x + r, y), "ping %d ms" % ms if quiet <= 2.5 else "no answer for %d s" % int(quiet), int(14 * k), pc, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(Vector2(c.x + r, y), tr("ping %d ms") % ms if quiet <= 2.5 else tr("no answer for %d s") % int(quiet), int(14 * k), pc, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 20.0 * k
 	if is_instance_valid(_pvp) and _pvp.is_active():
-		_text(Vector2(c.x + r, y), "pvp encounter", int(15 * k), Color(1.0, 0.3, 0.2), HORIZONTAL_ALIGNMENT_RIGHT, true)
+		_text(Vector2(c.x + r, y), tr("pvp encounter"), int(15 * k), Color(1.0, 0.3, 0.2), HORIZONTAL_ALIGNMENT_RIGHT, true)
 		y += 20.0 * k
-		_text(Vector2(c.x + r, y), "pvp health %d" % _pvp.get_pvp_health(_network.local_peer_id if _network else 1), int(14 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(Vector2(c.x + r, y), tr("pvp health %d") % _pvp.get_pvp_health(_network.local_peer_id if _network else 1), int(14 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _draw_boss(c: Vector2, k: float) -> void:
@@ -479,13 +479,13 @@ func _draw_boss(c: Vector2, k: float) -> void:
 	var rect: Rect2 = Rect2(c.x - bw * 0.5, c.y, bw, bh)
 	var ratio: float = _boss.health.ratio()
 	var col: Color = Color(1.0, 0.3, 0.25) if not _boss.health.invulnerable else Color(0.7, 0.7, 0.75)
-	_text(Vector2(c.x, c.y - 10.0 * k), _boss.display_name, int(24 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(Vector2(c.x, c.y - 10.0 * k), tr(_boss.display_name), int(24 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_bar(rect, ratio, col, Color(0, 0, 0, 0.6), _boss_ghost)
 	# a tick at every phase threshold, so you can see the next change coming
 	for t: float in _boss.phase_thresholds:
 		var x: float = rect.position.x + bw * t
 		draw_line(Vector2(x, rect.position.y - 3.0), Vector2(x, rect.position.y + bh + 3.0), Color(1, 1, 1, 0.8), 2.0)
-	_text(Vector2(c.x + bw * 0.5, c.y + bh + 20.0 * k), "phase %d" % _boss.phase, int(14 * k), Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(Vector2(c.x + bw * 0.5, c.y + bh + 20.0 * k), tr("phase %d") % _boss.phase, int(14 * k), Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _draw_prompt(c: Vector2, k: float) -> void:

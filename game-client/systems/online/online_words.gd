@@ -41,6 +41,7 @@ const SENTENCES: Dictionary = {
 	"host_left": "the host left",
 	"host_lost": "the host's connection broke and did not come back",
 	"kicked": "the host took you out of the room",
+	"port_taken": "another program on this computer is using the game's port",
 	"lan_unreachable": "no game answers there with that code",
 	"lan_lost": "the connection to the host broke",
 
@@ -59,5 +60,7 @@ const SENTENCES: Dictionary = {
 static func say(why: String) -> String:
 	# "version 1.4.0": the one the host plays
 	if why.begins_with("version "):
-		return "the host plays version %s and you have %s. you both need the same one" % [why.get_slice(" ", 1), RelayPeer.game_version()]
-	return SENTENCES.get(why, "the server said no (%s)" % why)
+		return Words.of("the host plays version %s and you have %s. you both need the same one") % [why.get_slice(" ", 1), RelayPeer.game_version()]
+	if SENTENCES.has(why):
+		return Words.of(SENTENCES[why])
+	return Words.of("the server said no (%s)") % why

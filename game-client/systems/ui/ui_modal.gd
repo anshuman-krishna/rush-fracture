@@ -62,11 +62,12 @@ class Heading extends Control:
 	func _draw() -> void:
 		var font: Font = UiKit.font_title()
 		var px: int = 40
-		var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var title: String = tr(text)
+		var tw: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var cx: float = size.x * 0.5
 		var base: float = 42.0
-		draw_string(font, Vector2(cx - tw * 0.5 + 2.0, base + 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0, 0, 0, 0.6))
-		draw_string(font, Vector2(cx - tw * 0.5, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		draw_string(font, Vector2(cx - tw * 0.5 + 2.0, base + 2.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0, 0, 0, 0.6))
+		draw_string(font, Vector2(cx - tw * 0.5, base), title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 		var mid: float = base - 14.0
 		var reach: float = minf(260.0, size.x * 0.5 - tw * 0.5 - 40.0)
 		if reach > 20.0:
@@ -78,8 +79,9 @@ class Heading extends Control:
 				draw_line(Vector2(far_x, mid - 6), Vector2(far_x, mid + 6), Color(color.r, color.g, color.b, 0.5), 1.5)
 		if not sub.is_empty():
 			var sf: Font = UiKit.font()
-			var sw: float = sf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-			draw_string(sf, Vector2(cx - sw * 0.5, base + 30.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.TEXT_DIM)
+			var line: String = tr(sub)
+			var sw: float = sf.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			draw_string(sf, Vector2(cx - sw * 0.5, base + 30.0), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiKit.TEXT_DIM)
 
 
 class Rule extends Control:
@@ -251,7 +253,7 @@ func _hints(items: Array) -> HBoxContainer:
 ## the stick and the accept button.
 func _pick_hint(count: int, what: String) -> Array:
 	if InputSetup.pad_active:
-		return [[InputSetup.code_label(JOY_BUTTON_DPAD_LEFT).trim_suffix(" left"), InputSetup.code_label(JOY_BUTTON_A)], what]
+		return [[tr("D-pad"), InputSetup.code_label(JOY_BUTTON_A)], what]
 	var keys: Array = []
 	for i: int in count:
 		keys.append(str(i + 1))

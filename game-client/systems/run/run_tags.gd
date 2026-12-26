@@ -53,8 +53,10 @@ static func generate(data: RunData, combo_best: int) -> PackedStringArray:
 		tags.append("boss slayer")
 	elif data.bosses_defeated >= 1:
 		tags.append("giant killer")
-	if data.ascension > 0:
-		tags.append("ascension %d" % data.ascension)
 	if data.status == RunData.RunStatus.COMPLETED:
 		tags.append("survivor")
+	for i: int in tags.size():
+		tags[i] = Words.of(tags[i])
+	if data.ascension > 0:
+		tags.append(Words.of("ascension %d") % data.ascension)
 	return tags

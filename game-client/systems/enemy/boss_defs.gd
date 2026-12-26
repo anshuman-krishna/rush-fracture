@@ -59,11 +59,11 @@ static func exists(id: StringName) -> bool:
 
 
 static func display_name(id: StringName, tier: int = 1) -> String:
-	return DEFS[id].names[tier - 1]
+	return Words.of(DEFS[id].names[tier - 1])
 
 
 static func intro(id: StringName) -> String:
-	return DEFS.get(id, {}).get("intro", "")
+	return Words.of(DEFS[id].intro)
 
 
 ## builds a boss node, not yet in the tree. `health_scale` covers difficulty,

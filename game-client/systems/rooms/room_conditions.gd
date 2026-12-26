@@ -86,11 +86,11 @@ static func of(room: RunData.RoomData) -> StringName:
 
 
 static func display_name(id: StringName) -> String:
-	return DEFS.get(id, {}).get("name", "")
+	return Words.of(DEFS[id].name)
 
 
-static func text(id: StringName) -> String:
-	return DEFS.get(id, {}).get("text", "")
+static func sentence(id: StringName) -> String:
+	return Words.about(display_name(id), Words.of(DEFS[id].text))
 
 
 static func color(id: StringName) -> Color:

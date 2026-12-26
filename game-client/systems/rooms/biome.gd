@@ -120,11 +120,11 @@ static func pick(rng: RandomNumberGenerator, act_index: int) -> StringName:
 
 
 static func display_name(id: StringName) -> String:
-	return get_def(id).name
+	return Words.of(get_def(id).name)
 
 
 static func tagline(id: StringName) -> String:
-	return get_def(id).tagline
+	return Words.of(get_def(id).tagline)
 
 
 static func glow(id: StringName) -> Color:

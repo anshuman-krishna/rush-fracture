@@ -10,7 +10,8 @@ extends RefCounted
 
 const MATERIAL_NAMES: PackedStringArray = ["chitin", "bone_carapace", "membrane", "biolum", "grafted_steel"]
 
-# id -> { name, chitin, bone, membrane, glow, steel, accent, glow_energy }
+# id -> { name, chitin, bone, membrane, glow, steel, accent, glow_energy }. only
+# what a player can wear has a name.
 const PALETTES: Dictionary = {
 	&"default": {
 		"name": "brood standard",
@@ -62,44 +63,37 @@ const PALETTES: Dictionary = {
 	},
 	# enemy strains, one per act
 	&"strain_marrow": {
-		"name": "marrow strain",
 		"chitin": Color(0.36, 0.36, 0.42), "bone": Color(0.9, 0.9, 0.86),
 		"membrane": Color(0.42, 0.5, 0.62), "glow": Color(0.4, 0.85, 1.0),
 		"steel": Color(0.62, 0.68, 0.72), "accent": Color(0.4, 0.85, 1.0), "glow_energy": 1.9,
 	},
 	&"strain_fracture": {
-		"name": "fracture strain",
 		"chitin": Color(0.26, 0.17, 0.36), "bone": Color(0.68, 0.58, 0.78),
 		"membrane": Color(0.5, 0.12, 0.5), "glow": Color(1.0, 0.3, 0.85),
 		"steel": Color(0.34, 0.3, 0.44), "accent": Color(1.0, 0.35, 0.85), "glow_energy": 2.3,
 	},
 	&"strain_bloom": {
-		"name": "bloom strain",
 		"chitin": Color(0.5, 0.36, 0.4), "bone": Color(0.97, 0.92, 0.88),
 		"membrane": Color(0.9, 0.5, 0.6), "glow": Color(1.0, 0.72, 0.8),
 		"steel": Color(0.7, 0.62, 0.64), "accent": Color(1.0, 0.7, 0.78), "glow_energy": 1.9,
 	},
 	&"strain_deep": {
-		"name": "drowned strain",
 		"chitin": Color(0.08, 0.2, 0.22), "bone": Color(0.55, 0.74, 0.72),
 		"membrane": Color(0.1, 0.42, 0.4), "glow": Color(0.25, 1.0, 0.85),
 		"steel": Color(0.26, 0.4, 0.42), "accent": Color(0.25, 1.0, 0.85), "glow_energy": 2.2,
 	},
 	&"strain_ash": {
-		"name": "ash strain",
 		"chitin": Color(0.17, 0.14, 0.13), "bone": Color(0.7, 0.6, 0.52),
 		"membrane": Color(0.6, 0.2, 0.08), "glow": Color(1.0, 0.5, 0.15),
 		"steel": Color(0.38, 0.32, 0.3), "accent": Color(1.0, 0.5, 0.15), "glow_energy": 2.3,
 	},
 	# what is left of them, in the training room
 	&"husk": {
-		"name": "husk",
 		"chitin": Color(0.46, 0.42, 0.38), "bone": Color(0.84, 0.79, 0.7),
 		"membrane": Color(0.55, 0.47, 0.41), "glow": Color(0.36, 0.31, 0.27),
 		"steel": Color(0.5, 0.49, 0.47), "accent": Color(0.84, 0.79, 0.7), "glow_energy": 0.1,
 	},
 	&"strain_elite": {
-		"name": "elite strain",
 		"chitin": Color(0.3, 0.06, 0.05), "bone": Color(0.9, 0.75, 0.5),
 		"membrane": Color(0.75, 0.12, 0.05), "glow": Color(1.0, 0.4, 0.05),
 		"steel": Color(0.5, 0.36, 0.3), "accent": Color(1.0, 0.45, 0.1), "glow_energy": 2.6,
@@ -117,7 +111,7 @@ static func exists(id: StringName) -> bool:
 
 
 static func display_name(id: StringName) -> String:
-	return PALETTES.get(id, PALETTES[&"default"]).get("name", String(id))
+	return Words.of(PALETTES.get(id, PALETTES[&"default"]).name)
 
 
 static func accent(id: StringName) -> Color:

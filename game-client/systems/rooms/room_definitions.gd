@@ -61,12 +61,12 @@ const REWARD_NAMES: Dictionary = {
 }
 
 
-static func type_to_string(type: RoomType) -> String:
-	return INFO.get(type, {}).get("name", "unknown")
+static func display_name(type: RoomType) -> String:
+	return Words.of(INFO[type].name)
 
 
 static func blurb(type: RoomType) -> String:
-	return INFO.get(type, {}).get("blurb", "")
+	return Words.of(INFO[type].blurb)
 
 
 static func danger(type: RoomType) -> int:
@@ -78,7 +78,7 @@ static func default_reward(type: RoomType) -> StringName:
 
 
 static func reward_name(reward: StringName) -> String:
-	return REWARD_NAMES.get(reward, String(reward))
+	return Words.of(REWARD_NAMES[reward])
 
 
 ## spawn budget in points for a room of this type at this difficulty.

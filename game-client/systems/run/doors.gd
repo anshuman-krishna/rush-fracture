@@ -8,7 +8,6 @@ signal taken(option: int)
 
 enum Way { NONE, ONE, SEVERAL }
 
-const CONTINUE_PROMPT: String = "press %s to continue"
 const AUTO_CONTINUE_DELAY: float = 1.5
 
 ## what this player can do about it right now
@@ -44,7 +43,7 @@ func open(data: RunData) -> void:
 	if options.size() <= 1:
 		way = Way.ONE
 		_auto_in = AUTO_CONTINUE_DELAY
-		_hud.show_prompt(CONTINUE_PROMPT % InputSetup.prompt_label("jump").to_lower())
+		_hud.show_prompt(tr("press %s to continue") % InputSetup.prompt_label("jump").to_lower())
 	elif Game.is_host_or_solo():
 		way = Way.SEVERAL
 		_choice.show_options(options, data.current_room_index + 2, data.total_rooms())
