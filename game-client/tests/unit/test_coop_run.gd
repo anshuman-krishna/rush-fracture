@@ -81,6 +81,30 @@ func test_a_fallen_guest_who_leaves_ends_nothing() -> void:
 	check(run.is_active, "the host is up")
 
 
+func test_the_last_one_standing_leaves() -> void:
+	await start()
+	game.party.report_down()
+	guest_leaves()
+	check(not run.is_active, "in the middle of a fight that is the end")
+
+
+func test_the_last_one_standing_leaves_after_the_fight() -> void:
+	await start()
+	game.party.report_down()
+	run.on_room_enemies_cleared()
+	guest_leaves()
+	check(run.is_active, "the room is won")
+
+
+func test_a_curse_leaves_with_whoever_took_it() -> void:
+	await start()
+	guest_says(&"_rpc_curse", [0.25])
+	var haste: Dictionary = game.room_controller.brood.get("_speed_mods")
+	near(haste.get(&"cursed", 1.0), 1.25, "it was there")
+	guest_leaves()
+	near(haste.get(&"cursed", 1.0), 1.0, "the enemies calm down")
+
+
 func test_curses_add_up() -> void:
 	await start()
 	game.party.set_curse(0.1)

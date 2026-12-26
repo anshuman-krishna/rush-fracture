@@ -78,11 +78,13 @@ func _on_player_left(id: int) -> void:
 		list.erase(id)
 	if not Game.is_host_or_solo():
 		return
-	# they may have been the one everybody waited for, or the last one standing
+	curse_changed.emit()
+	# they may have been the one everybody waited for, or the last one standing.
+	# in a cleared room that is no loss: the next one gets everybody back up
 	_go_once_all_have_chosen.call_deferred()
 	if _loading_left >= 0.0:
 		_start_once_all_have_loaded()
-	else:
+	elif _run.is_active and _run.data.current_room().status != RoomDefinitions.RoomStatus.CLEARED:
 		_fail_once_all_are_down()
 
 
