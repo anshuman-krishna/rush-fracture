@@ -1,35 +1,34 @@
 class_name PvPManager
 extends Node
 
-# handles player-vs-player combat during pvp encounters.
-# manages damage authority, hit detection, and match state.
+# the duel that ends a versus match. everybody gets a health pool of its own
+# for it. the host decides every hit: the others ask for theirs, and hear what
+# came of it.
 
 signal player_eliminated(peer_id: int)
 signal match_over(winner_peer_id: int)
 
-var _game_mode: GameModeManager
-var _player_manager: PlayerManager
-var _network_manager: NetworkManager
+const HEALTH: int = 200
+
+var _modes: GameModeManager
+var _players: PlayerManager
 var _active: bool = false
-var _eliminated: Dictionary = {}  # peer_id -> true
-var _pvp_health: Dictionary = {}  # peer_id -> current health
-var _pvp_max_health: int = 200  # pvp health pool (separate from pve)
+var _health: Dictionary[int, int] = {}
+var _out: Dictionary[int, bool] = {}
 
 
-func setup(game_mode: GameModeManager, player_manager: PlayerManager, network_manager: NetworkManager) -> void:
-	_game_mode = game_mode
-	_player_manager = player_manager
-	_network_manager = network_manager
+func setup(modes: GameModeManager, players: PlayerManager) -> void:
+	_modes = modes
+	_players = players
 
 
 func start_pvp() -> void:
 	_active = true
-	_eliminated.clear()
-	_pvp_health.clear()
-
-	for p: PlayerController in _player_manager.get_all_players():
-		_pvp_health[_get_peer_id(p)] = _pvp_max_health
-		p.health = p.max_health
+	_out.clear()
+	_health.clear()
+	for player: PlayerController in _players.get_all_players():
+		_health[player.get_multiplayer_authority()] = HEALTH
+		player.health = player.max_health
 
 
 func stop_pvp() -> void:
@@ -40,151 +39,72 @@ func is_active() -> bool:
 	return _active
 
 
-func try_pvp_damage(attacker: PlayerController, target: PlayerController, base_damage: int) -> bool:
-	if not _active:
-		return false
-
-	if not target.is_in_group("player"):
-		return false
-
-	var attacker_peer: int = _get_peer_id(attacker)
-	var target_peer: int = _get_peer_id(target)
-
-	# can't damage yourself
-	if attacker_peer == target_peer:
-		return false
-
-	# can't damage eliminated players
-	if target_peer in _eliminated:
-		return false
-
-	var scaled_damage: int = _game_mode.get_pvp_damage(base_damage)
-
-	if _is_networked() and not _is_host():
-		# non-host: request the host apply this authoritatively rather than
-		# mutating shared pvp state locally — closes both the "damage never
-		# leaves this machine" bug and the "any peer can forge damage" hole.
-		_rpc_request_pvp_damage.rpc_id(1, target_peer, scaled_damage, attacker_peer)
-		return true
-
-	_apply_pvp_damage(target_peer, scaled_damage, attacker_peer)
-	if _is_networked():
-		_rpc_pvp_damage.rpc(target_peer, scaled_damage, attacker_peer)
-
-	return true
+func get_pvp_health(peer_id: int) -> int:
+	return _health.get(peer_id, 0)
 
 
-func _is_networked() -> bool:
-	return multiplayer and multiplayer.has_multiplayer_peer()
-
-
-func _is_host() -> bool:
-	if not _is_networked():
-		return true
-	return multiplayer.is_server()
-
-
-func _apply_pvp_damage(target_peer: int, damage: int, attacker_peer: int) -> void:
-	_pvp_health[target_peer] = maxi(_pvp_health.get(target_peer, 0) - damage, 0)
-	_game_mode.register_damage_dealt(attacker_peer, damage)
-
-	# apply visual damage to the actual player (fraction of pvp damage).
-	# _apply_pvp_damage runs on every peer (host directly, everyone else via
-	# the _rpc_pvp_damage broadcast below) — take_damage() now forwards to
-	# the target's owning peer when called by a non-owner, so without this
-	# authority check every other peer's redundant forwarded RPC would land
-	# on top of the target's own direct application, multiplying the hit
-	# once per connected peer.
-	var target_player: PlayerController = _find_player_by_peer(target_peer)
-	if target_player and target_player.has_method("take_damage") and target_player.is_multiplayer_authority():
-		target_player.take_damage(ceili(damage / 3))
-
-	if _pvp_health[target_peer] <= 0:
-		_on_player_eliminated(target_peer, attacker_peer)
-
-
-func _on_player_eliminated(eliminated_peer: int, killer_peer: int) -> void:
-	_eliminated[eliminated_peer] = true
-	_game_mode.register_pvp_kill(killer_peer)
-	player_eliminated.emit(eliminated_peer)
-
-	# check if match is over (only one player standing)
-	var alive_peers: Array[int] = []
-	for peer_id: int in _pvp_health:
-		if peer_id not in _eliminated:
-			alive_peers.append(peer_id)
-
-	if alive_peers.size() <= 1:
-		var winner: int = alive_peers[0] if alive_peers.size() > 0 else killer_peer
-		match_over.emit(winner)
+## `attacker` hit `target`, on the attacker's own machine.
+func try_pvp_damage(attacker: PlayerController, target: PlayerController, base_damage: int) -> void:
+	var from: int = attacker.get_multiplayer_authority()
+	var to: int = target.get_multiplayer_authority()
+	if not _active or from == to or _out.has(to):
+		return
+	var damage: int = _modes.get_pvp_damage(base_damage)
+	if Game.is_host_or_solo():
+		_hit(to, damage, from)
+	else:
+		_rpc_ask_for_hit.rpc_id(1, to, damage)
 
 
 ## a player who leaves in the middle of a duel loses it. every peer hears
 ## about the departure, so each one works this out for itself.
 func forfeit(peer_id: int) -> void:
-	if not _active or not _pvp_health.has(peer_id) or peer_id in _eliminated:
-		return
-	_eliminated[peer_id] = true
-	player_eliminated.emit(peer_id)
-	var alive_peers: Array[int] = []
-	for id: int in _pvp_health:
-		if id not in _eliminated:
-			alive_peers.append(id)
-	if alive_peers.size() <= 1:
-		match_over.emit(alive_peers[0] if alive_peers.size() > 0 else -1)
+	if _active and _health.has(peer_id) and not _out.has(peer_id):
+		_eliminate(peer_id)
 
 
-func get_pvp_health(peer_id: int) -> int:
-	return _pvp_health.get(peer_id, 0)
+## host: this one counts, for everybody.
+func _hit(target: int, damage: int, attacker: int) -> void:
+	_apply(target, damage, attacker)
+	if Game.is_online():
+		_rpc_hit.rpc(target, damage, attacker)
 
 
-func get_pvp_max_health() -> int:
-	return _pvp_max_health
-
-
-func _find_player_by_peer(peer_id: int) -> PlayerController:
-	for p: PlayerController in _player_manager.get_all_players():
-		if _get_peer_id(p) == peer_id:
-			return p
-	return null
-
-
-func _get_peer_id(player: PlayerController) -> int:
-	var mp: MultiplayerAPI = player.get_tree().get_multiplayer() if player.get_tree() else null
-	if not mp or not mp.has_multiplayer_peer():
-		return 1
-	return player.get_multiplayer_authority()
-
-
-## sent by any peer to the host, requesting damage be applied authoritatively.
-## the host validates and applies, then rebroadcasts via _rpc_pvp_damage below
-## so every peer's local pvp state converges on the host's decision.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_request_pvp_damage(target_peer: int, damage: int, attacker_peer: int) -> void:
-	if not _is_host():
+func _rpc_ask_for_hit(target: int, damage: int) -> void:
+	if not Game.is_host_or_solo() or not _active:
 		return
-	if not _active or target_peer in _eliminated:
-		return
-	# the sender can only speak for itself, only about someone else in the
-	# duel, and no single hit is worth more than a whole health bar
+	# whoever asks speaks only for themselves, and only about somebody else who
+	# is still in it. no single hit is worth more than a whole health bar
 	var sender: int = multiplayer.get_remote_sender_id()
-	if attacker_peer != sender or target_peer == sender or not _pvp_health.has(target_peer) or sender in _eliminated:
+	if target == sender or not _health.has(target) or _out.has(target) or not _health.has(sender) or _out.has(sender):
 		return
-	damage = clampi(damage, 0, _pvp_max_health)
-	if damage <= 0:
-		return
-	_apply_pvp_damage(target_peer, damage, attacker_peer)
-	_rpc_pvp_damage.rpc(target_peer, damage, attacker_peer)
+	if damage > 0:
+		_hit(target, mini(damage, HEALTH), sender)
 
 
-## authoritative result broadcast from the host to every peer. only the host
-## may originate this meaningfully (non-host callers are ignored) — clients
-## request damage via _rpc_request_pvp_damage instead of calling this directly.
-@rpc("any_peer", "call_remote", "reliable")
-func _rpc_pvp_damage(target_peer: int, damage: int, attacker_peer: int) -> void:
-	if not _active:
-		return
-	var sender: int = multiplayer.get_remote_sender_id() if _is_networked() else 1
-	if sender != 1:
-		return
-	_apply_pvp_damage(target_peer, damage, attacker_peer)
+@rpc("authority", "call_remote", "reliable")
+func _rpc_hit(target: int, damage: int, attacker: int) -> void:
+	if _active:
+		_apply(target, damage, attacker)
+
+
+func _apply(target: int, damage: int, attacker: int) -> void:
+	_health[target] = maxi(get_pvp_health(target) - damage, 0)
+	_modes.register_damage_dealt(attacker, damage)
+	# the screen shakes and flashes for the one who was hit. this runs on every
+	# machine, and only theirs may touch their player
+	for player: PlayerController in _players.get_all_players():
+		if player.get_multiplayer_authority() == target and player.is_multiplayer_authority():
+			player.take_damage(damage / 3)
+	if _health[target] == 0:
+		_modes.register_pvp_kill(attacker)
+		_eliminate(target)
+
+
+func _eliminate(peer_id: int) -> void:
+	_out[peer_id] = true
+	player_eliminated.emit(peer_id)
+	var standing: Array[int] = _health.keys().filter(func(id: int) -> bool: return not _out.has(id))
+	if standing.size() <= 1:
+		match_over.emit(standing[0] if standing.size() == 1 else -1)

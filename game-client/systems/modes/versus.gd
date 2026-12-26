@@ -35,7 +35,7 @@ func bind(modes: GameModeManager, net: NetworkManager) -> void:
 	pvp.match_over.connect(_on_match_over)
 	if not Game.is_online():
 		return
-	pvp.setup(modes, _players, net)
+	pvp.setup(modes, _players)
 	net.player_disconnected.connect(pvp.forfeit)
 	for id: int in net.connected_peers:
 		modes.ensure_score(id)
