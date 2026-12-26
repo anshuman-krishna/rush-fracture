@@ -328,10 +328,13 @@ func _tick_charge(delta: float) -> void:
 			if not is_instance_valid(p) or _charge.hit.has(p.get_instance_id()):
 				continue
 			if _flat_distance(p.global_position) <= _charge.reach + body_radius and absf(p.global_position.y - 0.9 - global_position.y) < body_height:
+				var push: Vector3 = _charge.dir * 12.0 + Vector3(0, 6.0, 0)
 				_charge.hit[p.get_instance_id()] = true
 				_hit_player(p, _charge.damage)
-				if p.has_method("apply_impulse"):
-					p.apply_impulse(_charge.dir * 12.0 + Vector3(0, 6.0, 0))
+				p.apply_impulse(push)
+				if _charge.is_empty():
+					# it died of what the player's hide gave back
+					return
 	if _charge.time <= 0.0 or is_on_wall():
 		if is_on_wall():
 			Game.shake(6.0, global_position, 30.0)
