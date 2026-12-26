@@ -17,7 +17,6 @@ var _airborne: Array = []
 
 func _configure() -> void:
 	weapon_id = &"spore_launcher"
-	display_name = "bile mortar"
 	model_path = "res://assets/models/grafted-brood-spore_launcher.glb"
 	grip_lift = 0.1
 	base_damage = 75.0
@@ -29,7 +28,6 @@ func _configure() -> void:
 	tracer_color = Color(0.65, 1.0, 0.25)
 	fire_sound = &"launcher_fire"
 	fire_volume = -3.0
-	special_name = "detonate"
 	special_cooldown = 1.5
 
 

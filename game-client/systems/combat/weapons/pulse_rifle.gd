@@ -16,7 +16,6 @@ var _burst_steady: bool = false
 
 func _configure() -> void:
 	weapon_id = &"pulse_rifle"
-	display_name = "grafted carbine"
 	model_path = "res://assets/models/grafted-brood-pulse_rifle.glb"
 	muzzle_fallback = Vector3(0, 0.115, -0.389)
 	grip_lift = 0.087
@@ -28,7 +27,6 @@ func _configure() -> void:
 	shake_on_fire = 0.8
 	tracer_color = Color(1.0, 0.72, 0.25)
 	fire_sound = &"pulse_fire"
-	special_name = "focus burst"
 	special_cooldown = 5.0
 
 

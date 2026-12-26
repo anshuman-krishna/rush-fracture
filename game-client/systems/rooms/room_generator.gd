@@ -315,7 +315,6 @@ static func _room(rng: RandomNumberGenerator, floor_index: int, act: int, biome:
 		type: RoomDefinitions.RoomType, difficulty: float, players: int) -> RunData.RoomData:
 	var room: RunData.RoomData = RunData.RoomData.new()
 	room.seed_value = rng.randi()
-	room.id = "f%d_%s_%d" % [floor_index, RoomDefinitions.type_to_string(type).replace(" ", "_"), room.seed_value % 100000]
 	room.type = type
 	room.act = act
 	room.floor_index = floor_index

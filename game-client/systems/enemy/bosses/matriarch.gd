@@ -11,7 +11,6 @@ const MAX_BROOD: int = 12
 
 
 func _setup() -> void:
-	title = "hive matriarch"
 	core_radius = 0.6
 	attack_cooldown = 2.8
 	phase_thresholds = [0.66, 0.33]

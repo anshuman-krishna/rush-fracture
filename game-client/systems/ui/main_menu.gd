@@ -169,7 +169,7 @@ func _build() -> void:
 	for i: int in RUN_MODES.size():
 		var tab: IconTab = IconTab.new()
 		tab.glyph = GameModeManager.run_mode_glyph(RUN_MODES[i])
-		tab.caption = GameModeManager.run_mode_name(RUN_MODES[i]).trim_suffix(" run").trim_prefix("the ")
+		tab.caption = GameModeManager.run_mode_name(RUN_MODES[i])
 		var index: int = i
 		tab.pressed.connect(func() -> void:
 			_run_mode_index = index

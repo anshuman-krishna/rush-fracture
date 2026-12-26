@@ -20,7 +20,6 @@ var _clock: float = 0.0
 
 func _configure() -> void:
 	weapon_id = &"needler"
-	display_name = "needle hive"
 	model_path = "res://assets/models/grafted-brood-needler.glb"
 	grip_lift = 0.08
 	base_damage = 6.0
@@ -33,7 +32,6 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.35, 0.8)
 	fire_sound = &"needle_fire"
 	fire_volume = -10.0
-	special_name = "burst quills"
 	special_cooldown = 3.0
 
 

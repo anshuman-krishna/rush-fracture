@@ -9,7 +9,6 @@ const NEEDLE_COLOR: Color = Color(1.0, 0.6, 0.9)
 
 
 func _setup() -> void:
-	title = "rift stalker"
 	core_radius = 0.4
 	attack_cooldown = 2.0
 	phase_thresholds = [0.6, 0.3]

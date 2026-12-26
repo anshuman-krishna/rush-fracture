@@ -13,7 +13,6 @@ var _turn: float = 0.0
 
 
 func _setup() -> void:
-	title = "the choir"
 	core_radius = 0.6
 	attack_cooldown = 2.3
 	phase_thresholds = [0.66, 0.33]

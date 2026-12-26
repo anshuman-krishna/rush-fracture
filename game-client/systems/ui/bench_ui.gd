@@ -129,7 +129,7 @@ func _list_weapons() -> void:
 	var grid: GridContainer = _grid()
 	for id: StringName in WeaponDefs.ORDER:
 		var def: Dictionary = WeaponDefs.CATALOG[id]
-		var tile: BenchTile = _tile(grid, def.name, "%s\n%s" % [def.description, def.special], UiGlyphs.WEAPON_GLYPHS[id], COLOR)
+		var tile: BenchTile = _tile(grid, def.name, "%s\n%s: %s" % [def.description, def.special, def.special_text], UiGlyphs.WEAPON_GLYPHS[id], COLOR)
 		tile.lit = _training.weapons.has(id)
 		tile.picked.connect(func() -> void:
 			_training.carry(_slot, id)
@@ -150,7 +150,7 @@ func _list_upgrades() -> void:
 func _list_mutations() -> void:
 	var grid: GridContainer = _grid()
 	for mutation: Dictionary in MutationDefinitions.CATALOG:
-		var tile: BenchTile = _tile(grid, mutation.name, "%s\n%s" % [mutation.upside, mutation.downside], &"helix", BuildStrip.MUTATION_COLOR)
+		var tile: BenchTile = _tile(grid, mutation.name, MutationDefinitions.description(mutation), &"helix", BuildStrip.MUTATION_COLOR)
 		tile.counts(int(_training.mutations.has(mutation.type)), 1)
 		tile.count_changed.connect(func(_count: int) -> void: _training.toggle_mutation(mutation.type))
 

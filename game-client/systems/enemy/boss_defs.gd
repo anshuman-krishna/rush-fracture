@@ -2,40 +2,50 @@ class_name BossDefs
 extends RefCounted
 
 # the boss roster and its factory, mirroring EnemyTypes.
+#
+# names   what it is called in each round of a boss rush. everywhere else it is
+#         the first
 
 const DEFS: Dictionary = {
 	&"warden": {
-		"name": "brood warden", "script": "warden", "model": "warden",
+		"names": ["brood warden", "risen brood warden", "apex brood warden"],
+		"script": "warden", "model": "warden",
 		"radius": 0.9, "height": 2.8, "health": 950, "speed": 2.8, "damage": 16,
 		"intro": "it has been waiting at the door.",
 	},
 	&"stalker": {
-		"name": "rift stalker", "script": "stalker", "model": "stalker",
+		"names": ["rift stalker", "risen rift stalker", "apex rift stalker"],
+		"script": "stalker", "model": "stalker",
 		"radius": 0.6, "height": 3.4, "health": 1150, "speed": 6.5, "damage": 18,
 		"intro": "you will not see it arrive.",
 	},
 	&"matriarch": {
-		"name": "hive matriarch", "script": "matriarch", "model": "matriarch",
+		"names": ["hive matriarch", "risen hive matriarch", "apex hive matriarch"],
+		"script": "matriarch", "model": "matriarch",
 		"radius": 1.7, "height": 4.2, "health": 1600, "speed": 2.2, "damage": 20,
 		"intro": "every one of them was hers.",
 	},
 	&"titan": {
-		"name": "fracture titan", "script": "titan", "model": "titan",
+		"names": ["fracture titan", "risen fracture titan", "apex fracture titan"],
+		"script": "titan", "model": "titan",
 		"radius": 1.3, "height": 6.0, "health": 2500, "speed": 3.1, "damage": 24,
 		"intro": "the hive's last answer.",
 	},
 	&"harrower": {
-		"name": "the harrower", "script": "harrower", "model": "harrower",
+		"names": ["the harrower", "the risen harrower", "the apex harrower"],
+		"script": "harrower", "model": "harrower",
 		"radius": 1.25, "height": 2.7, "health": 1100, "speed": 4.6, "damage": 17,
 		"intro": "it has never once gone around anything.",
 	},
 	&"choir": {
-		"name": "the choir", "script": "choir", "model": "choir",
+		"names": ["the choir", "the risen choir", "the apex choir"],
+		"script": "choir", "model": "choir",
 		"radius": 1.4, "height": 5.2, "health": 2300, "speed": 3.0, "damage": 22,
 		"intro": "three mouths, and none of them for eating.",
 	},
 	&"core": {
-		"name": "fracture core", "script": "core", "model": "core",
+		"names": ["fracture core", "risen fracture core", "apex fracture core"],
+		"script": "core", "model": "core",
 		"radius": 1.5, "height": 6.5, "health": 2200, "speed": 0.0, "damage": 22,
 		"intro": "what all of it grew around.",
 	},
@@ -48,8 +58,8 @@ static func exists(id: StringName) -> bool:
 	return DEFS.has(id)
 
 
-static func display_name(id: StringName) -> String:
-	return DEFS.get(id, {}).get("name", String(id))
+static func display_name(id: StringName, tier: int = 1) -> String:
+	return DEFS[id].names[tier - 1]
 
 
 static func intro(id: StringName) -> String:
@@ -70,8 +80,7 @@ static func create(id: StringName, health_scale: float = 1.0, damage_scale: floa
 	var boss: BossBase = script.new() as BossBase
 	boss.boss_id = id
 	boss.type_id = id
-	boss.display_name = def.name
-	boss.title = def.name
+	boss.display_name = def.names[0]
 	boss.body_radius = def.radius
 	boss.body_height = def.height
 	boss.model_path = "res://assets/models/grafted-brood-%s.glb" % def.model

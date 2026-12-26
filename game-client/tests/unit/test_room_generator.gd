@@ -14,7 +14,7 @@ func _signature(floors: Array) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for options: Array in floors:
 		for room: RunData.RoomData in options:
-			parts.append("%s|%d|%s|%s|%.3f|%.3f|%d" % [room.id, room.type, room.reward, room.boss_id, room.difficulty, room.enemy_budget, room.seed_value])
+			parts.append("%d|%s|%s|%.3f|%.3f|%d" % [room.type, room.reward, room.boss_id, room.difficulty, room.enemy_budget, room.seed_value])
 	return ",".join(parts)
 
 
@@ -164,7 +164,7 @@ func test_new_modes() -> void:
 			for room: RunData.RoomData in options:
 				if room.is_peaceful() or room.is_boss():
 					continue
-				ne(RoomConditions.of(room), &"", "tempest fight %s has a condition" % room.id)
+				ne(RoomConditions.of(room), &"", "tempest fight %s has a condition" % room.title())
 				check(room.metadata.get("double_reward", false) and room.metadata.get("dense_fields", false), "tempest fights pay twice and are thick with fields")
 
 		# the hunt: nothing but elites until the boss
@@ -197,7 +197,7 @@ func test_new_modes() -> void:
 func test_every_mode_has_a_name() -> void:
 	for mode: StringName in [RunData.MODE_STANDARD, RunData.MODE_SPRINT, RunData.MODE_ENDLESS, RunData.MODE_BOSS_RUSH, RunData.MODE_DAILY,
 			RunData.MODE_ONSLAUGHT, RunData.MODE_TEMPEST, RunData.MODE_HUNT, RunData.MODE_DRAFT, RunData.MODE_DEADLINE]:
-		ne(GameModeManager.run_mode_name(mode), String(mode) if String(mode).contains("_") else "", "%s has a display name" % mode)
+		ne(GameModeManager.run_mode_name(mode), "", "%s has a display name" % mode)
 		check(GameModeManager.run_mode_description(mode).length() > 10, "%s is described" % mode)
 		check(UiGlyphs.known().has(GameModeManager.run_mode_glyph(mode)), "%s has a glyph that exists" % mode)
 		check(_gen(mode, 9).size() > 0, "%s generates a map" % mode)

@@ -11,7 +11,6 @@ const MAX_MINIONS: int = 6
 
 
 func _setup() -> void:
-	title = "fracture titan"
 	core_radius = 0.75
 	attack_cooldown = 2.5
 	phase_thresholds = [0.66, 0.33]

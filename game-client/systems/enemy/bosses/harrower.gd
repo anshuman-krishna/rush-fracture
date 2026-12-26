@@ -10,7 +10,6 @@ const RAKE_COLOR: Color = Color(1.0, 0.45, 0.2)
 
 
 func _setup() -> void:
-	title = "the harrower"
 	core_radius = 0.55
 	attack_cooldown = 2.0
 	phase_thresholds = [0.6, 0.3]

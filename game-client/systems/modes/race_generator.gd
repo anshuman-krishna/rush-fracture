@@ -21,7 +21,6 @@ static func generate(seed_value: int, players: int = 1) -> Array:
 		var type: RoomDefinitions.RoomType = _pick_type(rng, i)
 		var room: RunData.RoomData = RunData.RoomData.new()
 		room.seed_value = rng.randi()
-		room.id = "race_%d_%d" % [i, room.seed_value % 100000]
 		room.type = type
 		room.act = 0
 		room.floor_index = i

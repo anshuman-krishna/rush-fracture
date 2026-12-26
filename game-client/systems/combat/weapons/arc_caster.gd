@@ -24,7 +24,6 @@ var _depleted: bool = false
 
 func _configure() -> void:
 	weapon_id = &"arc_caster"
-	display_name = "synapse coil"
 	model_path = "res://assets/models/grafted-brood-arc_caster.glb"
 	grip_lift = 0.08
 	base_damage = 13.0
@@ -37,7 +36,6 @@ func _configure() -> void:
 	tracer_color = Color(0.55, 0.75, 1.0)
 	fire_sound = &"arc_fire"
 	fire_volume = -9.0
-	special_name = "overload"
 	special_cooldown = 7.0
 
 

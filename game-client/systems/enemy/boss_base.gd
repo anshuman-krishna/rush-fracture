@@ -15,7 +15,6 @@ signal phase_changed(phase: int)
 signal boss_defeated
 
 var boss_id: StringName = &""
-var title: String = ""
 var phase: int = 1
 ## 1 normally. boss rush brings bosses back at 2 ("risen") and 3 ("apex").
 var tier: int = 1
@@ -55,19 +54,6 @@ func _build_visual() -> void:
 			idle_color = _core_mat.emission
 
 
-static func tier_title(base: String, boss_tier: int) -> String:
-	var word: String = ""
-	match boss_tier:
-		2: word = "risen"
-		3: word = "apex"
-	if word.is_empty():
-		return base
-	# "the choir" becomes "the risen choir", not "risen the choir"
-	if base.begins_with("the "):
-		return "the %s %s" % [word, base.substr(4)]
-	return "%s %s" % [word, base]
-
-
 ## makes this the stronger boss a later round of boss rush meets. risen: its
 ## harder phases start sooner and it attacks more often. apex: it opens in
 ## its second phase. call after it is in the tree and before it wakes.
@@ -75,8 +61,7 @@ func set_tier(value: int) -> void:
 	tier = clampi(value, 1, 3)
 	if tier == 1:
 		return
-	title = tier_title(title, tier)
-	display_name = title
+	display_name = BossDefs.DEFS[boss_id].names[tier - 1]
 	if tier == 2:
 		phase_thresholds = [0.8, 0.45]
 		attack_cooldown *= 0.85

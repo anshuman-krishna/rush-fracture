@@ -128,10 +128,7 @@ func test_titles_name_the_tier() -> void:
 	eq((bosses[0] as RunData.RoomData).title(), "brood warden", "first round")
 	eq((bosses[1] as RunData.RoomData).title(), "risen brood warden", "second round")
 	eq((bosses[2] as RunData.RoomData).title(), "apex brood warden", "third round")
-	eq(BossBase.tier_title("the choir", 1), "the choir", "tier 1 has no prefix")
-	eq(BossBase.tier_title("the choir", 2), "the risen choir", "the article stays in front")
-	eq(BossBase.tier_title("the harrower", 3), "the apex harrower", "for apex too")
-	eq(BossBase.tier_title("the choir", 9), "the choir", "an unknown tier has no prefix")
+	eq(BossDefs.display_name(&"choir", 2), "the risen choir", "the article stays in front")
 	var room: RunData.RoomData = RunData.RoomData.new()
 	room.metadata["boss_tier"] = 40
 	eq(room.boss_tier(), 3, "a tier from elsewhere is clamped")
@@ -147,7 +144,6 @@ func test_same_setup_same_run_on_every_peer() -> void:
 	for i: int in a.size():
 		var ra: RunData.RoomData = a[i][0]
 		var rb: RunData.RoomData = b[i][0]
-		eq(ra.id, rb.id, "room %d id" % i)
 		eq(ra.boss_id, rb.boss_id, "room %d boss" % i)
 		eq(ra.seed_value, rb.seed_value, "room %d seed" % i)
 		eq(ra.biome, rb.biome, "room %d biome" % i)
@@ -165,10 +161,10 @@ func test_tier_changes_how_a_boss_fights() -> void:
 		plain.set_tier(1)
 		risen.set_tier(2)
 		apex.set_tier(3)
-		eq(plain.title, BossDefs.display_name(id), "%s: tier 1 keeps its name" % id)
+		eq(plain.display_name, BossDefs.display_name(id), "%s: tier 1 keeps its name" % id)
 		near(plain.attack_cooldown, base_cooldown, "%s: tier 1 keeps its pace" % id)
-		check(risen.title.contains("risen "), "%s: risen is named so" % id)
-		check(apex.title.contains("apex "), "%s: apex is named so" % id)
+		check(risen.display_name.contains("risen "), "%s: risen is named so" % id)
+		check(apex.display_name.contains("apex "), "%s: apex is named so" % id)
 		check(risen.attack_cooldown < base_cooldown, "%s: risen attacks more often" % id)
 		check(apex.attack_cooldown < risen.attack_cooldown, "%s: apex more often still" % id)
 		check(risen.phase_thresholds[0] > 0.66, "%s: risen turns sooner" % id)

@@ -11,7 +11,6 @@ const MAX_MINIONS: int = 5
 
 
 func _setup() -> void:
-	title = "brood warden"
 	core_part = "warden_core"
 	core_radius = 0.55
 	attack_cooldown = 2.6

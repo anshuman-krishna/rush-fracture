@@ -28,7 +28,6 @@ var _sound_timer: float = 0.0
 
 func _configure() -> void:
 	weapon_id = &"beam_emitter"
-	display_name = "stinger"
 	model_path = "res://assets/models/grafted-brood-beam_emitter.glb"
 	muzzle_fallback = Vector3(0, 0.12, -0.419)
 	grip_lift = 0.09
@@ -41,7 +40,6 @@ func _configure() -> void:
 	view_kick = 0.004
 	tracer_color = Color(0.3, 0.9, 1.0)
 	fire_sound = &"beam_fire"
-	special_name = "vent"
 	special_cooldown = 6.0
 
 

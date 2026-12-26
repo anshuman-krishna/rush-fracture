@@ -59,19 +59,8 @@ const CATALOG: Array[Dictionary] = [
 ]
 
 
-static func find(type: MutationType) -> Dictionary:
-	for m: Dictionary in CATALOG:
-		if m.type == type:
-			return m
-	return {}
-
-
-static func get_name(type: MutationType) -> String:
-	return find(type).get("name", "")
-
-
 static func description(mutation: Dictionary) -> String:
-	return "%s, but %s" % [mutation.get("upside", ""), mutation.get("downside", "")]
+	return "%s, but %s" % [mutation.upside, mutation.downside]
 
 
 static func pick_choices(count: int, exclude: Array = [], rng: RandomNumberGenerator = null) -> Array[Dictionary]:

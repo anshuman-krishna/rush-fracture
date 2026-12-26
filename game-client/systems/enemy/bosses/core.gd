@@ -17,7 +17,6 @@ var _rings: Array[Node3D] = []
 
 
 func _setup() -> void:
-	title = "fracture core"
 	core_radius = 1.1
 	attack_cooldown = 2.2
 	phase_thresholds = [0.66, 0.33]

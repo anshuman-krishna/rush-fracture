@@ -141,9 +141,7 @@ func _weapon_card(id: StringName) -> Control:
 		footer += "   ·   %d shards" % int(def.cost)
 		if not req.is_empty():
 			footer += "   ·   needs %s%s" % [req, "" if met else " (not yet)"]
-	var body: String = def.description
-	if def.has("special"):
-		body += "\nspecial · " + String(def.special)
+	var body: String = "%s\n%s: %s" % [def.description, def.special, def.special_text]
 	var card: Button = UiKit.card(def.name, body, edge, footer)
 	card.custom_minimum_size = Vector2(0, 110)
 	card.mouse_entered.connect(func() -> void: _preview(id))

@@ -16,7 +16,6 @@ var _second_damage: float = 0.0
 
 func _configure() -> void:
 	weapon_id = &"scatter_cannon"
-	display_name = "sporecaster"
 	model_path = "res://assets/models/grafted-brood-scatter_cannon.glb"
 	muzzle_fallback = Vector3(0, 0.12, -0.321)
 	grip_lift = 0.095
@@ -30,7 +29,6 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.45, 0.1)
 	fire_sound = &"scatter_fire"
 	fire_volume = -3.0
-	special_name = "slug"
 	special_cooldown = 4.0
 
 

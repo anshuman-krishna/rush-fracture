@@ -113,7 +113,6 @@ func score(best_combo: int) -> int:
 
 
 class RoomData extends RefCounted:
-	var id: String = ""
 	var type: RoomDefinitions.RoomType = RoomDefinitions.RoomType.COMBAT
 	var difficulty: float = 1.0
 	## spawn budget in points (see EnemyTypes cost)
@@ -149,5 +148,5 @@ class RoomData extends RefCounted:
 
 	func title() -> String:
 		if type == RoomDefinitions.RoomType.BOSS and boss_id != &"":
-			return BossBase.tier_title(BossDefs.display_name(boss_id), boss_tier())
+			return BossDefs.display_name(boss_id, boss_tier())
 		return RoomDefinitions.type_to_string(type)

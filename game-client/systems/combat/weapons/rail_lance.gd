@@ -18,7 +18,6 @@ var _hum_timer: float = 0.0
 
 func _configure() -> void:
 	weapon_id = &"rail_lance"
-	display_name = "marrow lance"
 	model_path = "res://assets/models/grafted-brood-rail_lance.glb"
 	grip_lift = 0.1
 	base_damage = MAX_DAMAGE
@@ -31,7 +30,6 @@ func _configure() -> void:
 	tracer_color = Color(0.55, 0.9, 1.0)
 	fire_sound = &"rail_fire"
 	fire_volume = -1.0
-	special_name = "snap shot"
 	special_cooldown = 8.0
 
 

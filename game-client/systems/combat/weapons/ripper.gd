@@ -16,7 +16,6 @@ var _discs: Array = []
 
 func _configure() -> void:
 	weapon_id = &"ripper"
-	display_name = "ripper"
 	model_path = "res://assets/models/grafted-brood-ripper.glb"
 	grip_lift = 0.08
 	base_damage = 38.0
@@ -29,7 +28,6 @@ func _configure() -> void:
 	tracer_color = Color(1.0, 0.85, 0.5)
 	fire_sound = &"disc_fire"
 	fire_volume = -4.0
-	special_name = "recall"
 	special_cooldown = 4.0
 
 

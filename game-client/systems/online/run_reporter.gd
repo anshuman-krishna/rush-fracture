@@ -111,7 +111,7 @@ static func board_of(data: RunData) -> String:
 
 
 static func mode_name(board: String) -> String:
-	return "picked boss rush" if board == "boss_rush_custom" else GameModeManager.run_mode_name(StringName(board)).trim_prefix("the ").trim_suffix(" run")
+	return "picked boss rush" if board == "boss_rush_custom" else GameModeManager.run_mode_name(StringName(board))
 
 
 static func board_name(board: String, team: bool = false) -> String:

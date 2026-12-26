@@ -123,6 +123,10 @@ static func display_name(id: StringName) -> String:
 	return get_def(id).name
 
 
+static func tagline(id: StringName) -> String:
+	return get_def(id).tagline
+
+
 static func glow(id: StringName) -> Color:
 	return get_def(id).glow
 

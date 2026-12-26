@@ -479,7 +479,7 @@ func _draw_boss(c: Vector2, k: float) -> void:
 	var rect: Rect2 = Rect2(c.x - bw * 0.5, c.y, bw, bh)
 	var ratio: float = _boss.health.ratio()
 	var col: Color = Color(1.0, 0.3, 0.25) if not _boss.health.invulnerable else Color(0.7, 0.7, 0.75)
-	_text(Vector2(c.x, c.y - 10.0 * k), _boss.title, int(24 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(Vector2(c.x, c.y - 10.0 * k), _boss.display_name, int(24 * k), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, true)
 	_bar(rect, ratio, col, Color(0, 0, 0, 0.6), _boss_ghost)
 	# a tick at every phase threshold, so you can see the next change coming
 	for t: float in _boss.phase_thresholds:

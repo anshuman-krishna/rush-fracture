@@ -245,7 +245,7 @@ func _build_codex() -> void:
 
 	_list.add_child(UiKit.label("mutations  ·  %d" % MutationDefinitions.CATALOG.size(), 18, UiKit.WARN, true))
 	for m: Dictionary in MutationDefinitions.CATALOG:
-		_list.add_child(_codex_card(m.name, "%s, but %s" % [m.upside, m.downside], UiKit.WARN, ""))
+		_list.add_child(_codex_card(m.name, MutationDefinitions.description(m), UiKit.WARN, ""))
 
 
 ## a card that is only there to be read.

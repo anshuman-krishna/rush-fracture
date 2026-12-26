@@ -99,7 +99,7 @@ func reset_state() -> void:
 
 
 func has_special() -> bool:
-	return special_cooldown > 0.0 and not special_name.is_empty()
+	return special_cooldown > 0.0
 
 
 ## 0..1, 1 when the special is ready.
