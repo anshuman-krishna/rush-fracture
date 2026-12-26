@@ -120,11 +120,10 @@ func _implode() -> void:
 			_signal_core(PULL_COLOR, 2.0)
 			_pull = 2.0
 			_warn_circle(at, radius, 2.0, PULL_COLOR)
-			Game.sfx_at(&"heavy_windup", global_position, 0.0)],
+			_sound(&"heavy_windup", global_position, 0.0)],
 		[2.0, func() -> void:
 			_fx_blast(at + Vector3(0, 2.0, 0), radius, PULL_COLOR)
-			Game.sfx_at(&"explosion", at, 2.0)
-			Game.shake(12.0)
+			_sound(&"explosion", at, 2.0, 0.0, 12.0)
 			_hit_players_in_radius(at, radius, damage(1.6), DamageInfo.KIND_BLAST)],
 	], 2.5, false)
 

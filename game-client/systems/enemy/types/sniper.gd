@@ -11,10 +11,16 @@ const LOCK_TIME: float = 0.3
 const SHOT_RANGE: float = 80.0
 const HIT_WIDTH: float = 0.75
 const LASER_COLOR: Color = Color(1.0, 0.15, 0.1)
+const LOCK_COLOR: Color = Color(1.0, 0.9, 0.7)
+const LASER_WIDTH: float = 0.012
+const LOCK_WIDTH: float = 0.035
+## how often the others are sent the laser while it still moves
+const SHOW_EVERY: float = 0.1
 
 var _cooldown: float = 2.0
 var _track: float = 0.0
 var _lock: float = 0.0
+var _show_in: float = 0.0
 var _aim_from: Vector3
 var _aim_to: Vector3
 var _laser: MeshInstance3D
@@ -43,9 +49,14 @@ func _ai(delta: float, dist: float) -> void:
 		_aim_from = _muzzle_position()
 		_aim_to = _aim_from + (target.global_position - _aim_from).normalized() * SHOT_RANGE
 		_draw_laser(false)
+		_show_in -= delta
 		if _track <= 0.0:
 			_lock = LOCK_TIME
-			Game.sfx_at(&"sniper_lock", global_position, -8.0)
+			_sound(&"sniper_lock", global_position, -8.0)
+			_show_others(LOCK_WIDTH, LOCK_TIME, LOCK_COLOR)
+		elif _show_in <= 0.0:
+			_show_in = SHOW_EVERY
+			_show_others(LASER_WIDTH, SHOW_EVERY * 1.5, LASER_COLOR)
 		return
 
 	_keep_range(delta, dist, PREFERRED_RANGE, 9.0)
@@ -67,9 +78,9 @@ func _fire() -> void:
 		if rooms:
 			rooms.breakables.hit(hit.collider as StaticBody3D, 2)
 
-	Vfx.tracer(_aim_from, end, LASER_COLOR, 0.25, 0.05, 0.02)
+	_fx_beam(_aim_from, end, 0.05, 0.25, LASER_COLOR)
 	Vfx.light(_aim_from, LASER_COLOR, 3.0, 0.15, 6.0)
-	Game.sfx_at(&"sniper_fire", _aim_from, -3.0, 0.05)
+	_sound(&"sniper_fire", _aim_from, -3.0, 0.05)
 
 	var pm: PlayerManager = Game.players()
 	if not pm:
@@ -101,6 +112,13 @@ func _exit_tree() -> void:
 		_laser.queue_free()
 
 
+## the laser below is the host's own. the others get it as short beams.
+func _show_others(width: float, seconds: float, color: Color) -> void:
+	var rooms: RoomController = Game.rooms()
+	if rooms:
+		rooms.hazards.show_others(&"beam", _aim_from, _aim_to, width, seconds, color)
+
+
 func _draw_laser(locked: bool) -> void:
 	if not _laser:
 		_laser = MeshInstance3D.new()
@@ -121,7 +139,7 @@ func _draw_laser(locked: bool) -> void:
 	if length < 0.1:
 		return
 	var cyl_mesh: CylinderMesh = _laser.mesh as CylinderMesh
-	var width: float = 0.035 if locked else 0.012
+	var width: float = LOCK_WIDTH if locked else LASER_WIDTH
 	cyl_mesh.top_radius = width
 	cyl_mesh.bottom_radius = width
 	cyl_mesh.height = length
@@ -130,7 +148,7 @@ func _draw_laser(locked: bool) -> void:
 	var x_axis: Vector3 = up.cross(d).normalized()
 	var z_axis: Vector3 = x_axis.cross(d).normalized()
 	_laser.global_transform = Transform3D(Basis(x_axis, d, z_axis), _aim_from + span * 0.5)
-	_laser_mat.albedo_color = Color(1.0, 0.9, 0.7, 0.95) if locked else Color(LASER_COLOR.r, LASER_COLOR.g, LASER_COLOR.b, 0.55)
+	_laser_mat.albedo_color = Color(LOCK_COLOR, 0.95) if locked else Color(LASER_COLOR, 0.55)
 	_laser.visible = true
 
 

@@ -44,8 +44,8 @@ func _bring_back(enemy: EnemyBase, players: Array[PlayerController]) -> void:
 		to = _rooms.open_ground(enemy.type_id)
 	enemy.global_position = to
 	enemy.velocity = Vector3.ZERO
-	_rooms.hazards.show_all(&"ring", to, Vector3.ZERO, 2.6, 0.45, Color(0.8, 0.5, 1.0))
-	Game.sfx_at(&"warp", to, -6.0, 0.08)
+	_rooms.hazards.show_all(&"ring", to, Vector3(0.3, 0.15, 0.0), 2.6, 0.45, Color(0.8, 0.5, 1.0))
+	_rooms.hazards.sound_all(&"warp", to, -6.0, 0.08)
 
 
 func _is_seen(point: Vector3, players: Array[PlayerController]) -> bool:

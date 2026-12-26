@@ -31,7 +31,7 @@ func _ai(delta: float, dist: float) -> void:
 		_cooldown = SLAM_COOLDOWN
 		_warn_circle(global_position, SLAM_RADIUS, SLAM_WINDUP, SLAM_COLOR)
 		_flare(SLAM_WINDUP)
-		Game.sfx_at(&"heavy_windup", global_position, -5.0, 0.05)
+		_sound(&"heavy_windup", global_position, -5.0, 0.05)
 		return
 
 	# elites also throw debris when you kite them
@@ -48,8 +48,7 @@ func _ai(delta: float, dist: float) -> void:
 
 func _do_slam() -> void:
 	_recover = 0.6
-	Vfx.ring(global_position, SLAM_RADIUS, SLAM_COLOR, 0.35, 0.6, 0.35)
-	Vfx.disc(global_position, SLAM_RADIUS * 0.9, Color(1.0, 0.35, 0.1, 0.5), 0.3)
-	Game.sfx_at(&"boss_slam", global_position, -3.0, 0.08)
-	Game.shake(7.0, global_position, 24.0)
+	_fx_ring(global_position, SLAM_RADIUS, SLAM_COLOR, 0.35, 0.6, 0.35)
+	_fx_ring(global_position, SLAM_RADIUS * 0.9, Color(1.0, 0.35, 0.1, 0.5), 0.3, SLAM_RADIUS * 0.9, 1.0)
+	_sound(&"boss_slam", global_position, -3.0, 0.08, 7.0, 24.0)
 	_hit_players_in_radius(global_position, SLAM_RADIUS, damage(), DamageInfo.KIND_MELEE, true)

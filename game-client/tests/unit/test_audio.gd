@@ -24,10 +24,11 @@ func _sounds_in_use() -> Dictionary:
 	_scripts("res://scripts", files)
 	_scripts("res://systems", files)
 	var name_pattern: RegEx = RegEx.create_from_string("&\"([a-z0-9_]+)\"")
+	var asks_for_one: RegEx = RegEx.create_from_string("Game\\.sfx|fire_sound =|\\b_sound\\(|\\bsound_all\\(")
 	var used: Dictionary = {}
 	for path: String in files:
 		for line: String in FileAccess.get_file_as_string(path).split("\n"):
-			if not (line.contains("Game.sfx") or line.contains("fire_sound =")):
+			if not asks_for_one.search(line):
 				continue
 			for found: RegExMatch in name_pattern.search_all(line):
 				used[found.get_string(1)] = path

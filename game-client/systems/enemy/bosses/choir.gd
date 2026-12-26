@@ -47,7 +47,7 @@ func _chorus() -> void:
 		steps.append([0.5 + float(i) * 0.45, func() -> void:
 			_turn += 0.31
 			_ring_burst(&"orb", count, 11.0, damage(0.5), SONG_COLOR, _turn, 1.3)
-			Game.sfx_at(&"enemy_shot", global_position, -4.0, 0.1)])
+			_sound(&"enemy_shot", global_position, -4.0, 0.1)])
 	_run(&"chorus", steps, 0.8 + float(rings) * 0.45)
 
 

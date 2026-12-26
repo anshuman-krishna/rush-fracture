@@ -55,9 +55,9 @@ func _begin_blink() -> void:
 		_blink_to = rooms.clamp_to_arena(_blink_to, 1.0)
 	_blink = BLINK_TELEGRAPH
 	_cooldown = BLINK_COOLDOWN * (0.6 if is_elite else 1.0)
-	Vfx.ring(global_position, 1.6, WARP_COLOR, BLINK_TELEGRAPH, 1.6, 0.4)
+	_fx_ring(global_position, 1.6, WARP_COLOR, BLINK_TELEGRAPH, 1.6, 0.4)
 	_warn_circle(_blink_to, 1.4, BLINK_TELEGRAPH, WARP_COLOR)
-	Game.sfx_at(&"warp", global_position, -8.0, 0.1)
+	_sound(&"warp", global_position, -8.0, 0.1)
 	if model:
 		var tw: Tween = create_tween()
 		tw.tween_property(model, "scale", Vector3.ONE * 0.1, BLINK_TELEGRAPH)

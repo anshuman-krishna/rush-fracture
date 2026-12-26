@@ -495,7 +495,7 @@ func _tick_melee(delta: float) -> void:
 	if _flat_distance(target.global_position) <= reach + 0.6 and height_gap < 2.4 and facing.dot(dir) > 0.2:
 		_hit_player(target, m.damage, DamageInfo.KIND_MELEE)
 		Vfx.sparks(target.global_position, -dir, Color(1.0, 0.3, 0.2), 6.0, 60.0)
-	Game.sfx_at(&"enemy_swing", global_position, -10.0, 0.15)
+	_sound(&"enemy_swing", global_position, -10.0, 0.15)
 
 
 func _hit_player(player: PlayerController, amount: int, kind: StringName = DamageInfo.KIND_MELEE) -> void:
@@ -549,11 +549,18 @@ func _shoot(kind: StringName, shot_speed: float, amount: int, color: Color, lead
 	if spread > 0.0:
 		dir = dir.rotated(Vector3.UP, randf_range(-spread, spread)).rotated(dir.cross(Vector3.UP).normalized(), randf_range(-spread, spread) * 0.5)
 	pm.fire_enemy(kind, from, dir * shot_speed, amount, color)
-	Game.sfx_at(&"enemy_shot", from, -9.0, 0.15)
+	_sound(&"enemy_shot", from, -9.0, 0.15)
 
 
-## brightens the glow parts for `seconds`: the universal "about to attack" tell.
+## it swells and lights up for `seconds`: the universal "about to attack" tell.
 func _flare(seconds: float) -> void:
+	show_flare(seconds)
+	var rooms: RoomController = Game.rooms()
+	if rooms:
+		rooms.brood.flare_elsewhere(self, seconds)
+
+
+func show_flare(seconds: float) -> void:
 	if not model:
 		return
 	var tw: Tween = create_tween()
@@ -562,9 +569,9 @@ func _flare(seconds: float) -> void:
 	Vfx.light(aim_point(), Color(1.0, 0.3, 0.15), 2.5, seconds, 4.0)
 
 
-# --- replicated warnings ------------------------------------------------------
-# attack warnings have to be visible to every player, not just the host that
-# decided on the attack, so they go through the room's replicated effect call.
+# --- what every player sees and hears -----------------------------------------
+# an attack is decided on by the host alone, and has to be seen, heard and felt
+# by everybody: straight calls to Vfx, Game.sfx_at and Game.shake do not do that.
 
 func _warn_circle(centre: Vector3, radius: float, seconds: float, color: Color = Color(1.0, 0.25, 0.1)) -> void:
 	_net_fx(&"circle", centre, Vector3.ZERO, radius, seconds, color)
@@ -578,8 +585,18 @@ func _fx_blast(centre: Vector3, radius: float, color: Color) -> void:
 	_net_fx(&"blast", centre, Vector3.ZERO, radius, 0.0, color)
 
 
-func _fx_ring(centre: Vector3, radius: float, color: Color, seconds: float = 0.4) -> void:
-	_net_fx(&"ring", centre, Vector3.ZERO, radius, seconds, color)
+func _fx_ring(centre: Vector3, radius: float, color: Color, seconds: float = 0.4, start_radius: float = 0.3, thickness: float = 0.15) -> void:
+	_net_fx(&"ring", centre, Vector3(start_radius, thickness, 0.0), radius, seconds, color)
+
+
+func _fx_beam(from: Vector3, to: Vector3, width: float, seconds: float, color: Color) -> void:
+	_net_fx(&"beam", from, to, width, seconds, color)
+
+
+func _sound(sound: StringName, at: Vector3, volume_db: float = 0.0, variance: float = 0.0, quake: float = 0.0, reach: float = INF) -> void:
+	var rooms: RoomController = Game.rooms()
+	if rooms:
+		rooms.hazards.sound_all(sound, at, volume_db, variance, quake, reach)
 
 
 ## travelling ring of force; see Shockwave.
@@ -716,10 +733,10 @@ func _volatile_burst() -> void:
 	var rooms: RoomController = Game.rooms()
 	var token: int = rooms.room_token if rooms else 0
 	tree.create_timer(0.7).timeout.connect(func() -> void:
-		if is_instance_valid(rooms) and rooms.room_token != token:
+		if not is_instance_valid(rooms) or rooms.room_token != token:
 			return
-		Vfx.blast(at + Vector3(0, 0.6, 0), radius, Color(1.0, 0.45, 0.1))
-		Game.sfx_at(&"explosion", at, -3.0, 0.1)
+		rooms.hazards.show_all(&"blast", at + Vector3(0, 0.6, 0), Vector3.ZERO, radius, 0.0, Color(1.0, 0.45, 0.1))
+		rooms.hazards.sound_all(&"explosion", at, -3.0, 0.1)
 		var pm: PlayerManager = Game.players()
 		if pm:
 			for p: PlayerController in pm.get_all_players():

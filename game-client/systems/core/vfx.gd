@@ -115,12 +115,6 @@ static func ring(pos: Vector3, radius: float, color: Color, duration: float = 0.
 		v._ring(pos, radius, color, duration, start_radius, thickness)
 
 
-static func disc(pos: Vector3, radius: float, color: Color, duration: float = 0.4) -> void:
-	var v: Vfx = inst()
-	if v:
-		v._ring(pos, radius, color, duration, radius, 1.0)
-
-
 static func blast(pos: Vector3, radius: float, color: Color, with_light: bool = true) -> void:
 	var v: Vfx = inst()
 	if v:

@@ -158,11 +158,22 @@ func _begin_encounter() -> void:
 
 func _send_next_wave() -> void:
 	var wave: Array = waves.next()
-	wave_started.emit(waves.index, waves.total)
+	_announce_wave(waves.index, waves.total)
+	if Game.is_online():
+		_rpc_wave.rpc(waves.index, waves.total)
 	for entry: Dictionary in wave:
 		_spawn(entry.type, entry.affix)
-	if waves.index > 1:
+
+
+func _announce_wave(index: int, total: int) -> void:
+	wave_started.emit(index, total)
+	if index > 1:
 		Game.sfx(&"wave_incoming", -6.0)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_wave(index: int, total: int) -> void:
+	_announce_wave(index, total)
 
 
 ## one the room waits for.

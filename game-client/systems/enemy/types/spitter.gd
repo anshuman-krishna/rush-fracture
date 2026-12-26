@@ -48,7 +48,7 @@ func _lob() -> void:
 	if rooms:
 		land = rooms.clamp_to_arena(land, 1.0)
 	pm.fire_enemy_mortar(_muzzle_position(), land, FLIGHT_TIME, damage(), BILE_COLOR, &"mortar", POOL_SECONDS)
-	Game.sfx_at(&"spit", global_position, -6.0, 0.12)
+	_sound(&"spit", global_position, -6.0, 0.12)
 	if is_elite:
 		# a second glob to one side
 		var offset: Vector3 = Vector3(randf_range(-4.0, 4.0), 0, randf_range(-4.0, 4.0))

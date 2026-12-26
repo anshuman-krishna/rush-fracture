@@ -52,7 +52,7 @@ func _ai(delta: float, dist: float) -> void:
 		if _aim_time <= 0.0:
 			_dash_time = DASH_TIME
 			_has_hit = false
-			Game.sfx_at(&"enemy_dash", global_position, -6.0, 0.1)
+			_sound(&"enemy_dash", global_position, -6.0, 0.1)
 		return
 
 	if _cooldown <= 0.0 and dist > 4.0 and dist < 26.0 and _has_line_of_sight(target.global_position):

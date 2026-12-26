@@ -44,5 +44,5 @@ func _buff_allies() -> void:
 		Vfx.lightning(aim_point(), ally.aim_point(), PULSE_COLOR, 0.25, 0.3, 0.014)
 		touched += 1
 	if touched > 0:
-		Vfx.ring(global_position, PULSE_RADIUS, PULSE_COLOR, 0.5, 0.5, 0.12)
-		Game.sfx_at(&"heal_pulse", global_position, -8.0, 0.1)
+		_fx_ring(global_position, PULSE_RADIUS, PULSE_COLOR, 0.5, 0.5, 0.12)
+		_sound(&"heal_pulse", global_position, -8.0, 0.1)

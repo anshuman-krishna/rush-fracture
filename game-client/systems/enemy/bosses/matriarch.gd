@@ -69,8 +69,7 @@ func _sweep() -> void:
 			_warn_circle(at, radius, 0.8, SCYTHE_COLOR)],
 		[0.8, func() -> void:
 			_fx_ring(at, radius, SCYTHE_COLOR, 0.25)
-			Game.sfx_at(&"enemy_swing", at, -1.0, 0.05)
-			Game.shake(6.0, at, 26.0)
+			_sound(&"enemy_swing", at, -1.0, 0.05, 6.0, 26.0)
 			_hit_players_in_radius(at, radius, damage(1.2), DamageInfo.KIND_MELEE)],
 		[1.1, func() -> void: _after_attack()],
 	], 1.4, false)
@@ -102,8 +101,7 @@ func _leap() -> void:
 		[1.0, func() -> void:
 			_blink_to(at, LEAP_COLOR)
 			_fx_blast(at + Vector3(0, 0.8, 0), radius, LEAP_COLOR)
-			Game.sfx_at(&"boss_slam", at, 0.0)
-			Game.shake(10.0, at, 34.0)
+			_sound(&"boss_slam", at, 0.0, 0.0, 10.0, 34.0)
 			_hit_players_in_radius(at, radius, damage(1.4), DamageInfo.KIND_MELEE)
 			_spawn_wave(at, 22.0, 15.0, damage(0.7), LEAP_COLOR, radius)],
 		[1.5, func() -> void: _after_attack()],

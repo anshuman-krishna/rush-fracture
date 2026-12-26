@@ -69,8 +69,7 @@ func _stomp() -> void:
 			_warn_circle(global_position, radius, 0.8, DUST_COLOR)],
 		[0.8, func() -> void:
 			_fx_blast(global_position + Vector3(0, 0.7, 0), radius, DUST_COLOR)
-			Game.sfx_at(&"boss_slam", global_position, -1.0)
-			Game.shake(9.0, global_position, 32.0)
+			_sound(&"boss_slam", global_position, -1.0, 0.0, 9.0, 32.0)
 			_hit_players_in_radius(global_position, radius, damage(1.2), DamageInfo.KIND_MELEE, true)
 			_ring_burst(&"bolt", 10 + phase * 2, 12.0, damage(0.5), DUST_COLOR, randf() * TAU, 1.0)],
 	], 1.25, false)
@@ -86,7 +85,7 @@ func _stampede() -> void:
 	# the clock only runs between charges, so these fire one after another
 	steps.append([0.1 + float(count) * 0.1, func() -> void:
 		_spawn_wave(global_position, 24.0, 15.0, damage(0.6), DUST_COLOR, 2.0)
-		Game.sfx_at(&"boss_shockwave", global_position, -2.0)])
+		_sound(&"boss_shockwave", global_position, -2.0)])
 	_run(&"stampede", steps, 0.6 + float(count) * 0.1, false)
 
 
@@ -98,6 +97,5 @@ func _quake() -> void:
 	for i: int in 3:
 		steps.append([0.7 + float(i) * 0.65, func() -> void:
 			_spawn_wave(global_position, 30.0, 15.0, damage(0.7), DUST_COLOR, 2.0)
-			Game.sfx_at(&"boss_shockwave", global_position, -2.0)
-			Game.shake(6.0, global_position, 30.0)])
+			_sound(&"boss_shockwave", global_position, -2.0, 0.0, 6.0, 30.0)])
 	_run(&"quake", steps, 2.5, false)

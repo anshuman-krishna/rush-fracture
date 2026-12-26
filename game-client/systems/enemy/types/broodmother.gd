@@ -50,7 +50,7 @@ func _lay_brood() -> void:
 	if room <= 0:
 		return
 	_flare(0.4)
-	Game.sfx_at(&"spawn", global_position, -7.0, 0.1)
+	_sound(&"spawn", global_position, -7.0, 0.1)
 	for i: int in mini(BROOD_PER_LAY, room):
 		var angle: float = randf() * TAU
 		var at: Vector3 = global_position + Vector3(cos(angle), 0, sin(angle)) * (body_radius + 1.2)

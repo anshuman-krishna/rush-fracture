@@ -84,7 +84,7 @@ func _hit_later(at: Vector3, radius: float, delay: float, player_damage: int, en
 		if _rooms.room_token != token or not _rooms.room_active:
 			return
 		flash.call()
-		Game.sfx_at(&"explosion_small", at, -4.0, 0.15)
+		_rooms.hazards.sound_all(&"explosion_small", at, -4.0, 0.15)
 		for p: PlayerController in Game.players().get_living_players():
 			if Vector2(p.global_position.x - at.x, p.global_position.z - at.z).length() <= radius + 0.4 and p.global_position.y < 3.5:
 				var info: DamageInfo = DamageInfo.make(player_damage, DamageInfo.KIND_HAZARD)

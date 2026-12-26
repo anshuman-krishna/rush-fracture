@@ -34,7 +34,7 @@ func _ai(delta: float, dist: float) -> void:
 		_fuse = FUSE
 		_warn_circle(global_position, BLAST_RADIUS, FUSE, Color(1.0, 0.4, 0.1))
 		_flare(FUSE)
-		Game.sfx_at(&"fuse", global_position, -6.0, 0.1)
+		_sound(&"fuse", global_position, -6.0, 0.1)
 		return
 	_chase(delta, 1.0, 28.0)
 
@@ -58,9 +58,8 @@ func _detonate(self_triggered: bool) -> void:
 		return
 	_exploded = true
 	var at: Vector3 = aim_point()
-	Vfx.blast(at, BLAST_RADIUS, Color(1.0, 0.45, 0.1))
-	Game.sfx_at(&"explosion", at, -2.0, 0.12)
-	Game.shake(5.0, at, 26.0)
+	_fx_blast(at, BLAST_RADIUS, Color(1.0, 0.45, 0.1))
+	_sound(&"explosion", at, -2.0, 0.12, 5.0, 26.0)
 	_hit_players_in_radius(global_position, BLAST_RADIUS, damage())
 
 	# the blast hurts the brood too. through the player's combat when one

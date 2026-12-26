@@ -52,8 +52,7 @@ func _slam() -> void:
 			_warn_circle(global_position, radius, 0.9, SLAM_COLOR)],
 		[0.9, func() -> void:
 			_fx_blast(global_position + Vector3(0, 0.8, 0), radius, SLAM_COLOR)
-			Game.sfx_at(&"boss_slam", global_position, 0.0)
-			Game.shake(11.0, global_position, 36.0)
+			_sound(&"boss_slam", global_position, 0.0, 0.0, 11.0, 36.0)
 			_hit_players_in_radius(global_position, radius, damage(1.3), DamageInfo.KIND_MELEE, true)
 			_spawn_wave(global_position, 26.0, 16.0, damage(0.7), SLAM_COLOR, radius)],
 	]
@@ -62,7 +61,7 @@ func _slam() -> void:
 		var t: float = 1.4 + float(extra) * 0.5
 		steps.append([t, func() -> void:
 			_spawn_wave(global_position, 26.0, 16.0, damage(0.7), SLAM_COLOR, 2.0)
-			Game.sfx_at(&"boss_shockwave", global_position, -2.0)])
+			_sound(&"boss_shockwave", global_position, -2.0)])
 		duration = t + 0.4
 	_run(&"slam", steps, duration, false)
 

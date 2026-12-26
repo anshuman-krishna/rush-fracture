@@ -207,7 +207,7 @@ online sessions of two to five players and direct ones of two to four have been 
 
 hold tab (back on a pad) to see everybody in the run: health, kills, damage, how long the way to the host is, and who is reconnecting.
 
-the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, so everyone sees the same fight. other players carry a tag with their name and health: online the name they claimed on the server, on a local network the one under settings. online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
+the host owns every enemy. clients report their hits and take health, deaths and kill credit from the host, and are sent every warning, blow and sound of its enemies, so everyone sees and hears the same fight. other players carry a tag with their name and health: online the name they claimed on the server, on a local network the one under settings. online, every packet goes through the relay on one tcp stream: nothing is lost, but a bad connection shows as lag rather than as skipped frames.
 
 ---
 

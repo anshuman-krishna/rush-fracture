@@ -206,8 +206,7 @@ func _begin_transition() -> void:
 	velocity = Vector3.ZERO
 	_fx_ring(global_position, 14.0, idle_color, 0.7)
 	_fx_blast(aim_point(), 3.5, idle_color)
-	Game.sfx_at(&"boss_phase", global_position, 0.0)
-	Game.shake(9.0)
+	_sound(&"boss_phase", global_position, 0.0, 0.0, 9.0)
 	if _core_mat:
 		var tw: Tween = create_tween()
 		tw.tween_property(_core_mat, "emission_energy_multiplier", 8.0, 0.15)
@@ -236,8 +235,7 @@ func _warned_blast(centre: Vector3, radius: float, windup: float, amount: int, c
 	_warn_circle(centre, radius, windup, color)
 	_later(windup, func() -> void:
 		_fx_blast(centre + Vector3(0, 0.5, 0), radius, color)
-		Game.sfx_at(&"explosion", centre, -3.0, 0.1)
-		Game.shake(5.0, centre, 28.0)
+		_sound(&"explosion", centre, -3.0, 0.1, 5.0, 28.0)
 		_hit_players_in_radius(centre, radius, amount, DamageInfo.KIND_BLAST, ground_only)
 	)
 
@@ -253,7 +251,7 @@ func _fan(kind: StringName, count: int, arc: float, shot_speed: float, amount: i
 	for i: int in count:
 		var t: float = 0.0 if count <= 1 else float(i) / float(count - 1) - 0.5
 		pm.fire_enemy(kind, from, base.rotated(Vector3.UP, t * arc) * shot_speed, amount, color)
-	Game.sfx_at(&"enemy_shot", from, -5.0, 0.1)
+	_sound(&"enemy_shot", from, -5.0, 0.1)
 
 
 ## flat ring of projectiles in every direction. `offset` rotates the ring so
@@ -266,7 +264,7 @@ func _ring_burst(kind: StringName, count: int, shot_speed: float, amount: int, c
 	for i: int in count:
 		var a: float = TAU * float(i) / float(count) + offset
 		pm.fire_enemy(kind, from + Vector3(cos(a), 0, sin(a)) * (body_radius + 0.4), Vector3(cos(a), 0, sin(a)) * shot_speed, amount, color)
-	Game.sfx_at(&"enemy_shot", from, -4.0, 0.1)
+	_sound(&"enemy_shot", from, -4.0, 0.1)
 
 
 ## lobs mortars onto and around the target.
@@ -286,7 +284,7 @@ func _mortar_rain(count: int, scatter: float, flight: float, amount: int, color:
 		if rooms:
 			land = rooms.clamp_to_arena(land, 1.0)
 		pm.fire_enemy_mortar(_muzzle_position(), land, flight + float(i) * 0.12, amount, color, kind, pool_seconds)
-	Game.sfx_at(&"spit", global_position, -3.0, 0.1)
+	_sound(&"spit", global_position, -3.0, 0.1)
 
 
 func _summon(type_id: StringName, count: int, spread: float = 4.0) -> void:
@@ -297,7 +295,7 @@ func _summon(type_id: StringName, count: int, spread: float = 4.0) -> void:
 		var a: float = randf() * TAU
 		var at: Vector3 = global_position + Vector3(cos(a), 0, sin(a)) * (body_radius + randf_range(1.5, spread))
 		rooms.summon(type_id, at)
-	Game.sfx_at(&"spawn", global_position, -5.0, 0.1)
+	_sound(&"spawn", global_position, -5.0, 0.1)
 
 
 ## warns a lane, then rushes down it. anyone the boss touches takes `amount`.
@@ -308,7 +306,7 @@ func _begin_charge(windup: float, charge_speed: float, seconds: float, amount: i
 	_charge = {"windup": windup, "time": seconds, "speed": charge_speed, "dir": dir, "damage": amount, "hit": {}, "reach": width * 0.5 + 0.6, "recover": recover}
 	_warn_line(global_position, global_position + dir * charge_speed * seconds, width, windup, color)
 	_signal_core(color, windup)
-	Game.sfx_at(&"heavy_windup", global_position, -3.0, 0.05)
+	_sound(&"heavy_windup", global_position, -3.0, 0.05)
 
 
 func _tick_charge(delta: float) -> void:
@@ -317,7 +315,7 @@ func _tick_charge(delta: float) -> void:
 		_brake(40.0, delta)
 		_face_dir(_charge.dir, delta, 12.0)
 		if _charge.windup <= 0.0:
-			Game.sfx_at(&"enemy_dash", global_position, -2.0, 0.05)
+			_sound(&"enemy_dash", global_position, -2.0, 0.05)
 		return
 	_charge.time -= delta
 	velocity.x = _charge.dir.x * _charge.speed
@@ -337,7 +335,7 @@ func _tick_charge(delta: float) -> void:
 					return
 	if _charge.time <= 0.0 or is_on_wall():
 		if is_on_wall():
-			Game.shake(6.0, global_position, 30.0)
+			_sound(&"thud", global_position, -3.0, 0.0, 6.0, 30.0)
 			_fx_ring(global_position, 6.0, idle_color, 0.3)
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -349,8 +347,8 @@ func _tick_charge(delta: float) -> void:
 func _line_strike(from: Vector3, to: Vector3, width: float, windup: float, amount: int, color: Color) -> void:
 	_warn_line(from, to, width, windup, color)
 	_later(windup, func() -> void:
-		Vfx.tracer(from + Vector3(0, 1.0, 0), to + Vector3(0, 1.0, 0), color, 0.3, width * 0.22, width * 0.22)
-		Game.sfx_at(&"sniper_fire", from, -2.0, 0.1)
+		_fx_beam(from + Vector3(0, 1.0, 0), to + Vector3(0, 1.0, 0), width * 0.22, 0.3, color)
+		_sound(&"sniper_fire", from, -2.0, 0.1)
 		var pm: PlayerManager = Game.players()
 		if not pm:
 			return
@@ -375,7 +373,7 @@ func _blink_to(point: Vector3, color: Color) -> void:
 	global_position = Vector3(point.x, global_position.y, point.z)
 	velocity = Vector3.ZERO
 	_fx_ring(global_position, 3.0, color, 0.3)
-	Game.sfx_at(&"warp", global_position, -4.0, 0.08)
+	_sound(&"warp", global_position, -4.0, 0.08)
 
 
 # --- death ------------------------------------------------------------------------

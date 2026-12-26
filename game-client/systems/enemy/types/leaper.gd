@@ -69,7 +69,7 @@ func _launch() -> void:
 	_air_time = 0.0
 	_cooldown = LEAP_COOLDOWN
 	_warn_circle(_land_at, LAND_RADIUS, LEAP_TIME, Color(1.0, 0.3, 0.1))
-	Game.sfx_at(&"leap", global_position, -8.0, 0.1)
+	_sound(&"leap", global_position, -8.0, 0.1)
 
 
 func _land() -> void:
@@ -77,9 +77,8 @@ func _land() -> void:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_recover = 0.55
-	Vfx.ring(global_position, LAND_RADIUS, Color(1.0, 0.4, 0.15), 0.3, 0.4, 0.3)
-	Game.sfx_at(&"thud", global_position, -6.0, 0.1)
-	Game.shake(3.0, global_position, 18.0)
+	_fx_ring(global_position, LAND_RADIUS, Color(1.0, 0.4, 0.15), 0.3, 0.4, 0.3)
+	_sound(&"thud", global_position, -6.0, 0.1, 3.0, 18.0)
 	_hit_players_in_radius(global_position, LAND_RADIUS, damage(), DamageInfo.KIND_MELEE)
 
 

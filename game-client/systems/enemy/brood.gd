@@ -177,6 +177,20 @@ func _rpc_died(node_name: String, killer: int) -> void:
 		Game.combat().credit_kill(enemy)
 
 
+# --- what an enemy is about to do --------------------------------------------------
+
+func flare_elsewhere(enemy: EnemyBase, seconds: float) -> void:
+	if Game.is_online() and multiplayer.is_server():
+		_rpc_flare.rpc(String(enemy.name), seconds)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _rpc_flare(node_name: String, seconds: float) -> void:
+	var enemy: EnemyBase = get_node_or_null(NodePath(node_name)) as EnemyBase
+	if enemy and not enemy.is_dying:
+		enemy.show_flare(seconds)
+
+
 # --- what a client does to an enemy ------------------------------------------------
 
 # these go here, not to the enemy's own node: the host may have removed that

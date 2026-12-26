@@ -57,8 +57,7 @@ func _pulse() -> void:
 
 func _emit_pulse() -> void:
 	_spawn_wave(global_position, 24.0, 15.0, damage(), PULSE_COLOR, 2.0)
-	Game.sfx_at(&"boss_shockwave", global_position, -2.0)
-	Game.shake(5.0, global_position, 30.0)
+	_sound(&"boss_shockwave", global_position, -2.0, 0.0, 5.0, 30.0)
 
 
 func _volley() -> void:
@@ -95,8 +94,7 @@ func _drop() -> void:
 		[0.85, func() -> void:
 			_blink_to(at, WARP_COLOR)
 			_fx_blast(at + Vector3(0, 0.6, 0), radius, SLAM_COLOR)
-			Game.sfx_at(&"boss_slam", at, 0.0)
-			Game.shake(8.0, at, 30.0)
+			_sound(&"boss_slam", at, 0.0, 0.0, 8.0, 30.0)
 			_hit_players_in_radius(at, radius, damage(1.3), DamageInfo.KIND_MELEE)
 			if phase >= 3:
 				_spawn_wave(at, 16.0, 14.0, damage(0.7), SLAM_COLOR, radius)],
