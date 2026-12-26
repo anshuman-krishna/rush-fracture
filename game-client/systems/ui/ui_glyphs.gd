@@ -49,7 +49,7 @@ const ROOM_GLYPHS: Dictionary = {
 	RoomDefinitions.RoomType.SWARM: &"pack",
 	RoomDefinitions.RoomType.ELITE: &"crown",
 	RoomDefinitions.RoomType.RECOVERY: &"heart",
-	RoomDefinitions.RoomType.TRANSITION: &"chevrons",
+	RoomDefinitions.RoomType.TRAINING: &"crosshair",
 	RoomDefinitions.RoomType.BOSS: &"horns",
 	RoomDefinitions.RoomType.HAZARD: &"flame",
 	RoomDefinitions.RoomType.GAUNTLET: &"waves",

@@ -22,6 +22,7 @@ const MODE_TEMPEST: StringName = &"tempest"
 const MODE_HUNT: StringName = &"hunt"
 const MODE_DRAFT: StringName = &"draft"
 const MODE_DEADLINE: StringName = &"deadline"
+const MODE_TRAINING: StringName = &"training"
 
 var run_id: String = ""
 var status: RunStatus = RunStatus.ACTIVE

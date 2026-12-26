@@ -265,6 +265,14 @@ static func _card_box(bg: Color, edge: Color, lit: bool) -> StyleBoxFlat:
 	return s
 
 
+## 12345 as "12 345", which reads the same in every language here.
+static func format_number(value: int) -> String:
+	var digits: String = str(absi(value))
+	for at: int in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(at, "\u202f")
+	return digits if value >= 0 else "-" + digits
+
+
 static func format_time(seconds: float) -> String:
 	var total: int = int(seconds)
 	return "%d:%02d" % [total / 60, total % 60]

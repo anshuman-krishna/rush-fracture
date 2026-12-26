@@ -30,6 +30,8 @@ func _build(room: RunData.RoomData, rng: RandomNumberGenerator, arena_root: Node
 	_arena.layout = _choose_layout()
 	if room.is_boss():
 		BossArenas.new(_parts, cover).lay_out(room.boss_id)
+	elif room.type == RoomDefinitions.RoomType.TRAINING:
+		TrainingGround.lay_out(_parts, cover)
 	else:
 		ArenaLayouts.new(room, rng, _parts, cover).lay_out(_arena.layout)
 	_parts.raise_walls()
@@ -43,8 +45,10 @@ func _choose_layout() -> StringName:
 	match _room.type:
 		RoomDefinitions.RoomType.BOSS:
 			return StringName("boss_%s" % (_room.boss_id if BossDefs.exists(_room.boss_id) else &"titan"))
-		RoomDefinitions.RoomType.RECOVERY, RoomDefinitions.RoomType.SHOP, RoomDefinitions.RoomType.TRANSITION, RoomDefinitions.RoomType.EVENT:
+		RoomDefinitions.RoomType.RECOVERY, RoomDefinitions.RoomType.SHOP, RoomDefinitions.RoomType.EVENT:
 			return &"sanctum"
+		RoomDefinitions.RoomType.TRAINING:
+			return &"training"
 		RoomDefinitions.RoomType.GAUNTLET:
 			return &"lanes" if _rng.randf() < 0.6 else &"warren"
 		RoomDefinitions.RoomType.ELITE_CHAMBER:

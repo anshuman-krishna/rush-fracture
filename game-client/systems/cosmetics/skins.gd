@@ -91,6 +91,13 @@ const PALETTES: Dictionary = {
 		"membrane": Color(0.6, 0.2, 0.08), "glow": Color(1.0, 0.5, 0.15),
 		"steel": Color(0.38, 0.32, 0.3), "accent": Color(1.0, 0.5, 0.15), "glow_energy": 2.3,
 	},
+	# what is left of them, in the training room
+	&"husk": {
+		"name": "husk",
+		"chitin": Color(0.46, 0.42, 0.38), "bone": Color(0.84, 0.79, 0.7),
+		"membrane": Color(0.55, 0.47, 0.41), "glow": Color(0.36, 0.31, 0.27),
+		"steel": Color(0.5, 0.49, 0.47), "accent": Color(0.84, 0.79, 0.7), "glow_energy": 0.1,
+	},
 	&"strain_elite": {
 		"name": "elite strain",
 		"chitin": Color(0.3, 0.06, 0.05), "bone": Color(0.9, 0.75, 0.5),

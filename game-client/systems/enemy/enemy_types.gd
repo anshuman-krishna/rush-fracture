@@ -126,15 +126,24 @@ static func create(id: StringName, room_difficulty: float = 1.0, elite_affix: Va
 
 	var enemy: EnemyBase = script.new() as EnemyBase
 	enemy.type_id = id
+	enemy.flying = is_flying(id)
+	enemy.skin_id = skin
+	assemble(enemy, def, "res://assets/models/grafted-brood-%s.glb" % String(id))
+	enemy.scale_for(room_difficulty, enemy.get_node("HealthComponent"))
+	if elite_affix != null:
+		enemy.make_elite(StringName(String(elite_affix)))
+	return enemy
+
+
+## gives an enemy its numbers, a body to hit and its health, from a row like the ones above.
+static func assemble(enemy: EnemyBase, def: Dictionary, model: String) -> void:
 	enemy.display_name = def.name
 	enemy.body_radius = def.radius
 	enemy.body_height = def.height
-	enemy.model_path = "res://assets/models/grafted-brood-%s.glb" % String(id)
+	enemy.model_path = model
 	enemy.essence_value = def.essence
 	enemy.mass = def.mass
 	enemy.weak_ratio = def.weak
-	enemy.flying = is_flying(id)
-	enemy.skin_id = skin
 	enemy.collision_layer = Layers.ENEMY
 	enemy.collision_mask = Layers.WORLD | Layers.PLAYER
 	enemy.stats.set_base(&"move_speed", def.speed)
@@ -153,11 +162,6 @@ static func create(id: StringName, room_difficulty: float = 1.0, elite_affix: Va
 	hc.name = "HealthComponent"
 	hc.max_health = def.health
 	enemy.add_child(hc)
-
-	enemy.scale_for(room_difficulty, hc)
-	if elite_affix != null:
-		enemy.make_elite(StringName(String(elite_affix)))
-	return enemy
 
 
 static func random_affix(rng: RandomNumberGenerator = null) -> StringName:

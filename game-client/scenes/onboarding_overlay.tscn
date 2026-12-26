@@ -1,6 +1,0 @@
-[gd_scene load_steps=2 format=3 uid="uid://onboarding_overlay"]
-
-[ext_resource type="Script" path="res://systems/ui/onboarding_overlay.gd" id="1"]
-
-[node name="OnboardingOverlay" type="Control"]
-script = ExtResource("1")

@@ -31,6 +31,7 @@ var _mode_blurb: Label
 var _ascension_button: Button
 var _ascension_blurb: Label
 var _start_button: Button
+var _training_button: Button
 var _shards_label: Label
 var _stats_label: Label
 var _seed_input: LineEdit
@@ -98,7 +99,10 @@ func _setup_persistent_nodes() -> void:
 		# a fresh launch: the mode played last time
 		_run_mode_index = maxi(0, RUN_MODES.find(StringName(_profile.mode_selected)))
 	else:
-		_run_mode_index = maxi(0, RUN_MODES.find(_modes.run_mode))
+		_run_mode_index = RUN_MODES.find(_modes.run_mode)
+	if _run_mode_index < 0:
+		# back from the training room, which is not one of them
+		_run_mode_index = maxi(0, RUN_MODES.find(StringName(_profile.mode_selected)))
 
 
 func _build() -> void:
@@ -142,11 +146,18 @@ func _build() -> void:
 	_stats_label.clip_text = true
 	purse.add_child(_stats_label)
 
-	_start_button = UiKit.button("start run", 26, Vector2(560, 62))
+	var start_row: HBoxContainer = HBoxContainer.new()
+	start_row.add_theme_constant_override("separation", 10)
+	col.add_child(start_row)
+	_start_button = UiKit.button("start run", 26, Vector2(400, 62))
+	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_button.add_theme_color_override("font_color", UiKit.ACCENT)
 	_start_button.add_theme_font_override("font", UiKit.font_title())
 	_start_button.pressed.connect(_on_start)
-	col.add_child(_start_button)
+	start_row.add_child(_start_button)
+	_training_button = UiKit.button("training", 18, Vector2(150, 62))
+	_training_button.pressed.connect(_begin.bind(RunData.MODE_TRAINING))
+	start_row.add_child(_training_button)
 
 	# --- the run: which mode, how hard, which seed
 	col.add_child(_tag("the run"))
@@ -372,6 +383,7 @@ func _refresh() -> void:
 	_ascension_blurb.text = MetaProgression.ascension_description(_ascension)
 	_ascension_button.disabled = online and not hosting
 
+	_training_button.visible = not online
 	_seed_input.editable = mode != RunData.MODE_DAILY and (not online or hosting)
 
 	_lobby.refresh({"mode": mode, "difficulty": _difficulty, "ascension": _ascension})
@@ -411,6 +423,11 @@ func _on_start() -> void:
 			return
 		_network.start_match(_lobby.together, String(mode), _ascension, _selected_seed(), String(_difficulty))
 		return
+	_begin(mode)
+
+
+## alone, with what is set up here.
+func _begin(mode: StringName) -> void:
 	_modes.set_mode(GameModeManager.GameMode.COOP)
 	_modes.run_mode = mode
 	_modes.ascension = _ascension

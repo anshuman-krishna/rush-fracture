@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 		if _spawn_in < 0.0:
 			_begin_encounter()
 		return
-	if not room_active or not Game.is_host_or_solo():
+	if not room_active or not Game.is_host_or_solo() or active_room.type == RoomDefinitions.RoomType.TRAINING:
 		return
 	_strays.tick(delta)
 	conditions.tick(delta)
@@ -95,7 +95,7 @@ func enter_room(room: RunData.RoomData) -> void:
 	arena = ArenaBuilder.build(room, _room_dice, arena_root, hazards, _lib)
 	breakables.collect(arena_root, room.biome)
 	look.wear(room.biome, room.is_boss())
-	if room.is_peaceful():
+	if room.is_peaceful() and room.type != RoomDefinitions.RoomType.TRAINING:
 		_place_focus_prop(room)
 	if RoomConditions.of(room) == &"haze":
 		look.thicken_fog(RoomConditions.HAZE_FOG)
@@ -136,6 +136,9 @@ func _begin_encounter() -> void:
 	if active_room.is_boss():
 		enemies_alive = 1
 		brood.spawn_boss(arena.boss_spawn)
+		return
+	if active_room.type == RoomDefinitions.RoomType.TRAINING:
+		# it never ends, and Training decides what is in it
 		return
 	if active_room.is_peaceful():
 		room_active = false

@@ -78,7 +78,8 @@ func _show() -> void:
 	_add("controls", _open_controls)
 	_add("settings", _open_settings)
 	if Game.is_host_or_solo():
-		_add_confirmed("restart run", func() -> void:
+		var training: bool = run and run.data and run.data.mode == RunData.MODE_TRAINING
+		_add_confirmed("start over" if training else "restart run", func() -> void:
 			_close_quietly()
 			restart_requested.emit())
 	_add_confirmed("main menu", func() -> void:

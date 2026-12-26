@@ -128,7 +128,7 @@ func follow(run: RunManager, cfg: Dictionary, server: ServerAddress, best_combo:
 		run.room_cleared.connect(_on_room_cleared)
 		run.run_failed.connect(_on_run_ended)
 		run.run_completed.connect(_on_run_ended)
-	if not server.exists() or cfg.get("mode") == RunData.MODE_VERSUS:
+	if not server.exists() or cfg.get("mode") in [RunData.MODE_VERSUS, RunData.MODE_TRAINING]:
 		return
 	_server = server
 	current = Report.new()

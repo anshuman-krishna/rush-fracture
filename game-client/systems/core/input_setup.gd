@@ -65,6 +65,7 @@ const PAD_LAYOUTS: Dictionary = {
 		"jump": [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_A],
 		"dash": [JOY_BUTTON_RIGHT_SHOULDER],
 		"slide": [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_X],
+		"interact": [JOY_BUTTON_LEFT_STICK],
 		"reroll": [JOY_BUTTON_Y],
 		"weapon_1": [JOY_BUTTON_DPAD_LEFT],
 		"weapon_2": [JOY_BUTTON_DPAD_UP],

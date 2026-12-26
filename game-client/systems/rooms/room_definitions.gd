@@ -9,7 +9,7 @@ enum RoomType {
 	SWARM,
 	ELITE,
 	RECOVERY,
-	TRANSITION,
+	TRAINING,
 	BOSS,
 	HAZARD,
 	GAUNTLET,
@@ -39,7 +39,7 @@ const INFO: Dictionary = {
 	RoomType.SWARM: {"name": "swarm", "blurb": "many small things, all at once.", "budget": 7.5, "reward": REWARD_UPGRADE, "danger": 1},
 	RoomType.ELITE: {"name": "elite", "blurb": "one of them is much worse than the rest.", "budget": 5.0, "reward": REWARD_RARE, "danger": 2},
 	RoomType.RECOVERY: {"name": "sanctuary", "blurb": "nothing here wants you dead. rest.", "budget": 0.0, "reward": REWARD_HEAL, "danger": 0},
-	RoomType.TRANSITION: {"name": "passage", "blurb": "", "budget": 0.0, "reward": REWARD_NONE, "danger": 0},
+	RoomType.TRAINING: {"name": "training room", "blurb": "", "budget": 0.0, "reward": REWARD_NONE, "danger": 0},
 	RoomType.BOSS: {"name": "boss", "blurb": "the way out is through it.", "budget": 0.0, "reward": REWARD_BOSS, "danger": 3},
 	RoomType.HAZARD: {"name": "hazard", "blurb": "the floor is part of the fight.", "budget": 5.0, "reward": REWARD_UPGRADE, "danger": 2},
 	RoomType.GAUNTLET: {"name": "gauntlet", "blurb": "three waves, no breaks.", "budget": 10.0, "reward": REWARD_RARE, "danger": 2},
@@ -90,4 +90,4 @@ static func enemy_budget_for(type: RoomType, difficulty: float, player_count: in
 
 ## true for rooms with nothing to fight.
 static func is_peaceful(type: RoomType) -> bool:
-	return type == RoomType.RECOVERY or type == RoomType.SHOP or type == RoomType.TRANSITION or type == RoomType.EVENT
+	return type == RoomType.RECOVERY or type == RoomType.SHOP or type == RoomType.TRAINING or type == RoomType.EVENT

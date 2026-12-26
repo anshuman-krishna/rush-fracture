@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# what there is to know after a minute or two: that the project imports, the
-# unit tests, and a bot that plays a sprint.
+# what there is to know after a few minutes: that the project imports, the unit
+# tests, the training room, and a bot that plays a sprint.
 #
 #   GODOT=path/to/godot game-client/tests/check.sh [import]
 #
-# with "import" it stops after the first of the three.
+# with "import" it stops after the first of these.
 set -u
 . "$(dirname "$0")/common.sh"
 
@@ -20,5 +20,6 @@ engine save --import > /dev/null 2>&1
 check "import" --import
 [ "${1:-}" = import ] && exit $failed
 check "unit tests" -s res://tests/run_unit.gd
+check "the training room" --fixed-fps 60 -s res://tests/run_training.gd
 check "a sprint" --fixed-fps 60 -s res://tests/run_smoke.gd -- --mode=sprint --seed=221 --god=1
 exit $failed

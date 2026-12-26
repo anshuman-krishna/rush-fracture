@@ -13,6 +13,7 @@ var _jump_queued: bool = false
 var _dash_queued: bool = false
 var _ability_queued: bool = false
 var _slide_queued: bool = false
+var _interact_queued: bool = false
 var _weapon_queued: int = -1
 var _cycle_queued: int = 0
 
@@ -31,6 +32,10 @@ func queue_ability() -> void:
 
 func queue_slide_press() -> void:
 	_slide_queued = true
+
+
+func queue_interact() -> void:
+	_interact_queued = true
 
 
 func queue_weapon(slot: int) -> void:
@@ -82,7 +87,9 @@ func is_ability_pressed() -> bool:
 
 
 func is_interact_pressed() -> bool:
-	return false
+	var v: bool = _interact_queued
+	_interact_queued = false
+	return v
 
 
 func is_weapon_1_pressed() -> bool:

@@ -64,6 +64,8 @@ static func generate(cfg: Dictionary) -> Array:
 			return _build_hunt(rng, ascension, players)
 		RunData.MODE_DRAFT:
 			return _build_draft(rng, ascension, players)
+		RunData.MODE_TRAINING:
+			return [[_room(rng, 0, 0, &"hatchery", RoomDefinitions.RoomType.TRAINING, BASE_DIFFICULTY, 1)]]
 	return _build_acts(rng, 3, ascension, players, false, false)
 
 

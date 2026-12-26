@@ -120,6 +120,7 @@ func reset() -> void:
 	_familiars.clear()
 	if is_instance_valid(_player):
 		_player.familiar_count = 0
+		_player.lethal_guards = 0
 		_player.stats.remove_prefix("up:")
 		_player.damage_filters.erase(_incoming_filter)
 	var combat: Combat = Game.combat()

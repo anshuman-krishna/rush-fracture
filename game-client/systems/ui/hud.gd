@@ -368,6 +368,9 @@ func _draw_top(c: Vector2, k: float) -> void:
 	var room: RunData.RoomData = data.current_room()
 	if not room:
 		return
+	if room.type == RoomDefinitions.RoomType.TRAINING:
+		_text(c, room.title(), int(15 * k), Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+		return
 	var head: String = "%s  ·  act %d" % [Biome.display_name(room.biome), room.act + 1]
 	if data.is_endless():
 		head = "%s  ·  depth %d" % [Biome.display_name(room.biome), data.current_room_index + 1]

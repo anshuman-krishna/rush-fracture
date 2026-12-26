@@ -159,7 +159,9 @@ func _physics_process(delta: float) -> void:
 	_continue_cooldown = maxf(0.0, _continue_cooldown - delta)
 	_panel_delay = maxf(0.0, _panel_delay - delta)
 
-	if _handle_onboarding(gm):
+	if gm.training.lesson.is_on():
+		# see run_training.gd for a bot that takes it
+		gm.training.lesson.skip()
 		return
 	if _handle_summary(main, gm):
 		return
@@ -236,17 +238,6 @@ func _on_player_damaged(amount: int, info: DamageInfo, player: PlayerController)
 func _on_player_died(player: PlayerController) -> void:
 	print("[bot] died at %.1fs pos=%s max_health=%d, last hits: %s" % [
 		_sim_time, player.global_position.snappedf(0.1), player.max_health, " | ".join(_recent_hits)])
-
-
-func _handle_onboarding(gm: GameManager) -> bool:
-	var overlay: Variant = gm.get("_onboarding")
-	if overlay == null or not is_instance_valid(overlay) or not overlay.get("_active"):
-		return false
-	var ev: InputEventKey = InputEventKey.new()
-	ev.keycode = KEY_ENTER
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	return true
 
 
 func _handle_summary(main: Node, gm: GameManager) -> bool:

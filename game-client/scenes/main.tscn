@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3 uid="uid://main"]
+[gd_scene load_steps=42 format=3 uid="uid://main"]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="player"]
 [ext_resource type="Script" path="res://systems/player/player_manager.gd" id="s_pm"]
@@ -40,6 +40,7 @@
 [ext_resource type="Script" path="res://systems/combat/reactions.gd" id="s_react"]
 [ext_resource type="Script" path="res://systems/modes/versus.gd" id="s_versus"]
 [ext_resource type="Script" path="res://systems/modes/deadline.gd" id="s_deadline"]
+[ext_resource type="Script" path="res://systems/training/training.gd" id="s_training"]
 
 [node name="Main" type="Node3D"]
 
@@ -150,6 +151,9 @@ script = ExtResource("s_versus")
 
 [node name="Deadline" type="Node" parent="."]
 script = ExtResource("s_deadline")
+
+[node name="Training" type="Node" parent="."]
+script = ExtResource("s_training")
 
 [node name="Perks" type="Node" parent="."]
 script = ExtResource("s_perks")

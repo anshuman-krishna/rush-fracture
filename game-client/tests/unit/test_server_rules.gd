@@ -61,7 +61,8 @@ func test_every_mode_has_a_map_there() -> void:
 func test_rooms_have_the_names_the_server_knows() -> void:
 	var known: Dictionary = _rules.get("rooms", {})
 	for type_name: String in RoomDefinitions.RoomType:
-		if type_name == "TRANSITION":
+		# nothing played in there is ever reported
+		if type_name == "TRAINING":
 			continue
 		var room: RunData.RoomData = RunData.RoomData.new()
 		room.type = RoomDefinitions.RoomType[type_name]

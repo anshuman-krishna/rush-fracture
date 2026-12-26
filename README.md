@@ -63,6 +63,14 @@ between rooms you usually choose where to go next: a harder room with a better r
 
 ---
 
+### the training room
+
+**training**, next to start run, is a room where nothing counts. husks stand and stroll on a range, every enemy of the game can be called in, as an elite too, and a bench hands out any weapon, upgrade and mutation, all of them at once if you like. a meter shows your damage a second while you shoot. dying costs a moment, and nothing in there is saved or reported.
+
+somebody's first solo run opens there with a lesson: look, run, jump, dash, slide, jump out of a slide, slam, shoot, use the weapon's special. a step is over when you have done it. holding E (X on an xbox pad) leaves it early, and the run you asked for begins.
+
+---
+
 ## movement and combat
 
 - dash with charges, slide, air control, and a ground slam when you press slide in the air
@@ -282,7 +290,7 @@ five scripts in `game-client/tests/` play the game without a window or sound, wi
 
 | script | what it does |
 |--------|--------------|
-| `check.sh` | the import, the unit tests, and a bot that plays a sprint |
+| `check.sh` | the import, the unit tests, the training room, and a bot that plays a sprint |
 | `solo.sh` | the bot in every mode, on every difficulty, with every weapon, upgrade, condition, layout and boss: 53 sessions, or every sixth of them with `2/6` |
 | `online.sh` | 35 sessions of two to five bots through the relay, over a direct connection and from the menu, with lines that break, hosts that crash and guests that leave |
 | `server.sh` | the game's side of the backend against a real one, new and on an old file |
@@ -298,6 +306,7 @@ five scripts in `game-client/tests/` play the game without a window or sound, wi
 | three or four players | the same, with `--players=3` (or 4) on the host and that many joining copies |
 | two-player session through the menu | `-s res://tests/run_lobby.gd -- --role=host`, then `--role=join --code=<the code it prints>` |
 | controller session | `godot --headless --fixed-fps 60 -s res://tests/run_pad.gd -- --style=playstation` |
+| the training room | `godot --headless --fixed-fps 60 -s res://tests/run_training.gd` (takes the lesson, then tries every weapon, upgrade, mutation and enemy) |
 | audio render check | `godot --headless -s res://tests/run_audio.gd -- --out=some/dir` |
 | screenshots of the fights | `godot -s res://tests/run_shots.gd -- --out=some/dir` |
 | screenshots of the menus | `godot -s res://tests/run_screens.gd -- --out=some/dir` |
@@ -386,6 +395,7 @@ rush-fracture/
       progression/     profile, shards, unlocks, achievements
       network/ modes/  sessions, the relay, spawning, versus rules
       online/          the server: names, reporting runs, boards
+      training/        the training room, its bench and the first lesson
       audio/           effect and music synthesis
       ui/              hud, menus, cards, icons
     tests/             bot, unit tests, network and audio checks

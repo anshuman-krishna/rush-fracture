@@ -164,17 +164,14 @@ class PadDriver extends Node:
 			player.health = player.max_health
 
 		match _step:
-			0:  # the first-run card goes away on any pad button
-				var overlay: Variant = gm.get("_onboarding")
-				if overlay != null and is_instance_valid(overlay) and overlay.get("_active"):
-					if _step_frame % 20 == 5:
-						_button(JOY_BUTTON_A, true)
-					elif _step_frame % 20 == 8:
-						_button(JOY_BUTTON_A, false)
+			0:  # holding X leaves the first run's lesson
+				if gm.training.lesson.is_on():
+					if _step_frame == 5:
+						_button(JOY_BUTTON_X, true)
 					return
 				if gm.run_manager.is_active:
-					_button(JOY_BUTTON_A, false)
-					_check(true, "the run started")
+					_button(JOY_BUTTON_X, false)
+					_check(gm.run_manager.data.mode != RunData.MODE_TRAINING, "the run started")
 					_next()
 			1:  # let the world settle, then note that the game sees a pad
 				if _step_frame < 30:

@@ -4,8 +4,8 @@ extends Node
 # puts a run together: starts it, leads the player from room to room and ends
 # it. what happens on the way is up to others: Party agrees with the other
 # players, Rewards pays for a room and Doors leads out of it, Reactions answers
-# what goes on in a fight, Versus and Deadline add what their modes need, and
-# RunResults adds it all up.
+# what goes on in a fight, Versus, Deadline and Training add what their modes
+# need, and RunResults adds it all up.
 
 const DEATH_PAUSE: float = 0.6
 const QUICK_RESTART_HOLD: float = 1.0
@@ -29,6 +29,7 @@ const QUICK_RESTART_HOLD: float = 1.0
 @onready var doors: Doors = $"../Doors"
 @onready var versus: Versus = $"../Versus"
 @onready var deadline: Deadline = $"../Deadline"
+@onready var training: Training = $"../Training"
 @onready var results: RunResults = $"../RunResults"
 @onready var damage_vignette: DamageVignette = $"../UI/DamageVignette"
 @onready var hud: Hud = $"../UI/Hud"
@@ -44,7 +45,6 @@ var connection_hold: ConnectionHold
 
 var _profile: PlayerProfile
 var _settings: GameSettings
-var _onboarding: OnboardingOverlay
 ## why the session with the others is over, once it is
 var _session_over: String = ""
 var _death_timer: float = -1.0
@@ -122,6 +122,7 @@ func _ready() -> void:
 	perks.bind(player, weapon_manager)
 	reactions.bind(player, game_mode)
 	rewards.bind(player)
+	training.bind(player, weapon_manager, _strip_build)
 	results.bind(player)
 	hud.bind(player, weapon_manager, run_manager, combo_tracker, fracture_manager)
 	hud.bind_upgrades(upgrade_manager)
@@ -131,10 +132,14 @@ func _ready() -> void:
 		hud.bind_network(network_manager)
 	hud.accent = Skins.accent(_profile.skin)
 
-	if _settings.has_seen_onboarding:
+	if _settings.has_seen_onboarding or game_mode.run_mode == RunData.MODE_TRAINING:
+		party.i_am_ready.call_deferred()
+	elif Game.is_online():
+		# the others are not kept waiting for a lesson
+		_toast("new here? the pause menu shows every control, and the training room teaches them.", 8.0)
 		party.i_am_ready.call_deferred()
 	else:
-		_show_onboarding.call_deferred()
+		_teach_first.call_deferred()
 
 
 func _find_session() -> void:
@@ -182,11 +187,12 @@ func _apply_settings() -> void:
 	_settings.apply()
 
 
-func _show_onboarding() -> void:
-	_onboarding = (load("res://scenes/onboarding_overlay.tscn") as PackedScene).instantiate() as OnboardingOverlay
-	get_node("../UI").add_child(_onboarding)
-	_onboarding.show_onboarding()
-	_onboarding.dismissed.connect(party.i_am_ready)
+## somebody's first run: the training room comes before it, and the run they
+## asked for begins when the lesson is over.
+func _teach_first() -> void:
+	_begin_run({"mode": RunData.MODE_TRAINING, "seed": 0, "ascension": 0, "difficulty": String(Difficulty.DEFAULT), "players": 1})
+	training.lesson_over.connect(party.i_am_ready, CONNECT_ONE_SHOT)
+	training.lesson.begin()
 
 
 # --- per-frame --------------------------------------------------------------------
@@ -210,13 +216,17 @@ func _tick_quick_restart(delta: float) -> void:
 		_restart_hold = 0.0
 		return
 	if _restart_hold == 0.0:
-		var watch: AppWatch = get_node_or_null("/root/" + AppWatch.NODE_NAME) as AppWatch
-		if watch:
-			watch.toast("keep holding to restart the run", 1.2)
+		_toast("keep holding to restart the run", 1.2)
 	_restart_hold += delta
 	if _restart_hold >= QUICK_RESTART_HOLD:
 		_restart_hold = 0.0
 		_on_restart()
+
+
+func _toast(text: String, seconds: float) -> void:
+	var watch: AppWatch = get_node_or_null("/root/" + AppWatch.NODE_NAME) as AppWatch
+	if watch:
+		watch.toast(text, seconds)
 
 
 # --- starting a run ---------------------------------------------------------------
@@ -261,18 +271,11 @@ func _begin_run(cfg: Dictionary) -> void:
 	_close_panels()
 	game_feel.reset()
 	fracture_manager.end_fracture()
-	upgrade_manager.reset()
-	RoomConditions.clear_player(player.stats)
-	mutation_manager.reset()
 	combo_tracker.reset_run()
 	difficulty_tracker.reset()
 	combat.reset_totals()
-	weapon_manager.reset_for_run()
-
-	player.stats.clear_modifiers()
-	perks.begin_run(_profile)
 	var difficulty: StringName = Difficulty.valid(cfg.difficulty)
-	Difficulty.apply_to_player(difficulty, player.stats)
+	_strip_build(difficulty)
 	room_controller.brood.player_count = int(cfg.players)
 	room_controller.brood.health_scale = Difficulty.value(difficulty, "enemy_health")
 	room_controller.brood.set_speed_mod(&"difficulty", Difficulty.value(difficulty, "enemy_speed"))
@@ -294,6 +297,17 @@ func _begin_run(cfg: Dictionary) -> void:
 			places[r.biome] = true
 	for place: StringName in places:
 		audio.prepare_music(place)
+
+
+## takes off everything a run gives the player, and puts on what they own.
+func _strip_build(difficulty: StringName) -> void:
+	upgrade_manager.reset()
+	RoomConditions.clear_player(player.stats)
+	mutation_manager.reset()
+	weapon_manager.reset_for_run()
+	player.stats.clear_modifiers()
+	perks.begin_run(_profile)
+	Difficulty.apply_to_player(difficulty, player.stats)
 
 
 # --- rooms ------------------------------------------------------------------------
@@ -333,6 +347,8 @@ func _on_room_entered(room: RunData.RoomData) -> void:
 
 
 func _announce(room: RunData.RoomData) -> void:
+	if room.type == RoomDefinitions.RoomType.TRAINING:
+		return
 	if room.is_boss():
 		Game.sfx(&"boss_warning", 0.0)
 		room_announce.show_boss_intro(BossDefs.display_name(room.boss_id), BossDefs.intro(room.boss_id))
@@ -382,6 +398,8 @@ func _on_player_died() -> void:
 		# a duel has a health pool of its own
 		player.is_dead = false
 		player.health = 1
+	elif training.is_on:
+		training.on_player_died()
 	else:
 		_death_timer = DEATH_PAUSE
 
@@ -405,6 +423,9 @@ func _show_summary(won_duel: bool) -> void:
 
 
 func _on_restart() -> void:
+	if training.is_on and training.lesson.is_on():
+		training.lesson.begin()
+		return
 	game_feel.reset()
 	_close_panels()
 	summary_ui.hide_panel()

@@ -90,6 +90,7 @@ static func run_mode_name(mode: StringName) -> String:
 		RunData.MODE_HUNT: return "the hunt"
 		RunData.MODE_DRAFT: return "draft"
 		RunData.MODE_DEADLINE: return "deadline"
+		RunData.MODE_TRAINING: return "training"
 	return String(mode)
 
 
